@@ -61,7 +61,6 @@ async function main(){
       }
      }
     }catch(e){issues.push('download failed: '+e.message);}
-   }
    if(issues.length){problems++;console.log(label+' asset '+a.id+' owner='+a.owner_id+' -> '+issues.join('; '));}
    else console.log(label+' asset '+a.id+' owner='+a.owner_id+' ok ('+a.mime_type+', '+a.size_bytes+'B, '+a.original_name+')');
   }
