@@ -19,18 +19,38 @@ export async function fixtureSite(){const directory=await mkdtemp(path.join(tmpd
 function generate(dir){execFileSync(process.execPath,['scripts/generate-site.mjs'],{cwd:dir,stdio:'pipe'});}
 test('publisher full desired state: current pointer only, referenced media only, stable identity, idempotence, replacement/deletion and cleanup',async()=>{
  const f=fixture(),dir=await fixtureSite();try{
+  f.rows[0].body.contains_ai_generated_content=true;
   const first=await reconcile({adapter:f.adapter,directory:dir});assert.equal(first.changed,true);const text=await readFile(dir+'/data/community-public.json','utf8');assert.doesNotMatch(text,/PRIVATE_|object\/sign|token=|owner_id|object_path|storage_metadata|dm-media/);assert.equal(first.snapshot.items.length,3);assert.equal(first.snapshot.items[0].revision_id,ids.revision);assert.equal(f.calls.filter(c=>c[0]==='download').length,10);assert.ok(f.calls.filter(c=>c[0]==='download').every(c=>c[1]==='community-assets'));assert.ok(f.results.every(r=>r[2]==='pending'));
   generate(dir);const generated=await readFile(dir+'/posts/community-first-article.html','utf8');assert.ok(generated.includes('&lt;script&gt;window.compromised=1&lt;/script&gt;'));assert.doesNotMatch(generated,/<script>window\.compromised|<img src=x onerror/);assert.match(generated,/profile.html\?username=member_user/);assert.match(generated,/article:published_time/);assert.match(generated,/https:\/\/hsh-personal-blog.pages.dev\/posts\/community-first-article/);
+  assert.ok(generated.includes('<p id="postAiDisclosure" class="post-ai-disclosure">'+publicData.aiDisclosureHTML()+'</p>'));
   const js=await readFile(dir+'/js/community-published.js','utf8');assert.ok(!js.includes('</script>'));assert.doesNotMatch(js,/service_role|PRIVATE_/);execFileSync(process.execPath,['scripts/check-seo.mjs'],{cwd:dir,stdio:'pipe'});
   assert.equal((await reconcile({adapter:f.adapter,directory:dir})).changed,false);assert.equal(await readFile(dir+'/data/community-public.json','utf8'),text);generate(dir);assert.equal(await readFile(dir+'/posts/community-first-article.html','utf8'),generated);
   await reconcile({adapter:f.adapter,directory:dir,finalize:true,commitSHA:sha});assert.ok(f.results.some(r=>r[2]==='published'&&r[3]===sha));
   // A new pending edit is absent from authority export, so old published remains.
   assert.equal((await reconcile({adapter:f.adapter,directory:dir})).snapshot.items[0].revision_id,ids.revision);
   f.rows[0]={...f.rows[0],revision_id:ids.pending,body:{text:'NEW_APPROVED',category:'新分类',asset_ids:[]},assets:[]};
-  const changed=await reconcile({adapter:f.adapter,directory:dir});assert.equal(changed.snapshot.items[0].revision_id,ids.pending);assert.ok(f.objects.size===10,'old public media kept until successful push');generate(dir);assert.doesNotMatch(await readFile(dir+'/posts/community-first-article.html','utf8'),/window.compromised/);
+  const changed=await reconcile({adapter:f.adapter,directory:dir});assert.equal(changed.snapshot.items[0].revision_id,ids.pending);assert.ok(f.objects.size===10,'old public media kept until successful push');generate(dir);assert.doesNotMatch(await readFile(dir+'/posts/community-first-article.html','utf8'),/window.compromised|包含AI生成内容/);
   await reconcile({adapter:f.adapter,directory:dir,finalize:true,commitSHA:sha});assert.ok([...f.objects.keys()].every(n=>!n.includes(ids.article)));assert.equal(f.calls.filter(c=>c[0]==='remove').length,6);
   f.rows=[];await reconcile({adapter:f.adapter,directory:dir});generate(dir);await assert.rejects(readFile(dir+'/posts/community-first-article.html'),/ENOENT/);await reconcile({adapter:f.adapter,directory:dir,finalize:true,commitSHA:sha});assert.equal(f.objects.size,0);assert.ok(f.calls.filter(c=>c[0]==='remove').every(c=>c[1]==='published-media'));assert.doesNotMatch(await readFile(dir+'/sitemap.xml','utf8'),/community-first-article/);
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('Tombstones prevent legacy articles and albums from returning and allow an empty article archive', async () => {
+ const dir=await fixtureSite();
+ try {
+  const article={id:ids.article,type:'article',legacy_id:'post-austria-history'};
+  const album={id:ids.album,type:'album',legacy_id:'legacy-album'};
+  const snapshot={version:1,items:[],deleted:[article,album]};
+  assert.deepEqual(publicData.mergeAlbums([{id:'legacy-album'},{id:'other-album'}],snapshot),[{id:'other-album'}]);
+  await writeFile(dir+'/data/community-public.json', JSON.stringify(snapshot));
+  generate(dir);
+  await assert.rejects(readFile(dir+'/posts/post-austria-history.html'),/ENOENT/);
+  for(const file of ['index.html','archive.html','featured.html','timeline.html','sitemap.xml','feed.xml']){
+   assert.doesNotMatch(await readFile(dir+'/'+file,'utf8'),/post-austria-history|Invalid Date/, file);
+  }
+  execFileSync(process.execPath,['scripts/check-seo.mjs'],{cwd:dir,stdio:'pipe'});
+ } finally {
+  await rm(dir,{recursive:true,force:true});
+ }
 });
 test('publisher all validation precedes publication: MIME/magic/metadata/path/double extension/schema/collision/signed URL failures are redacted',async()=>{
  const f=fixture();const a=f.rows[0].assets[0],bytes=f.files[0].bytes;

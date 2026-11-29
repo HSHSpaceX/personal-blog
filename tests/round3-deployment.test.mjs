@@ -11,13 +11,14 @@ import {Legacy_ValidateExecution} from '../scripts/legacy-community-import.mjs';
 import {Operator_Build} from '../scripts/build-final-operator-pack.mjs';
 const migrations=new URL('../supabase/migrations/',import.meta.url);
 const names=(await readdir(migrations)).filter(n=>n.endsWith('.sql')).sort();
+const baseline=names.slice(0,27);
 const sql=await readFile(new URL('../supabase/postflight.sql',import.meta.url),'utf8');
 test('Round 3 operator pack binds actual SHA, preserves all 27 migrations and has explicit untested production states',async()=>{
  const directory=await mkdtemp(path.join(tmpdir(),'round3-operator-'));try{
-  const manifest=await Operator_Build(directory);assert.match(manifest.main_sha,/^[a-f0-9]{40}$/);assert.equal(manifest.migration_count,27);assert.equal(manifest.receipt.status,'not_checked');
+  const manifest=await Operator_Build(directory);assert.match(manifest.main_sha,/^[a-f0-9]{40}$/);assert.equal(manifest.migration_count,names.length);assert.equal(manifest.receipt.status,'not_checked');
   for(const key of ['production_database_migrated','production_legacy_imported','production_auth_storage_accepted'])assert.equal(manifest[key],false);
   await assert.rejects(Operator_Build(directory,{main_sha:'0'.repeat(40)}),/receipt.*match/);
-  for(const name of names){const current=await readFile(new URL(name,migrations),'utf8'),original=execFileSync('git',['show','f38df26334b0cf1c43d0c2b2a63a42d780b45a5e:supabase/migrations/'+name],{encoding:'utf8'});assert.equal(current.replace(/\r\n/g,'\n'),original.replace(/\r\n/g,'\n'),name+' immutable history');}
+  for(const name of baseline){const current=await readFile(new URL(name,migrations),'utf8'),original=execFileSync('git',['show','f38df26334b0cf1c43d0c2b2a63a42d780b45a5e:supabase/migrations/'+name],{encoding:'utf8'});assert.equal(current.replace(/\r\n/g,'\n'),original.replace(/\r\n/g,'\n'),name+' immutable history');}
   const guide=await readFile(new URL('../docs/SUPABASE_OPERATOR_PACK_20261018.md',import.meta.url),'utf8');assert.deepEqual([...guide.matchAll(/^\d+\. (\d+_[a-z0-9_]+\.sql)$/gm)].map(m=>m[1]),names);
   for(const file of manifest.files){const bytes=await readFile(path.join(directory,file.path));assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);if(file.path.startsWith('docs/'))assert.ok(bytes.toString().includes(manifest.main_sha));}
   assert.equal(manifest.migrations[26].source_lf_sha256,'d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead');
@@ -39,8 +40,8 @@ for(const [engine,create,configured] of [['PGlite',createDatabase,!!modulePath],
    const before=(await db.query("select count(*)::int n from pg_class where relnamespace='public'::regnamespace")).rows[0].n;
    let report=await Deployment_Status(db);assert.equal(report.base_state,'not_installed');assert.equal(report.round2_state,'missing');
    assert.equal((await db.query("select count(*)::int n from pg_class where relnamespace='public'::regnamespace")).rows[0].n,before);
-   for(let i=0;i<names.length;i++){
-    await db.exec((await readFile(new URL(names[i],migrations),'utf8')).replace('create extension if not exists pgcrypto;',''));
+   for(let i=0;i<baseline.length;i++){
+    await db.exec((await readFile(new URL(baseline[i],migrations),'utf8')).replace('create extension if not exists pgcrypto;',''));
     if(i<21)continue;
     report=await Deployment_Status(db);
     assert.equal(report.base_state,i>=25?'ready':'incomplete','boundary '+(i+1));
@@ -59,7 +60,7 @@ for(const [engine,create,configured] of [['PGlite',createDatabase,!!modulePath],
   for(const trimmed of [false,true]){
    const db=await create({through:names[21]});try{
     if(trimmed)await db.exec('drop index storage.dm_media_object_path;drop trigger dm_media_immutable on storage.objects;drop trigger dm_media_orphan_guard on storage.objects;drop trigger dm_media_delete_cleanup on storage.objects');
-    for(const name of names.slice(22))await db.exec(await readFile(new URL(name,migrations),'utf8'));
+    for(const name of baseline.slice(22))await db.exec(await readFile(new URL(name,migrations),'utf8'));
     const report=await Deployment_Status(db);assert.equal(report.base_state,'ready');assert.equal(report.round2_state,'ready');
     for(const table of ['user_assets','dm_assets'])assert.equal((await db.query("select count(*)::int n from pg_constraint where conrelid=$1::regclass and conname=$2 and confdeltype='r'",[table,table+'_storage_object_id_fkey'])).rows[0].n,1);
    }finally{await db.close();}

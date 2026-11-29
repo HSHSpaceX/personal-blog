@@ -113,7 +113,7 @@ for(const [engine,create,enabled] of [['PGlite',createDatabase,!!modulePath],['P
   }finally{await db.close();}
  });
  test(engine+' already-applied 23 uses separate repair and cannot be replayed',{skip:!enabled},async()=>{
-  const db=await create();try{
+  const db=await create({through:'202610180001_article_settings_and_profile_search.sql'});try{
    await seedActors(db);
    await db.exec('drop index storage.dm_media_object_path;'+versionedStorageSQL);
    await db.exec(Storage_ForwardRepair());

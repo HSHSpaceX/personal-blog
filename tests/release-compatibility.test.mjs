@@ -109,7 +109,20 @@ test('Nine categories, atomic first draft, review queue, first publication date 
  await assert.rejects(run(db,admin,"select community_review_entry('content',$1,'returned')",[id]),/reason/);await run(db,admin,"select community_review_entry('content',$1,'approved')",[id]);
  const before=(await service(db,'select community_publication_export() r')).rows[0].r[0];const itemId=before.id;
  await db.query("update content_first_publications set approved_at='2020-01-01' where item_id=$1",[itemId]);const edit=(await run(db,user,'select community_save_revision($1,$2,$3) id',[itemId,'Edited',args[3]])).rows[0].id;await run(db,user,'select community_submit_revision($1)',[edit]);assert.equal((await service(db,'select community_publication_export() r')).rows[0].r[0].title,'Title');await run(db,admin,"select community_review_entry('content',$1,'approved')",[edit]);assert.match((await service(db,'select community_publication_export() r')).rows[0].r[0].published_at,/2020-01-01/);
- const mid=(await run(db,user,"select community_create_draft('moment','my-moment','动态','{\"text\":\"hello\",\"asset_ids\":[]}'::jsonb) id")).rows[0].id;const mi=(await db.query('select item_id from content_revisions where id=$1',[mid])).rows[0].item_id;await assert.rejects(run(db,other,'select community_delete_moment($1)',[mi]),/own moment/);await run(db,user,'select community_delete_moment($1)',[mi]);await run(db,user,'select community_delete_moment($1)',[mi]);await assert.rejects(run(db,user,'select community_submit_revision($1)',[mid]),/Deleted content/);assert.equal((await service(db,'select community_deleted_export() r')).rows[0].r[0].id,mi);
+ const momentBody={text:'hello',asset_ids:[]};
+ const privateMoment=(await run(db,user,'select community_create_draft($1,$2,$3,$4) id',['moment','private-moment','动态草稿',momentBody])).rows[0].id;
+ const privateItem=(await db.query('select item_id from content_revisions where id=$1',[privateMoment])).rows[0].item_id;
+ await assert.rejects(run(db,other,'select community_delete_moment($1)',[privateItem]),/own moment/);
+ await run(db,user,'select community_delete_moment($1)',[privateItem]);
+ await assert.rejects(run(db,user,'select community_submit_revision($1)',[privateMoment]),/Deleted content/);
+ assert.deepEqual((await service(db,'select community_deleted_export() r')).rows[0].r,[]);
+ const publicMoment=(await run(db,user,'select community_create_draft($1,$2,$3,$4) id',['moment','public-moment','已发布动态',momentBody])).rows[0].id;
+ const publicItem=(await db.query('select item_id from content_revisions where id=$1',[publicMoment])).rows[0].item_id;
+ await run(db,user,'select community_submit_revision($1)',[publicMoment]);
+ await run(db,admin,"select community_review_entry('content',$1,'approved')",[publicMoment]);
+ await run(db,user,'select community_delete_moment($1)',[publicItem]);
+ await run(db,user,'select community_delete_moment($1)',[publicItem]);
+ assert.deepEqual((await service(db,'select community_deleted_export() r')).rows[0].r,[{id:publicItem,type:'moment',legacy_id:null}]);
  }finally{await db.close();}
 });
 test('Actual repository legacy import into local database twice, then edit/review/export without duplicates',{skip:!modulePath||!process.env.COMMUNITY_DOM_MODULE},async()=>{

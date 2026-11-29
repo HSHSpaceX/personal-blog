@@ -44,7 +44,6 @@ for(const item of snapshot.items)schema.validate(item.content_type,item.title,it
 const serialized=JSON.stringify(snapshot).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 await write('js/community-published.js','// Generated public snapshot. Do not edit.\nwindow.COMMUNITY_PUBLIC = '+serialized+';\n');
 const posts = community.mergePosts(Array.from(context.window.BLOG_POSTS || []),snapshot);
-if (!posts.length) throw new Error('No real posts in js/posts.js');
 const slugs = new Set();
 for (const post of posts) {
   if (!/^[a-z0-9-]+$/.test(post.slug) || slugs.has(post.slug)) throw new Error(`Invalid or duplicate slug: ${post.slug}`);
@@ -127,7 +126,11 @@ for (const post of posts) {
   output = one(output, /<span id="postReading"><\/span>/, `<span id="postReading">${Number(post.readingTime) || 1} 分钟阅读</span>`, 'post reading time');
   output = one(output, /<div class="post-tags" id="postTags"><\/div>/, `<div class="post-tags" id="postTags">${Array.from(post.tags || []).map((tag) => `<a class="tag-chip" href="archive.html?tag=${encodeURIComponent(tag)}">${html(tag)}</a>`).join('')}</div>`, 'post tags');
   output = one(output, /<div id="postAuthor"><\/div>/, `<div id="postAuthor">${community.authorHTML(post.author_profile||{username:'hshspacex',display_name:'HSH(站长)',avatar_url:url('assets/icon.jpg')})}</div>`, 'post author');
-  output = one(output, /<div id="postContent" class="prose"><\/div>/, `<div id="postContent" class="prose">${post.content}</div>`, 'post content');
+  output = one(output, /<div id="postContent" class="prose"><\/div>/, () => `<div id="postContent" class="prose">${post.content}</div>`, 'post content');
+  if (post.contains_ai_generated_content === true) {
+    output = one(output, /<p id="postAiDisclosure" class="post-ai-disclosure" hidden><\/p>/,
+      () => `<p id="postAiDisclosure" class="post-ai-disclosure">${community.aiDisclosureHTML()}</p>`, 'article AI disclosure');
+  }
   // <base href="../"> keeps local assets and scripts working, so fragment links
   // need an explicit article path to stay on this page.
   output = output.replace(/href="#([^"]+)"/g, `href="${postPath(post)}#$1"`);
@@ -148,5 +151,6 @@ const sitemapUrls = [
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map(({ loc, lastmod }) => `  <url><loc>${xml(loc)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml')}\n`);
 const feedItems = posts.slice().sort((a, b) => b.date.localeCompare(a.date)).map((post) => `    <item>\n      <title>${xml(post.title)}</title>\n      <link>${xml(postUrl(post))}</link>\n      <guid isPermaLink="true">${xml(postUrl(post))}</guid>\n      <pubDate>${new Date(post.published_at||`${post.date}T00:00:00Z`).toUTCString()}</pubDate>\n      <description>${xml(plain(post.excerpt || post.content))}</description>\n    </item>`).join('\n');
-await write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>拾光手记</title>\n    <link>${xml(url())}</link>\n    <description>记录思考，也记录生活。</description>\n    <language>zh-CN</language>\n    <lastBuildDate>${new Date(`${newer(...posts.map((post) => post.date))}T00:00:00Z`).toUTCString()}</lastBuildDate>\n${feedItems}\n  </channel>\n</rss>\n`);
+const latestPostDate = newer(...posts.map((post) => post.date));
+await write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>拾光手记</title>\n    <link>${xml(url())}</link>\n    <description>记录思考，也记录生活。</description>\n    <language>zh-CN</language>\n${latestPostDate ? `    <lastBuildDate>${new Date(`${latestPostDate}T00:00:00Z`).toUTCString()}</lastBuildDate>\n` : ''}${feedItems}\n  </channel>\n</rss>\n`);
 console.log(`Generated ${posts.length} static post(s), ${sitemapUrls.length} sitemap URL(s), feed and robots.txt for ${SITE_BASE_URL}`);

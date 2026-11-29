@@ -12,9 +12,9 @@
   function Community_DraftPayload(){
     if(!draft)return null;
     var documentValue=null;try{documentValue=Community_ReadDocument();}catch(error){documentValue=null;}
-    return {title:$('communityTitle')?$('communityTitle').value:'',category:$('communityCategory')?$('communityCategory').value:'',summary:$('communitySummary')?$('communitySummary').value:'',tags:$('communityTags')?$('communityTags').value:'',document:documentValue,assets:selection.map(function(a){return {asset_id:a.asset_id,caption:a.caption||''};})};
+    return {title:$('communityTitle')?$('communityTitle').value:'',category:$('communityCategory')?$('communityCategory').value:'',summary:$('communitySummary')?$('communitySummary').value:'',tags:$('communityTags')?$('communityTags').value:'',contains_ai_generated_content:$('communityContainsAi').checked,document:documentValue,assets:selection.map(function(a){return {asset_id:a.asset_id,caption:a.caption||''};})};
   }
-  function Community_DraftSave(){if(!window.DraftStore||!draft||!draftScope)return;window.DraftStore.save(draftScope,Community_DraftPayload());}
+  function Community_DraftSave(){if(!window.DraftStore||!draftScope||!Community_IsDirty())return;window.DraftStore.save(draftScope,Community_DraftPayload());}
   function Community_DraftTick(){if(draftSaveSoon)draftSaveSoon();Community_AutoSaveSoon();}
   /* 自动保存：停止输入 10 秒后写入服务器（仍会生成草稿版本），不用手动点「保存草稿」。 */
   var autoSaveTimer=null,lastAutoSave=0;
@@ -34,6 +34,7 @@
     if($('communityCategory')&&payload.category)$('communityCategory').value=payload.category;
     if($('communitySummary'))$('communitySummary').value=payload.summary||'';
     if($('communityTags'))$('communityTags').value=payload.tags||'';
+    if(typeof payload.contains_ai_generated_content==='boolean')$('communityContainsAi').checked=payload.contains_ai_generated_content;
     if(payload.document&&editor){try{editor.setBody({document:payload.document});}catch(error){}}
     if(payload.assets&&payload.assets.length){selection=payload.assets.map(function(a){return {asset_id:a.asset_id,caption:a.caption||''};});choices();Community_RenderCover();}
     message('已恢复 '+window.DraftStore.describe(record)+' 未保存的内容。');
@@ -51,7 +52,7 @@
   function Community_Snapshot(contentOnly) {
     if(!draft)return '';
     var documentValue;try{documentValue=editor?Community_ReadDocument():$('communityText').value;}catch(error){documentValue={invalid:$('communitySourceWrap')&&!$('communitySourceWrap').hidden?$('communitySource').value:$('communityRichEditor').innerHTML};}
-    return JSON.stringify({featured:contentOnly?undefined:($('communityFeaturedSetting')&&!$('communityFeaturedSetting').hidden?$('communityFeatured').checked:undefined),title:$('communityTitle').value,document:documentValue,category:$('communityCategory').value,summary:$('communitySummary').value,tags:$('communityTags').value,cover:$('communityCover')?$('communityCover').value:'',assets:Array.from($('communityAssetChoices').querySelectorAll('[data-asset-choice]:checked')).map(function(el){var caption=Array.from($('communityAssetChoices').querySelectorAll('[data-asset-caption]')).find(function(c){return c.dataset.assetCaption===el.value;});return {id:el.value,caption:caption?caption.value:''};})});
+    return JSON.stringify({featured:contentOnly?undefined:($('communityFeaturedSetting')&&!$('communityFeaturedSetting').hidden?$('communityFeatured').checked:undefined),title:$('communityTitle').value,document:documentValue,category:$('communityCategory').value,summary:$('communitySummary').value,tags:$('communityTags').value,containsAi:$('communityContainsAi').checked,cover:$('communityCover')?$('communityCover').value:'',assets:Array.from($('communityAssetChoices').querySelectorAll('[data-asset-choice]:checked')).map(function(el){var caption=Array.from($('communityAssetChoices').querySelectorAll('[data-asset-caption]')).find(function(c){return c.dataset.assetCaption===el.value;});return {id:el.value,caption:caption?caption.value:''};})});
   }
   function Community_IsDirty() { return !!draft && Community_Snapshot()!==baseline; }
   function Community_UpdateDirty() { $('communityEditor').dataset.dirty=String(Community_IsDirty()); Community_DraftTick(); }
@@ -59,6 +60,7 @@
     editSession++;coverSerial++;featureSerial++;draft=null;preview=null;selection=[];baseline='';bodyBaseline='';savedRevisionId=null;viewMode='list';pickerGeneration++;
     if(editor)editor.clear();Community_ResetViews();if($('communityCoverPreview'))$('communityCoverPreview').replaceChildren();if($('communityPreviewCover'))$('communityPreviewCover').replaceChildren();
     ['communityTitle','communityText','communityCategory','communitySummary','communityTags','communityCover'].forEach(function(id){if($(id))$(id).value='';});
+    $('communityContainsAi').checked=false;
     ['communityAssetChoices','communityPreviewBody','communityPreviewAssets','communityPreviewActions','communityPreviewAuthor'].forEach(function(id){$(id).replaceChildren();});
     timers.forEach(clearTimeout);timers=[];
     if($('communityResourcePicker')&&$('communityResourcePicker').open)$('communityResourcePicker').close();
@@ -80,6 +82,7 @@
   }
   function clear(){
     baseline='';bodyBaseline='';coverSerial++;featureSerial++;editSession++;savedRevisionId=null;
+    draftScope='';$('communityContainsAi').checked=false;
     generation++;pickerGeneration++;legacyMappings=[];draft=null;preview=null;assets=[];selection=[];itemRows=[];viewMode='list';policyTarget=null;busy=false;
     document.querySelectorAll('[data-community-operation]').forEach(function(control){control.disabled=false;delete control.dataset.communityOperation;});
     if(editor)editor.clear();Community_ResetViews();if($('communityResourcePicker')&&$('communityResourcePicker').open)$('communityResourcePicker').close();
@@ -106,29 +109,69 @@
   function editorLink(parent,label,row,type){
     var link=node('a',label,'btn');link.href=editorHref(row,type);link.target='_blank';link.rel='noopener noreferrer';parent.appendChild(link);return link;
   }
+  async function Community_RefreshItems(token){
+    var rows=await data.listItems();
+    if(active(token))renderItems(rows);
+  }
+  async function Community_DeleteDraft(item,revision,token){
+    var prompt=item.published_revision_id?'删除当前修改草稿？':'删除这份草稿？';
+    if(!window.confirm(prompt))return;
+    await data.deleteDraft(item.id,revision&&revision.id);
+    if(!active(token))return;
+    if(window.DraftStore)window.DraftStore.clear(window.DraftStore.scope('community',item.author_id,item.content_type,item.id));
+    if(draft&&draft.item.id===item.id)Community_DiscardEditor();
+    try{await Community_RefreshItems(token);if(active(token))message('草稿已删除。');}
+    catch(error){if(active(token))message('草稿已删除，列表暂未更新，请刷新。',true);}
+  }
+  async function Community_RequestDeletion(item,token){
+    var reason=window.prompt('提交'+names[item.content_type]+'删除申请。审核通过后内容将下架，可填写最多 250 字的理由。','');
+    if(reason===null)return;
+    reason=reason.trim();
+    if(Array.from(reason).length>250)throw Error('删除原因最多 250 字。');
+    await data.requestDeletion(item.id,reason);
+    if(!active(token))return;
+    item.content_deletion_requests=[{status:'pending'}];
+    renderItems(itemRows);
+    message('删除申请已提交，等待管理员审核。');
+    document.dispatchEvent(new Event('blog-review-change'));
+  }
   function renderItems(items){
     itemRows=items;
+    var user=auth.user();
+    items=items.filter(function(item){return user&&!item.deleted_at&&item.author_id===user.id;});
     if(window.AccountRoute)items=items.filter(function(item){return item.content_type===contentType;});
     $('communityItems').replaceChildren();
-    if(!items.length)$('communityItems').appendChild(node('p','还没有投稿。'));
     items.forEach(function(item){
-      if(item.deleted_at||item.author_id!==auth.user().id)return;
       var latest=(item.content_revisions||[])[0],card=window.ContentCards.card(item,latest);
-      if(latest)editorLink(card.actions,'继续编辑',latest,item.content_type);
+      var pending=(item.pending_revisions||[])[0]||(latest&&latest.status==='pending'?latest:null);
+      var deletion=(item.content_deletion_requests||[])[0];
+      if(latest&&latest.status==='pending')button(card.actions,'查看待审核版本',function(token){return openRevision(latest.id,token);});
+      else if(latest)editorLink(card.actions,'继续编辑',latest,item.content_type);
       else button(card.actions,'继续创建草稿',function(){openEditor(item,null);});
       if(item.published_revision_id)button(card.actions,'查看当前发布版本',function(token){return openRevision(item.published_revision_id,token);});
+      if(!pending&&(!latest||latest.status==='draft'||(!item.published_revision_id&&latest.status==='rejected'))){
+        button(card.actions,'删除草稿',function(token){return Community_DeleteDraft(item,latest,token);}).classList.add('danger');
+      }
+      if(deletion&&deletion.status==='pending'){
+        card.actions.before(node('p','删除申请待审核','content-card-note'));
+      }else if(item.published_revision_id&&['article','album'].includes(item.content_type)){
+        if(deletion&&deletion.status==='rejected')card.actions.before(node('p','删除申请未通过 · '+deletion.decision_reason,'content-card-note'));
+        if(!pending)button(card.actions,'申请删除',function(token){return Community_RequestDeletion(item,token);}).classList.add('danger');
+      }
       $('communityItems').appendChild(card.element);
     });
     if(auth.isAdmin()&&window.BLOG_POSTS){
       var source=contentType==='article'?window.BLOG_POSTS:contentType==='moment'?(window.BLOG_MOMENTS||[]):(window.SITE_ALBUMS||[]);
       source.filter(function(p){return p.visibility!=='private';}).forEach(function(p){var target=contentType==='article'?p.slug:p.id,map=legacyMappings.find(function(m){return m.target_type===(contentType==='article'?'post':contentType)&&m.target_id===target;});
-        if(map&&items.some(function(i){return i.id===map.item_id;}))return;
+        if(map&&((map.content_items&&map.content_items.deleted_at)||items.some(function(i){return i.id===map.item_id;})))return;
+        if(((window.COMMUNITY_PUBLIC||{}).deleted||[]).some(function(d){return d.type===contentType&&d.legacy_id===target;}))return;
         var row=node('article',undefined,'community-row content-card glass-card');row.appendChild(node('h3',p.title||'历史动态'));row.appendChild(node('p',map?'已安全迁移 · 原 URL 与互动保留':'历史 Git 内容 · 等待站长审查迁移清单后导入'));
         var a=node('a','查看公开内容','btn');a.href=contentType==='article'?'posts/'+p.slug+'.html':contentType==='moment'?'moments.html#moment-'+p.id:'gallery.html?album='+p.id;row.appendChild(a);
         if(map)button(row,'查看迁移版本',async function(t){var item=await data.legacyRevision(map.item_id);if(active(t))await openRevision(item.published_revision_id,t);});
         $('communityItems').appendChild(row);
       });
     }
+    if(!$('communityItems').children.length)$('communityItems').appendChild(node('p','还没有投稿。'));
   }
   function choices(){
     var visible=assets.slice();selection.forEach(function(p){if(!visible.some(function(a){return a.id.toLowerCase()===p.asset_id.toLowerCase();}))visible.push({id:p.asset_id.toLowerCase(),original_name:'已选附件（正在读取名称）',mime_type:draft&&draft.item.content_type==='album'||draft&&draft.source&&draft.source.body.cover_asset_id===p.asset_id?'image/png':'application/octet-stream'});});
@@ -171,6 +214,7 @@
     Community_ResetViews();if(editor)editor.setBody(body);
     if($('communityCategory')){var categories=window.BLOG_CATEGORY_GROUPS.flatMap(function(g){return g.cats.map(function(c){return c.name;});});$('communityCategory').replaceChildren();categories.forEach(function(c){$('communityCategory').appendChild(new Option(c,c));});$('communityCategory').value=categories.includes(body.category)?body.category:'杂谈';$('communityCategoryNotice').textContent=body.category&&!categories.includes(body.category)?'旧分类「'+body.category+'」仍保留在历史版本；新版本请选择九类之一。':'';}
     $('communitySummary').value=body.summary||'';$('communityTags').value=(body.tags||[]).join(', ');
+    $('communityContainsAi').checked=body.contains_ai_generated_content===true;
     $('communityArticleFields').hidden=item.content_type!=='article';
     $('communityAssetLegend').textContent=item.content_type==='album'?'选择图片并填写说明':'选择我的资源';
     var bodyImages=body.document?(body.document.blocks||[]).filter(function(b){return b.type==='asset';}).map(function(b){return b.asset_id;}):body.asset_ids||[];
@@ -189,6 +233,7 @@
       return{asset_id:id,caption:caption?caption.value:''};
     })}:{text:$('communityText').value,asset_ids:selected};
     if(type==='article'){if($('communityCategory'))body.category=$('communityCategory').value.trim()||'杂谈';body.summary=$('communitySummary').value;body.tags=$('communityTags').value.split(',').map(function(t){return t.trim();}).filter(Boolean);}
+    if(type==='article'&&$('communityContainsAi').checked)body.contains_ai_generated_content=true;
     if(editor){body.document=Community_ReadDocument();if(type==='album')body.description=schema.documentText(body.document);else body.text=schema.documentText(body.document);}
     if(type==='article'&&$('communityCover')&&$('communityCover').value){body.cover_asset_id=$('communityCover').value;if(!body.asset_ids.includes(body.cover_asset_id))body.asset_ids.push(body.cover_asset_id);}
     schema.validate(type,$('communityTitle').value,body);return body;
@@ -198,7 +243,7 @@
     if(!draft)throw Error('请先打开草稿。');if(auth.isAdmin()&&!featureReady)throw Error('精选设置尚未读取，请重新打开草稿。');var session=editSession;
     if(savedRevisionId&&(!draft.source||draft.source.id!==savedRevisionId)){var previous=await data.getRevision(savedRevisionId);if(!active(token)||session!==editSession)return;draft.item=revisionItem(previous);draft.source=previous;}
     var item=draft.item,title=$('communityTitle').value,body=editorBody(),snapshot=Community_Snapshot(),contentSnapshot=Community_Snapshot(true),featured=auth.isAdmin()&&$('communityFeatured').checked;
-    var rid=contentSnapshot===bodyBaseline&&draft.source&&draft.source.status==='draft'?draft.source.id:item.id?await data.save(item,title,body):await data.create(item.content_type,draft.slug,title,body);
+    var rid=contentSnapshot===bodyBaseline&&draft.source&&draft.source.status==='draft'?draft.source.id:item.id?await data.save(item,title,body,draft.source&&draft.source.id):await data.create(item.content_type,draft.slug,title,body);
     if(!active(token)||session!==editSession)return;
     if(!schema.uuid(rid))throw Error('后端未返回有效草稿版本，保存未确认。');
     savedRevisionId=rid;bodyBaseline=contentSnapshot;if(!auth.isAdmin()){baseline=snapshot;Community_UpdateDirty();}
@@ -262,6 +307,7 @@
     else $('communityPreviewBody').appendChild(node('p',body.text||body.description||''));
     if(window.renderMathInElement)window.renderMathInElement($('communityPreviewBody'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],trust:false,throwOnError:false});
     if(body.tags)$('communityPreviewBody').appendChild(node('p','标签：'+body.tags.join('、')));
+    if(body.contains_ai_generated_content===true)$('communityPreviewBody').appendChild(node('p','包含AI生成内容','content-card-note'));
     if(row.id&&item.author_id===auth.user().id){
       if(row.status==='draft'){editorLink($('communityPreviewActions'),'继续编辑',row,item.content_type);button($('communityPreviewActions'),'提交此草稿',async function(t){await Community_SubmitArticle(row.id,item.content_type);if(active(t)){if(!new URLSearchParams(location.search).get('editor'))await openRevision(row.id,t);await refreshLists(t);}});}
       if((row.status==='rejected'||row.status==='approved')&&!((row.content_revision_trash||[]).concat(item.content_revision_trash||[]).some(function(t){return !t.restored_at;})))button($('communityPreviewActions'),row.status==='rejected'?'重新编辑':'修改并建立草稿',async function(t){
@@ -279,7 +325,7 @@
     draft=null;baseline='';Community_UpdateDirty();$('communityEditor').hidden=true;if(window.AccountRoute)window.AccountRoute.navigate(revisionItem(row).content_type==='moment'?'moments':revisionItem(row).content_type==='album'?'albums':'articles');setRevisionUrl(id,revisionItem(row).content_type);await previewRow(row,token);if(active(token)&&$('communityPreview').scrollIntoView)$('communityPreview').scrollIntoView({block:'start'});}
   async function refreshLists(token){
     if(auth.isAdmin()&&data.legacyMappings){var mappings=await data.legacyMappings();if(!active(token))return;legacyMappings=mappings;}
-    var rows=await data.listItems();if(!active(token))return;renderItems(rows);
+    await Community_RefreshItems(token);if(!active(token))return;
     assets=await data.listAssets();if(!active(token))return;$('communityAssets').replaceChildren();
     assets.forEach(function(asset){var row=node('div',undefined,'community-row');row.appendChild(node('p',asset.original_name+' · '+Math.ceil(asset.size_bytes/1024)+' KiB'));button(row,'查看私有资源',async function(t){$('communityAssetViewer').replaceChildren();await showAsset(asset.id,$('communityAssetViewer'),t);});$('communityAssets').appendChild(row);});
     if(!assets.length)$('communityAssets').appendChild(node('p','暂无私有资源。'));

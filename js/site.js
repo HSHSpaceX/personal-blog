@@ -276,11 +276,9 @@
     var homeCommentsEl = document.getElementById('homeComments');
     if (!homeCommentsEl) return;
     var commentsBand = homeCommentsEl.closest('.band');
-    if (!latestComments.length) {
-      if (commentsBand) commentsBand.hidden = true;
-      return;
-    }
-    if (commentsBand) commentsBand.hidden = false;
+    var content=window.CommunityPublic,snapshot=window.COMMUNITY_PUBLIC||{};
+    var moments=content?content.mergeMoments(window.BLOG_MOMENTS):window.BLOG_MOMENTS||[];
+    var albums=content?content.mergeAlbums(window.SITE_ALBUMS):window.SITE_ALBUMS||[];
     homeCommentsEl.innerHTML = latestComments.map(function (item) {
       var post = posts.filter(function (entry) { return entry.slug === item.slug; })[0];
       var source;
@@ -288,13 +286,20 @@
       if (item.slug === 'about') {
         source = '关于';
         link = 'about.html#commentsSection';
-      } else if (item.slug.indexOf('community-')===0 && window.CommunityPublic) {
-        var target=(window.COMMUNITY_PUBLIC.items||[]).find(function(i){return 'community-'+i.id===item.slug;});if(!target)return '';source=target.title;link=window.CommunityPublic.target(target);
+      } else if (item.slug.indexOf('community-')===0 && content) {
+        var target=(snapshot.items||[]).find(function(i){return 'community-'+i.id===item.slug;});if(!target)return '';source=target.title;link=content.target(target);
       } else if (item.slug.indexOf('moment-') === 0) {
+        if(!moments.some(function(moment){return 'moment-'+moment.id===item.slug;}))return '';
         source = '动态';
         link = 'moments.html#' + item.slug;
+      } else if (item.slug.indexOf('album-') === 0) {
+        var album=albums.find(function(a){return a.visibility!=='private'&&'album-'+a.id===item.slug;});
+        if(!album)return '';
+        source=album.title;
+        link='gallery.html?album='+encodeURIComponent(album.id);
       } else {
-        source = post ? post.title : item.slug;
+        if(!post)return '';
+        source = post.title;
         link = postUrl(item.slug) + '#commentsSection';
       }
       return '<a class="home-comment-card" href="' + escapeHtml(link) + '">' +
@@ -304,6 +309,7 @@
         '<span>' + escapeHtml(item.time || '') + ' · ' + escapeHtml(source) + '</span></div>' +
       '</a>';
     }).join('');
+    if (commentsBand) commentsBand.hidden = !homeCommentsEl.children.length;
     if (window.SiteLevels) window.SiteLevels.decorateComments(homeCommentsEl);
   }
 
@@ -480,6 +486,12 @@
     var staticMatch = window.location.pathname.match(/\/posts\/([a-z0-9-]+)(?:\.html)?\/?$/);
     var slug = staticMatch ? staticMatch[1] : params.get('slug');
     var post = posts.filter(function (item) { return item.slug === slug; })[0];
+    var disclosure = document.getElementById('postAiDisclosure');
+    if (disclosure && window.CommunityPublic) {
+      var showDisclosure = !!post && post.contains_ai_generated_content === true;
+      disclosure.hidden = !showDisclosure;
+      disclosure.innerHTML = showDisclosure ? window.CommunityPublic.aiDisclosureHTML() : '';
+    }
 
     if (!post) {
       document.title = '未找到文章 - ' + SITE_NAME;

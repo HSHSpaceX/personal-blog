@@ -13,21 +13,25 @@
   async function rpc(name, args) { var actor=Community_CaptureActor(),db=await client();Community_CheckActor(actor);if(!['community_assets_page','community_asset_references','community_orphan_assets','community_review_cycle_status','community_review_queue'].includes(name)){await window.BackendCapabilities.requireUpgrade();Community_CheckActor(actor);}var result=await db.rpc(name,args);Community_CheckActor(actor);return value(result); }
   async function listItems() {
     var actor=Community_CaptureActor(),db = await client();Community_CheckActor(actor);
-    var result=await db.from('content_items').select(itemFields+',created_at,community_publication_state(status,last_error,published_revision_id),content_revisions!content_revisions_item_id_fkey(id,title,status,rejection_reason,revision_no,created_at,summary:body->>summary)')
-      .eq('author_id',actor.id).order('created_at',{ascending:false}).limit(50)
-      .order('revision_no',{referencedTable:'content_revisions',ascending:false}).limit(1,{referencedTable:'content_revisions'});
+    var result=await db.from('content_items').select(itemFields+',created_at,community_publication_state(status,last_error,published_revision_id),content_revisions!content_revisions_item_id_fkey(id,title,status,rejection_reason,revision_no,created_at,summary:body->>summary),pending_revisions:content_revisions!content_revisions_item_id_fkey(id),content_deletion_requests(status,decision_reason)')
+      .eq('author_id',actor.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(50)
+      .order('revision_no',{referencedTable:'content_revisions',ascending:false}).limit(1,{referencedTable:'content_revisions'})
+      .eq('pending_revisions.status','pending').limit(1,{referencedTable:'pending_revisions'})
+      .order('created_at',{referencedTable:'content_deletion_requests',ascending:false}).order('id',{referencedTable:'content_deletion_requests',ascending:false}).limit(1,{referencedTable:'content_deletion_requests'});
     Community_CheckActor(actor);return value(result);
   }
   async function getRevision(id) {
     if (!schema.uuid(id)) throw Error('无效版本链接。');
     var actor=Community_CaptureActor(),db = await client();Community_CheckActor(actor);
     var row = value(await db.from('content_revisions').select(revisionFields).eq('id',id).maybeSingle());
-    Community_CheckActor(actor);if (!row) throw Error('此版本不存在或你没有访问权限。');
+    Community_CheckActor(actor);if (!row || !row.content_items || row.content_items.deleted_at) throw Error('此版本已删除、不存在或你没有访问权限。');
     return row;
   }
-  async function save(item, title, body) {
+  async function save(item, title, body, baseRevision) {
     schema.validate(item.content_type,title,body);
-    return rpc('community_save_revision',{p_item_id:item.id,p_title:title,p_body:body});
+    var args={p_item_id:item.id,p_title:title,p_body:body};
+    if(baseRevision)args.p_base_revision_id=baseRevision;
+    return rpc('community_save_revision',args);
   }
   async function create(type, slug, title, body) {
     schema.validate(type,title,body);
@@ -91,6 +95,9 @@
     deleteOrphan:function(id){return removePrivate('community_prepare_orphan_delete',{p_object_id:id});},
     submit:function (id) {return rpc('community_submit_revision',{p_revision_id:id});},listReviews:listReviews,
     review:function (id,decision,reason) {auth.requireAdmin();return rpc('community_review_revision',{p_revision_id:id,p_decision:decision,p_rejection_reason:reason||null});},
+    deleteDraft:function(item,revision){return rpc('community_delete_draft',{p_item_id:item,p_revision_id:revision||null});},
+    requestDeletion:function(item,reason){return rpc('community_request_deletion',{p_item_id:item,p_reason:reason});},
+    reviewDeletion:function(id,decision,reason){auth.requireAdmin();return rpc('community_review_deletion',{p_request_id:id,p_decision:decision,p_rejection_reason:reason||null});},
     policyUser:policyUser,policyStatus:function (id) {auth.requireAdmin();return rpc('community_review_cycle_status',{p_user_id:id});},
     setCycle:function (id,type,n) {auth.requireAdmin();return rpc('community_set_review_cycle',{p_user_id:id,p_content_type:type,p_every:n});},
     setFeatured:function(id,featured){auth.requireAdmin();return rpc('community_set_featured',{p_item_id:id,p_featured:featured});},
@@ -103,6 +110,6 @@
     siteSettings:async function(){var db=await client();auth.requireAdmin();return value(await db.from('community_site_settings').select('*').eq('source_version',20261013).order('created_at',{ascending:false}).limit(1));},
     assetInfo:async function(id){if(!schema.uuid(id))throw Error('无效资源');var db=await client();return value(await db.from('user_assets').select('id,original_name,mime_type,size_bytes').eq('id',id).maybeSingle());},
     legacyRevision:async function(id){var db=await client();auth.requireAdmin();var item=value(await db.from('content_items').select('published_revision_id').eq('id',id).maybeSingle());if(!item||!item.published_revision_id)throw Error('迁移条目尚未公开');return item;},
-    legacyMappings:async function(){var db=await client();auth.requireAdmin();return value(await db.from('community_legacy_mappings').select('item_id,target_type,target_id'));},
+    legacyMappings:async function(){var db=await client();auth.requireAdmin();return value(await db.from('community_legacy_mappings').select('item_id,target_type,target_id,content_items(deleted_at)'));},
     saveSiteSettings:function(settings){auth.requireAdmin();return rpc('community_save_site_settings',{p_settings:settings});}};
 })();

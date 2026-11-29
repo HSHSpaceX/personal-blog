@@ -15,7 +15,6 @@ const postsContext = { window: {} };
 vm.runInNewContext(await read('js/posts.js'), postsContext, { filename: 'js/posts.js', timeout: 1000 });
 const snapshot=community.validate(JSON.parse(await read('data/community-public.json')));
 const posts = community.mergePosts(Array.from(postsContext.window.BLOG_POSTS || []),snapshot);
-assert.ok(posts.length, 'No real posts found');
 
 // Count decoded Unicode code points, not UTF-16 units or HTML entity bytes.
 const decodeHtml = (value) => value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (_, entity) => {
@@ -76,7 +75,8 @@ const boot = siteSource.lastIndexOf('  if (window.BLOG_POSTS) {');
 assert.ok(boot > 0, 'Missing site.js boot boundary');
 const homeContext = { window: { BlogUrls: { postUrl: (slug) => `posts/${encodeURIComponent(slug)}.html` } } };
 vm.runInNewContext(siteSource.slice(0, boot) + '  window.homeCards = [renderPostCard, renderRailCard];\n})();', homeContext, { timeout: 1000 });
-for (const post of [...posts, { ...posts[0], title: '中文标题 😀 & "引号" <示例>' }, { ...posts[0], author_profile: { username:'member_user', display_name:'成员 <文字>', avatar_url:'https://example.invalid/avatar.png' } }]) {
+const samplePost = posts[0] || {slug:'fixture',title:'示例文章',date:'2026-11-30',category:'杂谈',tags:[],excerpt:'示例摘要'};
+for (const post of [...posts, { ...samplePost, title: '中文标题 😀 & "引号" <示例>' }, { ...samplePost, author_profile: { username:'member_user', display_name:'成员 <文字>', avatar_url:'https://example.invalid/avatar.png' } }]) {
   for (const render of homeContext.window.homeCards) {
     const images = checkImages(render(post, 0), `homepage card: ${post.slug}`, true);
     assert.equal(images.length, 2, 'Homepage card must include a cover and author avatar');
@@ -91,6 +91,8 @@ for (const post of posts) {
   assert.ok(page.includes(`<h1 id="postTitle">${community.escape(post.title)}</h1>`), `Missing raw title: ${route}`);
   const body = page.match(/<div id="postContent" class="prose">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.ok(body.replace(/<[^>]+>/g, '').trim().length > (post.community?0:30), `Empty raw article body: ${route}`);
+  const disclosure = page.match(/<p id="postAiDisclosure"[^>]*>([^]*?)<\/p>/)?.[1];
+  assert.equal(disclosure,post.contains_ai_generated_content===true ? community.aiDisclosureHTML() : '',`Article AI disclosure: ${route}`);
   for (const value of [post.date, post.category, ...post.tags]) assert.ok(page.includes(community.escape(value)), `Missing post metadata ${value}: ${route}`);
   for (const listing of ['index.html', 'archive.html', 'timeline.html']) {
     assert.ok((await read(listing)).includes(`href="${route}"`), `Missing raw article link in ${listing}`);

@@ -6,7 +6,7 @@
 
 当前包为 revision 2：只读诊断新增已有登记与残留删除预约检查，登记/删除检查原生 owner 一致性。若已使用提交 `98cf633` 的兼容 v1，使用 `repair-compatible-23-v1.sql` 单独前向补丁；不要使用面向历史原版的 `repair-applied-23.sql`，也不要重新执行兼容第 23 项。两条补丁均核对准确目录并拒绝重复执行。
 
-## 1. 完整迁移顺序：实际枚举 27 项
+## 1. 完整迁移顺序
 
 下列文件均位于 `supabase/migrations/`。历史文件不改写；生产只执行确认尚未应用的完整事务。迁移不是可随意重跑的幂等安装脚本。
 
@@ -37,8 +37,9 @@
 25. 202610130003_review_queue.sql
 26. 202610130004_moment_deletion.sql
 27. 202610180001_article_settings_and_profile_search.sql
+28. 202611300001_content_deletion_and_ai_disclosure.sql
 
-第 27 项为第二轮新增，站长尚未在生产执行。本轮没有新增第 28 项，也没有重写任何 migration。第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`；全部文件与兼容副本摘要见交付包 manifest。不同平台 CRLF 字节摘要可能不同，规范化 LF 后核对来源；不能修改 SQL 后继续使用旧摘要。
+第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 
 ## 2. 第 27 项的依赖与权限
 

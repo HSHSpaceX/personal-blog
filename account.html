@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/style.css?v=202611290003">
   <link rel="stylesheet" href="css/editor-focus.css?v=202611261400">
   <link rel="stylesheet" href="assets/vendor/katex-0.16.11/katex.min.css"><link rel="stylesheet" href="css/admin.css?v=202611261400">
-  <link rel="stylesheet" href="css/community.css?v=202611261400r2">
+  <link rel="stylesheet" href="css/community.css?v=202611300001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="stylesheet" href="css/workspace.css?v=202611261400">
 </head>
@@ -76,6 +76,7 @@
           <div id="communityMeta" class="editor-meta" hidden><div id="communityArticleFields" class="editor-meta-fields">
             <div class="field"><label for="communityCategory">文章分类</label><select id="communityCategory"></select><p id="communityCategoryNotice" role="status"></p></div>
             <div class="field"><label for="communitySummary">摘要（最多 500 字）</label><textarea id="communitySummary" maxlength="500" rows="2"></textarea></div>
+            <div class="field"><label class="article-setting-toggle"><input id="communityContainsAi" type="checkbox">包含AI生成内容</label></div>
             <div class="field article-cover-setting"><label for="communityCover">文章封面</label><select id="communityCover"><option value="">自动选择首张图片 / 保留旧封面</option></select><div class="admin-row"><button class="btn" id="communityChooseCover" type="button">选择封面</button><button class="btn" id="communityClearCover" type="button" disabled>清除自定义封面</button></div><div id="communityCoverPreview" aria-live="polite"></div><p class="hint">从本人私有图片中选择，无需插入正文。未指定时沿用自动封面规则。</p></div>
             <div class="field" id="communityFeaturedSetting" hidden><label class="article-featured-toggle"><input id="communityFeatured" type="checkbox">设为精选文章</label><p class="hint">草稿保存此选择；保存并提交时，在管理员直接批准后应用。随后等待静态同步与 Pages 部署。</p></div>
             <div class="field"><label for="communityTags">标签（英文逗号分隔，最多 10 个）</label><input id="communityTags"></div>
@@ -167,11 +168,11 @@
   <script src="js/blog-data.js?v=202611261400"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/categories.js"></script>
-  <script src="js/community-schema.js?v=202611261400"></script>
-  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202611261400"></script><script src="js/community-data.js?v=202611261400"></script>
-  <script src="js/public-cards.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202611280000"></script><script src="js/workspace.js?v=202611261400"></script><script src="js/content-cards.js?v=202611261400"></script>
-  <script src="js/resource-manager.js?v=202611261400"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202611270000"></script>
+  <script src="js/community-schema.js?v=202611300001"></script>
+  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202611261400"></script><script src="js/community-data.js?v=202611300001"></script>
+  <script src="js/public-cards.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202611280000"></script><script src="js/workspace.js?v=202611261400"></script><script src="js/content-cards.js?v=202611261400"></script>
+  <script src="js/resource-manager.js?v=202611261400"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202611300001"></script>
   <script src="js/asset-center.js?v=202611261400"></script><script src="js/comment-edit-data.js?v=202611261400"></script><script src="js/account-comments.js?v=202611290003"></script>
-  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202611261400"></script><script src="js/account.js?v=202611261700"></script>
+  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202611300001"></script><script src="js/account.js?v=202611261700"></script>
 </body>
 </html>
