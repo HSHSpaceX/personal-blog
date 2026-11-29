@@ -458,7 +458,7 @@
     },
     {
       "id": "0d2db281-d92e-4bcb-a0fa-90d50490ae6a",
-      "revision_id": "f99788a7-9a5b-4675-babb-f9f993f91445",
+      "revision_id": "70722ffd-3c83-4377-a3e7-5df80e250e58",
       "content_type": "album",
       "slug": "c-bf25f86f-9f0e-405c-a912-627728e2c78b",
       "title": "bing聚焦喜爱集合",
@@ -467,6 +467,10 @@
           {
             "caption": "俯瞰挪威特罗姆瑟的索马若伊大桥 ",
             "asset_id": "1d08dce4-9325-4640-ad70-91fb0bb8dd5b"
+          },
+          {
+            "caption": "黑森林，德国",
+            "asset_id": "159eb38e-70e4-46f6-b382-bc26badda43f"
           }
         ],
         "description": "把喜欢的bing聚焦壁纸放在这里供大家使用"
@@ -479,13 +483,20 @@
       },
       "assets": [
         {
+          "id": "159eb38e-70e4-46f6-b382-bc26badda43f",
+          "mime_type": "image/jpeg",
+          "name": "20261101_4k.jpg",
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/159eb38e-70e4-46f6-b382-bc26badda43f.jpg"
+        },
+        {
           "id": "1d08dce4-9325-4640-ad70-91fb0bb8dd5b",
           "mime_type": "image/jpeg",
           "name": "zh-cn-2026-11-29-俯瞰挪威特罗姆瑟的索马若伊大桥 (© Roberto MoiolaSysaworldGetty Im.jpg",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/f99788a7-9a5b-4675-babb-f9f993f91445/1d08dce4-9325-4640-ad70-91fb0bb8dd5b.jpg"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/1d08dce4-9325-4640-ad70-91fb0bb8dd5b.jpg"
         }
       ],
-      "featured": false
+      "featured": false,
+      "updated_at": "2026-11-30T00:00:00+08:00"
     },
     {
       "id": "2f73b7cb-d060-4b36-be88-b6ebfa46a216",
