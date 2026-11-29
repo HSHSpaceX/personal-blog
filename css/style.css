@@ -4561,7 +4561,7 @@ a.tag-chip:hover {
   right: 26px;
   bottom: 26px;
   z-index: 60;
-  width: 268px;
+  width: auto;
   margin: 0;
   /* 纯展示卡片：不拦截下层的链接与按钮点击。 */
   pointer-events: none;
@@ -4606,6 +4606,40 @@ a.tag-chip:hover {
 
 [data-theme="dark"] .level-card::before {
   background: radial-gradient(58% 100% at 32% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 72%);
+}
+
+/* 个人主页的极简等级徽章：只显示 V0–V7，不带任何进度或说明。 */
+.level-card.is-badge {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border-radius: 50%;
+  text-align: center;
+}
+
+.level-card.is-badge::before {
+  top: -34%;
+  left: -42%;
+  right: -42%;
+  height: 110%;
+  background: radial-gradient(62% 100% at 34% 8%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0) 72%);
+}
+
+[data-theme="dark"] .level-card.is-badge::before {
+  background: radial-gradient(62% 100% at 34% 8%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 72%);
+}
+
+.level-badge-label {
+  position: relative;
+  z-index: 1;
+  color: var(--ink);
+  font-size: 27px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 1;
 }
 
 .level-head {
@@ -4787,6 +4821,17 @@ a.tag-chip:hover {
     padding: 14px 16px 12px;
     border-radius: 20px;
     animation: none;
+  }
+
+  .level-card.is-badge {
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .level-badge-label {
+    font-size: 23px;
   }
 
   .level-number {

@@ -56,47 +56,49 @@ test('站标 HTML 保持单层结构，带固定可访问名称', () => {
   assert.equal(html.includes('典藏'), false);
 });
 
-test('等级按数量判定：逐级要求递增，满级需要长期积累', () => {
+test('等级按质量与数量判定：V0–V7 逐级递增，精选是硬门槛', () => {
   const L = levels();
-  assert.equal(L.LEVELS.length, 11);
-  assert.equal(L.LEVELS.map((row) => row.level).join(','), '0,1,2,3,4,5,6,7,8,9,10');
+  assert.equal(L.LEVELS.length, 8);
+  assert.equal(L.LEVELS.map((row) => row.level).join(','), '0,1,2,3,4,5,6,7');
   for (const key of ['article', 'featured', 'album', 'moment', 'comment', 'follower']) {
     const values = L.LEVELS.map((row) => row.need[key]).filter((v) => v !== undefined);
     for (let i = 1; i < values.length; i++) assert.ok(values[i] >= values[i - 1], key);
   }
-  assert.equal(L.levelOf({ article: 1 }).level, 1);
-  assert.equal(L.levelOf({ article: 1, moment: 3 }).level, 1);
-  assert.equal(L.levelOf({ article: 2, moment: 3 }).level, 2);
-  assert.equal(L.levelOf({ article: 50, moment: 200, album: 16, comment: 400, follower: 200 }).level, 2);
-  assert.equal(L.levelOf({ article: 50, moment: 200, album: 16, comment: 400, follower: 200, featured: 15 }).level, 10);
-  assert.ok(L.LEVELS[10].need.article >= 50);
+  assert.equal(L.levelOf({ article: 1, moment: 1 }).level, 1);
+  assert.equal(L.levelOf({ article: 1, moment: 5 }).level, 1);
+  assert.equal(L.levelOf({ article: 2, moment: 5, album: 1 }).level, 2);
+  // 没有精选文章，数量再多也停在 V2。
+  assert.equal(L.levelOf({ article: 25, moment: 60, album: 6, comment: 80, follower: 50 }).level, 2);
+  assert.equal(L.levelOf({ article: 25, moment: 60, album: 6, comment: 80, follower: 50, featured: 8 }).level, 7);
+  assert.ok(L.LEVELS[7].need.article >= 25);
+  assert.ok(L.LEVELS[7].need.featured >= 8);
 });
 
 test('等级卡结构：等级、分子分母、进度条与下一级要求一致', () => {
   const L = levels();
-  const info = L.levelOf({ article: 3, moment: 4, album: 1, featured: 0, comment: 0, follower: 2, source: 'server' });
+  const info = L.levelOf({ article: 4, moment: 8, album: 1, featured: 0, comment: 5, follower: 2, source: 'server' });
   assert.equal(info.level, 2);
   assert.equal(info.nextLevel, 3);
-  assert.equal(info.totalRequired, 3);
-  assert.equal(info.metRequired, 2);
+  assert.equal(info.totalRequired, 5);
+  assert.equal(info.metRequired, 4);
   const card = L.profileCardHTML(info);
   assert.match(card, /class="level-card" data-level="2" data-source="server"/);
   assert.match(card, /class="level-eyebrow">拾光等级</);
-  assert.match(card, /class="level-number">Lv\.2</);
+  assert.match(card, /class="level-number">V2</);
   assert.match(card, /role="progressbar"/);
-  assert.match(card, /aria-valuemin="0" aria-valuemax="3" aria-valuenow="2"/);
-  assert.match(card, /style="width:66\.7%"/);
-  assert.match(card, /class="level-hint">距 Lv\.3 还差 1 项</);
+  assert.match(card, /aria-valuemin="0" aria-valuemax="5" aria-valuenow="4"/);
+  assert.match(card, /style="width:80%"/);
+  assert.match(card, /class="level-hint">距 V3 还差 1 项</);
   assert.match(card, /class="level-req-label">文章</);
-  assert.match(card, /<b>3<\/b>\/3/);
+  assert.match(card, /<b>4<\/b>\/4/);
   assert.equal(card.includes('典藏'), false);
   assert.equal(card.includes('MEMBER LEVEL'), false);
 });
 
 test('满级状态：不再显示分母，提示已满级', () => {
   const L = levels();
-  const info = L.levelOf({ article: 50, moment: 200, album: 16, comment: 400, follower: 200, featured: 15 });
-  assert.equal(info.level, 10);
+  const info = L.levelOf({ article: 25, moment: 60, album: 6, comment: 80, follower: 50, featured: 8 });
+  assert.equal(info.level, 7);
   assert.equal(info.max, true);
   const card = L.profileCardHTML(info);
   assert.match(card, /data-max="true"/);
@@ -115,14 +117,51 @@ test('等级卡只描述公开数据，部分数据缺失时会提示补全', ()
   assert.match(card, /width:0%/);
 });
 
+test('批量等级：V4 候选补查粉丝数后能正确显示 V5', async () => {
+  const id = '778ac0a8-0693-4eb1-8b6e-81f1b96f697d';
+  const content = [];
+  for (let i = 0; i < 12; i++) content.push({ author_id: id, content_type: 'article', featured: i < 4 });
+  for (let i = 0; i < 3; i++) content.push({ author_id: id, content_type: 'album', featured: false });
+  for (let i = 0; i < 25; i++) content.push({ author_id: id, content_type: 'moment', featured: false });
+  const comments = Array.from({ length: 30 }, () => ({ user_id: id }));
+  const calls = [];
+  const fake = async (url) => {
+    const target = String(url);
+    calls.push(target);
+    if (target.includes('/rpc/follower_count')) return { ok: true, json: async () => 12 };
+    if (target.includes('/rest/v1/content_items')) return { ok: true, json: async () => content };
+    if (target.includes('/rest/v1/comments')) return { ok: true, json: async () => comments };
+    return { ok: true, json: async () => [] };
+  };
+  const context = { window: {}, URL, AbortSignal, Promise, Number, Math, Error, String, Object, Array };
+  context.window.window = context.window;
+  context.window.fetch = fake;
+  context.window.BlogConfig = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-key' };
+  vm.runInNewContext(read('js/levels.js'), context);
+  const map = await context.window.SiteLevels.fetchMany([id]);
+  assert.equal(map[id].level, 5);
+  assert.equal(calls.filter((url) => url.includes('/rpc/follower_count')).length, 1);
+});
+
 test('评论等级标识：有等级才渲染，带可读名称', () => {
   const L = levels();
-  const chip = L.chipHTML(L.levelOf({ article: 3, moment: 4, album: 1, featured: 0, follower: 2 }));
+  const chip = L.chipHTML(L.levelOf({ article: 4, moment: 8, album: 1, featured: 0, comment: 5, follower: 2 }));
   assert.match(chip, /class="level-chip" data-level="2"/);
-  assert.match(chip, />Lv\.2</);
-  assert.match(chip, /aria-label="拾光等级 Lv\.2 · 距 Lv\.3 还差 1 项"/);
+  assert.match(chip, />V2</);
+  assert.match(chip, /aria-label="拾光等级 V2 · 距 V3 还差 1 项"/);
   assert.equal(L.chipHTML(null), '');
   assert.equal(L.chipHTML({}), '');
+});
+
+test('个人主页徽章只显示等级，不渲染进度、要求或说明', () => {
+  const L = levels();
+  const info = L.levelOf({ article: 4, moment: 8, album: 1, featured: 0, comment: 5, source: 'server' });
+  const badge = L.profileBadgeHTML(info);
+  assert.match(badge, /class="level-card is-badge"/);
+  assert.match(badge, /data-level="2"/);
+  assert.match(badge, /aria-label="拾光等级 V2"/);
+  assert.match(badge, /class="level-badge-label">V2</);
+  assert.doesNotMatch(badge, /level-reqs|level-bar|level-hint|level-ladder|level-note|level-eyebrow|level-req-label/);
 });
 
 test('评论卡片占位：有 profileId 才挂占位，旧评论与匿名不挂', () => {

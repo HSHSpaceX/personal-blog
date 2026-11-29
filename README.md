@@ -57,3 +57,5 @@ Community V2 Round 2 的投稿/审核、按用户与类型阈值、私有 Storag
 Community V2 Round 3 的公开主页/RPC、评论编辑审核、完整个人资源中心和真实 Chromium 移动端测试见 [Round 3](docs/COMMUNITY_V2_ROUND3.md)。
 
 Community V2 Round 4 的通知事件、一对一私信/图片、消息中心和 unread/Storage 权限见 [Round 4](docs/COMMUNITY_V2_ROUND4.md)。
+
+用户等级 V0–V7 的门槛、权益与运营策略见 [等级策略](docs/LEVEL_STRATEGY_V0_V7.md)。
