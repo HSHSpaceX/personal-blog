@@ -457,6 +457,37 @@
       "featured": false
     },
     {
+      "id": "0d2db281-d92e-4bcb-a0fa-90d50490ae6a",
+      "revision_id": "f99788a7-9a5b-4675-babb-f9f993f91445",
+      "content_type": "album",
+      "slug": "c-bf25f86f-9f0e-405c-a912-627728e2c78b",
+      "title": "bing聚焦喜爱集合",
+      "body": {
+        "photos": [
+          {
+            "caption": "俯瞰挪威特罗姆瑟的索马若伊大桥 ",
+            "asset_id": "1d08dce4-9325-4640-ad70-91fb0bb8dd5b"
+          }
+        ],
+        "description": "把喜欢的bing聚焦壁纸放在这里供大家使用"
+      },
+      "published_at": "2026-11-29T13:05:29.66687+00:00",
+      "author": {
+        "username": "hshspacex",
+        "display_name": "HSH(站长)",
+        "avatar_url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/778ac0a8-0693-4eb1-8b6e-81f1b96f697d/avatar-1793436504217.jpg"
+      },
+      "assets": [
+        {
+          "id": "1d08dce4-9325-4640-ad70-91fb0bb8dd5b",
+          "mime_type": "image/jpeg",
+          "name": "zh-cn-2026-11-29-俯瞰挪威特罗姆瑟的索马若伊大桥 (© Roberto MoiolaSysaworldGetty Im.jpg",
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/f99788a7-9a5b-4675-babb-f9f993f91445/1d08dce4-9325-4640-ad70-91fb0bb8dd5b.jpg"
+        }
+      ],
+      "featured": false
+    },
+    {
       "id": "2f73b7cb-d060-4b36-be88-b6ebfa46a216",
       "revision_id": "c98124b2-e2cc-4ebc-b250-cd7474d79f11",
       "content_type": "moment",
