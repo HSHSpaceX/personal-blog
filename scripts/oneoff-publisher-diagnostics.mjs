@@ -18,7 +18,7 @@ async function main(){
  console.log('export rows: '+rows.length);
  let problems=0;
  for(const [i,row] of rows.entries()){
-  const label='['+i+'] '+row.content_type+' "'+String(row.title).slice(0,40)+'" item='+row.id+' rev='+row.revision_id;
+  const label='['+i+'] '+row.content_type+' "'+String(row.title).slice(0,40)+'" item='+row.id+' rev='+row.revision_id+' author='+(row.author&&row.author.username);
   let refs;
   try{refs=schema.validate(row.content_type,row.title,row.body);}
   catch(e){problems++;console.log(label+' -> BODY SCHEMA FAIL: '+e.message);continue;}
@@ -43,8 +43,7 @@ async function main(){
    if(meta.mimetype!==a.mime_type)issues.push('meta.mimetype '+meta.mimetype+' != mime '+a.mime_type);
    if(typeof a.original_name!=='string'||a.original_name.length>255)issues.push('bad original_name');
    else if(!new RegExp('^[^.]+\\.'+(suffix==='jpg'?'jpe?g':suffix)+'$','i').test(a.original_name))issues.push('original_name ext mismatch: '+a.original_name);
-   if(!issues.length){
-    try{
+   try{
      const res=await fetch(URL_BASE+'/storage/v1/object/community-assets/'+segment(a.object_path),{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
      if(!res.ok)issues.push('download HTTP '+res.status);
      else{
@@ -63,8 +62,8 @@ async function main(){
      }
     }catch(e){issues.push('download failed: '+e.message);}
    }
-   if(issues.length){problems++;console.log(label+' asset '+a.id+' -> '+issues.join('; '));}
-   else console.log(label+' asset '+a.id+' ok ('+a.mime_type+', '+a.size_bytes+'B, '+a.original_name+')');
+   if(issues.length){problems++;console.log(label+' asset '+a.id+' owner='+a.owner_id+' -> '+issues.join('; '));}
+   else console.log(label+' asset '+a.id+' owner='+a.owner_id+' ok ('+a.mime_type+', '+a.size_bytes+'B, '+a.original_name+')');
   }
  }
  console.log(problems?'PROBLEMS: '+problems:'ALL ROWS OK');
