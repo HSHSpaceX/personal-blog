@@ -46,7 +46,7 @@
     // Recheck identity before registration. If interrupted, retain the exact path
     // for safe orphan cleanup; never register or remove another account's file.
     if (!Community_ActorActive(actor)) throw Error('账号已变化；未登记的上传留待资源清理。');
-    try { var result=await db.rpc('community_register_asset',{p_object_path:path,p_original_name:file.name});Community_CheckActor(actor);return value(result); }
+    try { var result=await db.rpc('community_register_asset',{p_object_path:path,p_original_name:schema.sanitizeAssetName(file.name,file.type)});Community_CheckActor(actor);return value(result); }
     catch (error) {
       // A lost RPC response may mean registration committed. Leave the object
       // for owner-scoped prepare -> Storage remove -> finish, including tombstones.
