@@ -1,0 +1,20 @@
+name: One-off asset name normalization
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Normalize multi-dot Bilibili asset original_name (display name only)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/oneoff-rename-bilibili-asset.mjs
