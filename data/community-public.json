@@ -872,6 +872,34 @@
       "featured": false
     },
     {
+      "id": "c11760e6-da07-46a4-a512-8ce5a2ea4cce",
+      "revision_id": "2da2dd7c-9fe1-473c-8250-33a489b38023",
+      "content_type": "moment",
+      "slug": "c-5e5c7373-3a9b-4fb2-b340-dc04a588c40a",
+      "title": "一些太阳能飞机发展史",
+      "body": {
+        "text": "一些太阳能飞机发展史",
+        "asset_ids": [
+          "65d573fd-cfea-469f-9fba-3c039b41021c"
+        ]
+      },
+      "published_at": "2026-11-29T09:21:51.613684+00:00",
+      "author": {
+        "username": "j10b1035",
+        "display_name": "j10b1035",
+        "avatar_url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/19e485cb-d186-44ab-ac1a-1ccedb2d524a/avatar-1793524755128.jpg"
+      },
+      "assets": [
+        {
+          "id": "65d573fd-cfea-469f-9fba-3c039b41021c",
+          "mime_type": "image/png",
+          "name": "屏幕截图 2026-11-29 164803.png",
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/c11760e6-da07-46a4-a512-8ce5a2ea4cce/2da2dd7c-9fe1-473c-8250-33a489b38023/65d573fd-cfea-469f-9fba-3c039b41021c.png"
+        }
+      ],
+      "featured": false
+    },
+    {
       "id": "f98c5c58-4548-478f-a400-00aa3929ccb3",
       "revision_id": "052b45c2-9429-46a4-bfdb-9bdd0a0ecf9d",
       "content_type": "moment",
