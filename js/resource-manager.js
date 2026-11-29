@@ -10,7 +10,7 @@
   function Resource_AddAction(text,fn,disabled){var b=Resource_Node('button',text,'btn');b.type='button';b.disabled=!!disabled;actions.appendChild(b);b.addEventListener('click',async function(){b.disabled=true;try{if(options.active())await fn();}catch(e){if(options.active())options.status(e.message);}finally{if(options.active())b.disabled=!!disabled;}});return b;}
   if(options.select)Resource_AddAction('选择并返回',function(){return options.select(asset);});
   if(options.manage){
-   Resource_AddAction('重命名',async function(){var name=window.prompt('资源新名称：',asset.original_name);if(name===null)return;await window.CommunityData.renameAsset(asset.id,name);if(options.active())await options.refresh();});
+   Resource_AddAction('重命名',async function(){var name=window.prompt('资源新名称：',asset.original_name);if(name===null)return;await window.CommunityData.renameAsset(asset.id,window.CommunitySchema.sanitizeAssetName(name,asset.mime_type));if(options.active())await options.refresh();});
    Resource_AddAction('复制临时链接',async function(){var result=await window.CommunityData.signedAsset(asset.id);if(!options.active())return;await navigator.clipboard.writeText(result.url);if(options.active())options.status('已复制私有链接；60 秒后失效。请勿用于公开页面。');});
    Resource_AddAction('查看引用',function(){return options.references(asset.id);});
    Resource_AddAction(Number(asset.reference_count)>0?'被引用 · 禁止删除':'删除',async function(){if(!window.confirm('删除未引用资源 '+asset.original_name+'？'))return;await window.CommunityData.deleteAsset(asset.id);if(options.active())await options.refresh();},Number(asset.reference_count)>0);
