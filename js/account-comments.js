@@ -15,7 +15,7 @@
       row.appendChild(contentEl);
       if(c.rejection_reason&&c.status==='rejected')row.appendChild(node('p','初次审核驳回原因：'+c.rejection_reason,'public-text'));
       if(c.latest_edit){row.appendChild(node('p','最新编辑：'+c.latest_edit.status));if(c.latest_edit.rejection_reason)row.appendChild(node('p','驳回原因：'+c.latest_edit.rejection_reason,'public-text'));}
-      if(!(c.status==='approved'&&c.latest_edit&&c.latest_edit.status==='pending'&&!auth.isAdmin())){button(row,'编辑我的评论',function(){editor(c);});var _eb=row.lastElementChild;if(_eb){_eb.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"><span class="action-icon-label">编辑</span>';_eb.setAttribute('title','编辑我的评论');_eb.setAttribute('aria-label','编辑我的评论');}}
+      if(!(c.status==='approved'&&c.latest_edit&&c.latest_edit.status==='pending'&&!auth.isAdmin())){button(row,'编辑我的评论',function(){editor(c);});var _eb=row.lastElementChild;if(_eb){_eb.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true">';_eb.setAttribute('title','编辑我的评论');_eb.setAttribute('aria-label','编辑我的评论');}}
       $('accountCommentsList').appendChild(row);});if(!rows.length)$('accountCommentsList').appendChild(node('p','暂无自己的评论。'));
     $('accountCommentsPrev').disabled=offset===0;$('accountCommentsNext').disabled=rows.length<20;
   }

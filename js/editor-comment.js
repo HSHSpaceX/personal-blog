@@ -15,6 +15,17 @@
     if (!root.EditorEngine || !root.EditorEngine.use || !root.EditorEngine.use()) return null;
 
     var opts = options || {};
+    /* 评论草稿：离开页面后回来文字还在。
+     * draftKey 由调用方给出（如文章 slug / 动态 id），没有则用页面+用户+控件名兜底。 */
+    var draftKey = opts.draftKey || null;
+    if (!draftKey && root.DraftStore) {
+      var who = (root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user() && root.BlogAuth.user().id) || 'anon';
+      var pageKey = (location.pathname || '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
+      var fieldKey = textarea.id || textarea.name || 'comment';
+      draftKey = root.DraftStore.scope('comment', pageKey, fieldKey, who);
+    }
+    if (draftKey) textarea.dataset.draftKey = draftKey;
+
     var mount = document.createElement('div');
     mount.className = 'vditor-mount vditor-comment';
     textarea.parentNode.insertBefore(mount, textarea.nextSibling);
@@ -102,6 +113,25 @@
           vditor.setTheme(next, next === 'dark' ? 'dark' : 'light', '');
         } catch (error) { /* 忽略 */ }
       });
+
+      /* 评论草稿：离开页面后回来文字还在（不覆盖已有草稿恢复逻辑）。
+         * draftKey 已是完整 scope（comment:…:who），直接用。 */
+      if (draftKey && root.DraftStore) {
+        var commentKey = draftKey;
+        var saved = root.DraftStore.load(commentKey);
+        if (saved && saved.payload && saved.payload.text && !textarea.value.trim()) {
+          textarea.value = saved.payload.text;
+          if (vditor) vditor.setValue(saved.payload.text, true);
+        }
+        var saveSoon = root.DraftStore.debounce(function () {
+          if (textarea.value.trim()) root.DraftStore.save(commentKey, { text: textarea.value });
+          else root.DraftStore.clear(commentKey);
+        }, 500);
+        textarea.addEventListener('input', saveSoon);
+        root.addEventListener('pagehide', saveSoon);
+        root.addEventListener('beforeunload', saveSoon);
+        textarea._commentDraftClear = function () { root.DraftStore.clear(commentKey); };
+      }
     }).catch(function () {
       /* 加载失败：恢复原来的 textarea，不影响评论。 */
       textarea.hidden = false;

@@ -15,7 +15,7 @@
       row.appendChild(contentEl);
       if(c.parent_id)row.appendChild(node('p','回复评论','muted'));
       if(auth.user()){var b=node('button','回复','btn');b.type='button';b.addEventListener('click',function(){reply=c.id;status.textContent='正在回复 '+(c.display_name||c.username||'用户');});row.appendChild(b);
-        if(c.author_id===auth.user().id){var link=node('a','编辑我的评论','btn');link.rel='nofollow';link.href='account.html?comment='+encodeURIComponent(c.id)+'#my-comments';link.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"><span class="action-icon-label">编辑</span>';link.setAttribute('title','编辑我的评论');link.setAttribute('aria-label','编辑我的评论');row.appendChild(link);}}
+        if(c.author_id===auth.user().id){var link=node('a','编辑我的评论','btn');link.rel='nofollow';link.href='account.html?comment='+encodeURIComponent(c.id)+'#my-comments';link.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true">';link.setAttribute('title','编辑我的评论');link.setAttribute('aria-label','编辑我的评论');row.appendChild(link);}}
       slot.appendChild(row);
     });
     if(!result.data.length)slot.appendChild(node('p','暂无公开评论。'));
