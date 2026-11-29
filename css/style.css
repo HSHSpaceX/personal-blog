@@ -4527,96 +4527,91 @@ a.tag-chip:hover {
    统一用 UIGlass 风格液态玻璃：半透明等级色底 + 顶部内嵌高光 +
    边缘折射光 + 鼠标扫过时的光泽。等级色按 data-level 切换。 */
 
-/* 等级色（冷→暖递进）：--lv-c 主色，派生玻璃底/光晕/文字。 */
+/* ---- 拾光等级：苹果官方 Liquid Glass ----
+   玻璃体保持中性磨砂透明（不染色），靠 backdrop-filter 透出背景；
+   等级色只用在小点缀上（钻石 V 数字描边/光晕、胶囊 V 字）。 */
+
+/* 等级色（冷→暖递进）：--lv-c 主色，--lv-glow 光晕。 */
 .level-chip,
 .level-card {
-  --lv-c: rgba(154, 160, 168, 0.9);
-  --lv-bg: rgba(154, 160, 168, 0.22);
-  --lv-ink: #2b2d31;
-  --lv-line: rgba(0, 0, 0, 0.12);
+  --lv-c: #9aa0a8;
+  --lv-glow: rgba(154, 160, 168, 0.35);
+  --lv-ink: #5b616c;
 }
 
 .level-chip[data-level="1"],
 .level-card[data-level="1"] { /* 银 */
-  --lv-c: rgba(148, 163, 184, 0.95);
-  --lv-bg: rgba(148, 163, 184, 0.26);
-  --lv-ink: #3f4654;
+  --lv-c: #94a3b8;
+  --lv-glow: rgba(148, 163, 184, 0.4);
+  --lv-ink: #6b7484;
 }
 
 .level-chip[data-level="2"],
 .level-card[data-level="2"] { /* 青 */
-  --lv-c: rgba(45, 212, 191, 0.95);
-  --lv-bg: rgba(45, 212, 191, 0.22);
-  --lv-ink: #0f4d43;
+  --lv-c: #2dd4bf;
+  --lv-glow: rgba(45, 212, 191, 0.45);
+  --lv-ink: #0f766e;
 }
 
 .level-chip[data-level="3"],
 .level-card[data-level="3"] { /* 翠 */
-  --lv-c: rgba(16, 185, 129, 0.95);
-  --lv-bg: rgba(16, 185, 129, 0.2);
-  --lv-ink: #0c4a35;
+  --lv-c: #10b981;
+  --lv-glow: rgba(16, 185, 129, 0.45);
+  --lv-ink: #0f7a55;
 }
 
 .level-chip[data-level="4"],
 .level-card[data-level="4"] { /* 宝石蓝 */
-  --lv-c: rgba(59, 130, 246, 0.95);
-  --lv-bg: rgba(59, 130, 246, 0.2);
-  --lv-ink: #1c3f96;
+  --lv-c: #3b82f6;
+  --lv-glow: rgba(59, 130, 246, 0.45);
+  --lv-ink: #2557c9;
 }
 
 .level-chip[data-level="5"],
 .level-card[data-level="5"] { /* 紫晶 */
-  --lv-c: rgba(139, 92, 246, 0.95);
-  --lv-bg: rgba(139, 92, 246, 0.2);
-  --lv-ink: #43269e;
+  --lv-c: #8b5cf6;
+  --lv-glow: rgba(139, 92, 246, 0.45);
+  --lv-ink: #6d28d9;
 }
 
 .level-chip[data-level="6"],
 .level-card[data-level="6"] { /* 玫红 */
-  --lv-c: rgba(236, 72, 153, 0.95);
-  --lv-bg: rgba(236, 72, 153, 0.18);
-  --lv-ink: #8e1a56;
+  --lv-c: #ec4899;
+  --lv-glow: rgba(236, 72, 153, 0.45);
+  --lv-ink: #d13d86;
 }
 
 .level-chip[data-level="7"],
 .level-card[data-level="7"] { /* 黑金 */
-  --lv-c: rgba(212, 175, 55, 0.95);
-  --lv-bg: rgba(30, 30, 34, 0.5);
-  --lv-ink: #d4af37;
-  --lv-line: rgba(212, 175, 55, 0.4);
+  --lv-c: #d4af37;
+  --lv-glow: rgba(212, 175, 55, 0.5);
+  --lv-ink: #b8871a;
 }
 
-/* 深色模式：玻璃底更暗、文字更亮。 */
+/* 深色模式：玻璃体更透、文字更亮。 */
 [data-theme="dark"] .level-chip,
 [data-theme="dark"] .level-card {
-  --lv-ink: #f5f5f7;
-  --lv-line: rgba(255, 255, 255, 0.16);
+  --lv-ink: #e8e8ee;
 }
 
-[data-theme="dark"] .level-chip[data-level="7"],
-[data-theme="dark"] .level-card[data-level="7"] {
-  --lv-bg: rgba(20, 20, 24, 0.6);
-  --lv-ink: #f2d98a;
-}
-
-/* 液态玻璃通用层：顶部内嵌高光 + 边缘折射 + 扫光。 */
+/* —— 液态玻璃通用基元（iOS 26 Liquid Glass）——
+   高模糊半径 + 高饱和 + 半透明底，边缘镜面折射，通透不磨砂。 */
 .level-chip,
 .level-card {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  -webkit-backdrop-filter: blur(6px) saturate(170%) brightness(105%);
-  backdrop-filter: blur(6px) saturate(170%) brightness(105%);
-  background: var(--lv-bg);
-  border: 0;
-  color: var(--lv-ink);
+  -webkit-backdrop-filter: blur(32px) saturate(190%) brightness(112%);
+  backdrop-filter: blur(32px) saturate(190%) brightness(112%);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.32) 55%, rgba(255, 255, 255, 0.55));
   box-shadow:
-    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.6),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.2),
-    inset -1.5px -1.5px 3px -1.5px rgba(255, 255, 255, 0.25),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+    inset 1px 1px 2px -0.5px rgba(255, 255, 255, 0.95),
+    inset -1px -1px 2px -0.5px rgba(255, 255, 255, 0.45),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+    0 6px 24px rgba(0, 0, 0, 0.12);
 }
 
+/* 顶部白色镜面高光 + 折射边框（液态玻璃的镜面扫边）。 */
 .level-chip::before,
 .level-card::before {
   content: "";
@@ -4624,23 +4619,27 @@ a.tag-chip:hover {
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.65), transparent 46%, transparent 54%, rgba(255, 255, 255, 0.24));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 34%),
+    linear-gradient(120deg, rgba(255, 255, 255, 1), transparent 42%, transparent 58%, rgba(255, 255, 255, 0.4));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0) border-box;
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) border-box;
   mask-composite: exclude;
+  padding: 1px;
   pointer-events: none;
 }
 
-/* 鼠标扫过时的光泽（胶囊有，会员卡不扫）。 */
+/* 胶囊扫光。 */
 .level-chip::after {
   content: "";
   position: absolute;
   inset: -1px;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%);
   transform: translateX(-135%);
   transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -4655,38 +4654,45 @@ a.tag-chip:hover {
   z-index: 1;
 }
 
-/* 评论/回复小等级标识：液态玻璃胶囊。 */
+[data-theme="dark"] .level-chip,
+[data-theme="dark"] .level-card {
+  background: rgba(40, 40, 46, 0.55);
+}
+
+/* 评论/回复小等级标识：中性液态玻璃胶囊，V 字等级色点缀。 */
 .level-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 1px;
   flex: none;
   height: 22px;
-  padding: 0 10px 0 8px;
+  padding: 0 11px;
   border-radius: 100px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: var(--lv-ink);
 }
 
 .level-chip-v {
   font-weight: 800;
-  letter-spacing: 0;
+  color: var(--lv-c);
+  text-shadow: 0 1px 3px var(--lv-glow);
 }
 
 .level-chip-name {
   font-weight: 500;
-  opacity: 0.82;
+  color: var(--lv-ink);
+  opacity: 0.85;
 }
 
-/* V0 中性玻璃，不强调。 */
+/* V0 更低调。 */
 .level-chip[data-level="0"] {
-  --lv-bg: rgba(120, 120, 128, 0.14);
-  --lv-ink: var(--muted);
+  --lv-c: #8a9098;
+  --lv-ink: #7a8089;
 }
 
 .comment-head .comment-level {
@@ -4699,39 +4705,25 @@ a.tag-chip:hover {
   display: none;
 }
 
-/* ---- 会员卡（液态玻璃） ----
-   个人主页右下角悬浮显示：等级 + 等级名 + 下一级要求 + 进度条。 */
+/* ---- 会员卡（液态玻璃）----
+   个人主页右下角悬浮显示，只显示等级：钻石 V 数字 + 等级名 + 眉标。 */
 .profile-level {
   position: fixed;
   right: 26px;
   bottom: 26px;
   z-index: 60;
-  width: 268px;
+  width: auto;
   margin: 0;
   /* 纯展示：不拦截下层链接与按钮。 */
   pointer-events: none;
 }
 
-/* 会员卡：液态玻璃，等级色淡底。 */
+/* 会员卡：苹果液态玻璃。 */
 .level-card {
-  padding: 18px 20px 15px;
-  border-radius: 24px;
+  padding: 16px 20px;
+  border-radius: 22px;
   animation: level-float-in 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   color: var(--ink);
-  box-shadow:
-    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.6),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
-    inset -2px -2px 6px -3px rgba(255, 255, 255, 0.3),
-    0 14px 34px rgba(0, 0, 0, 0.12);
-}
-
-/* 顶部内嵌高光（会员卡专用，比胶囊更强）。 */
-.level-card::before {
-  background: radial-gradient(120% 55% at 28% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%);
-  -webkit-mask: none;
-  mask: none;
-  padding: 0;
-  opacity: 0.85;
 }
 
 @keyframes level-float-in {
@@ -4741,40 +4733,57 @@ a.tag-chip:hover {
   }
 }
 
-[data-theme="dark"] .level-card {
-  color: var(--ink);
-}
-
-/* 卡头：左侧大号玻璃「V 数字」做主视觉 + 右侧等级名 / 眉标。 */
+/* 卡头：左侧钻石切面 V 数字 + 右侧等级名 / 眉标。 */
 .level-head {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-/* V 数字票牌：等级色玻璃 + 顶部高光，替代旧方块徽记。 */
+/* 钻石切面 V 数字：斜切菱形玻璃，等级色描边 + 顶部高光。 */
 .level-tile {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
   width: 54px;
   height: 54px;
-  border-radius: 16px;
-  background:
-    radial-gradient(120% 80% at 30% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%),
-    var(--lv-bg);
-  -webkit-backdrop-filter: blur(8px) saturate(170%);
-  backdrop-filter: blur(8px) saturate(170%);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.4) 45%, rgba(255, 255, 255, 0.7));
+  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(110%);
+  backdrop-filter: blur(10px) saturate(180%) brightness(110%);
   box-shadow:
-    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.65),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.25),
-    0 6px 16px rgba(0, 0, 0, 0.12);
+    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.95),
+    inset -1.5px -1.5px 3px -1.5px rgba(255, 255, 255, 0.5),
+    0 8px 20px rgba(0, 0, 0, 0.14);
   color: var(--lv-ink);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 1;
+  transform: rotate(3deg);
+}
+
+/* 钻石切面：左右两道斜切高光，模拟多面折射。 */
+.level-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.95) 0 42%, rgba(255, 255, 255, 0) 46%),
+    linear-gradient(245deg, rgba(255, 255, 255, 0.8) 0 38%, rgba(255, 255, 255, 0) 42%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* 钻石 V 数字的等级色描边 + 光晕。 */
+.level-tile .level-tile-v {
+  position: relative;
+  z-index: 1;
+  color: var(--lv-c);
+  text-shadow: 0 1px 4px var(--lv-glow);
 }
 
 .level-id {
@@ -4786,7 +4795,7 @@ a.tag-chip:hover {
 
 .level-name {
   font-size: 18px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.15;
   overflow: hidden;
@@ -4801,11 +4810,12 @@ a.tag-chip:hover {
   letter-spacing: 0.1em;
 }
 
+/* 要求列表：下一级各指标的当前值/目标。 */
 .level-reqs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px 14px;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
   font-size: 11px;
@@ -4840,11 +4850,12 @@ a.tag-chip:hover {
   font-weight: 600;
 }
 
+/* 进度条。 */
 .level-bar {
   height: 6px;
   margin-top: 12px;
   border-radius: 999px;
-  background: rgba(120, 120, 128, 0.28);
+  background: rgba(120, 120, 128, 0.26);
   overflow: hidden;
 }
 
@@ -4853,12 +4864,12 @@ a.tag-chip:hover {
   height: 100%;
   border-radius: inherit;
   background: var(--lv-c);
-  box-shadow: 0 0 8px var(--lv-c);
+  box-shadow: 0 0 8px var(--lv-glow);
   animation: level-bar-grow 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 [data-theme="dark"] .level-bar {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 @keyframes level-bar-grow {
@@ -4882,7 +4893,7 @@ a.tag-chip:hover {
   opacity: 0.6;
 }
 
-/* 完整级别表，只在账号中心展开 */
+/* 完整级别表（账号中心展开）。 */
 .level-ladder {
   margin: 8px 0 0;
   font-size: 11px;
@@ -4925,14 +4936,12 @@ a.tag-chip:hover {
 }
 
 .level-ladder-v {
-  flex: none;
   width: 34px;
   color: var(--ink);
   font-weight: 600;
 }
 
 .level-ladder-name {
-  flex: none;
   width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4985,13 +4994,12 @@ a.tag-chip:hover {
   .level-tile {
     width: 46px;
     height: 46px;
-    font-size: 20px;
+    font-size: 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .level-card,
-  .level-bar-fill {
+  .level-card {
     animation: none;
   }
 }

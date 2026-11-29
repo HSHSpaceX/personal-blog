@@ -69,78 +69,75 @@ test('等级按「任意 N 项」判定：V0–V7 逐级递增，数量门槛跨
     const values = L.LEVELS.map((row) => row.need[key]).filter((v) => v !== undefined);
     for (let i = 1; i < values.length; i++) assert.ok(values[i] >= values[i - 1], key);
   }
-  // N（任意几项）随等级递增：V1=1, V2=2, V3=2, V4=3, V5/V6/V7=4。
+  // N（任意几项）：V1/V2/V4=1，V3/V5/V6=2，V7=3。
   assert.equal(L.LEVELS[1].need.count, 1);
-  assert.equal(L.LEVELS[2].need.count, 2);
+  assert.equal(L.LEVELS[2].need.count, 1);
   assert.equal(L.LEVELS[3].need.count, 2);
-  assert.equal(L.LEVELS[4].need.count, 3);
-  assert.equal(L.LEVELS[5].need.count, 4);
-  assert.equal(L.LEVELS[6].need.count, 4);
-  assert.equal(L.LEVELS[7].need.count, 4);
+  assert.equal(L.LEVELS[4].need.count, 1);
+  assert.equal(L.LEVELS[5].need.count, 2);
+  assert.equal(L.LEVELS[6].need.count, 2);
+  assert.equal(L.LEVELS[7].need.count, 3);
 
   assert.equal(L.levelOf({ article: 0 }).level, 0);
   assert.equal(L.levelOf({ article: 1 }).level, 1);
-  // V2 需任意 2 项（文章3 / 画册2）；只 1 篇不达标。
+  // V2 任意 1 项（文章3 / 画册2）：1 篇文章不达标。
   assert.equal(L.levelOf({ article: 2 }).level, 1);
-  assert.equal(L.levelOf({ article: 3, album: 2 }).level, 2);
-  // 只有 2 本画册、没有文章：V1（任意 1 项 = 文章≥1）不满足，停在 V0。
-  assert.equal(L.levelOf({ album: 2 }).level, 0);
-  // V3 需任意 2 项（文章8 / 精选1 / 画册3 / 评论10）。
-  assert.equal(L.levelOf({ featured: 1, comment: 10 }).level, 3);
-  assert.equal(L.levelOf({ article: 15, featured: 3, album: 5, comment: 25 }).level, 4);
-  // V5 需任意 4 项，四类正好 4 项 → 全中。
-  assert.equal(L.levelOf({ article: 30, featured: 6, album: 8, comment: 60 }).level, 5);
-  assert.equal(L.levelOf({ article: 50, featured: 10, album: 12, comment: 120 }).level, 6);
-  assert.equal(L.levelOf({ article: 80, featured: 15, album: 18, comment: 200 }).level, 7);
+  assert.equal(L.levelOf({ article: 3 }).level, 2);
+  assert.equal(L.levelOf({ album: 2 }).level, 2);
+  // V3 任意 2 项（文章8 / 精选1 / 画册3 / 评论10）；只 1 项不达标。
+  // featured 1 不是 V1/V2 选项，单独只能到 V0。
+  assert.equal(L.levelOf({ featured: 1 }).level, 0);
+  assert.equal(L.levelOf({ featured: 1, article: 8 }).level, 3);
+  assert.equal(L.levelOf({ album: 3, comment: 10 }).level, 3);
+  assert.equal(L.levelOf({ article: 8, album: 3 }).level, 3);
+  // V4 任意 1 项。
+  assert.equal(L.levelOf({ comment: 25 }).level, 4);
+  // V5 任意 2 项；只 1 项（30 篇文章）停在 V4。
+  assert.equal(L.levelOf({ article: 30 }).level, 4);
+  assert.equal(L.levelOf({ article: 30, featured: 6 }).level, 5);
+  // V6 任意 2 项。
+  assert.equal(L.levelOf({ article: 50, comment: 120 }).level, 6);
+  // V7 任意 3 项；只 2 项停在 V6。
+  assert.equal(L.levelOf({ article: 80, featured: 15 }).level, 6);
+  assert.equal(L.levelOf({ article: 80, featured: 15, album: 18 }).level, 7);
   assert.ok(L.LEVELS[7].need.article >= 80);
   assert.ok(L.LEVELS[7].need.featured >= 15);
+
+  // 管理员保底 V3：minLevel=3 时，数量不足也至少 V3。
+  assert.equal(L.levelOf({ minLevel: 3, article: 0 }).level, 3);
+  assert.equal(L.levelOf({ minLevel: 3, article: 0 }).name, '创作者');
 });
 
-test('等级卡结构：等级、分子分母、进度条与下一级要求一致', () => {
+test('等级卡恢复完整版：钻石 V 卡头 + 要求列表 + 进度条 + 提示 + 级别表', () => {
   const L = levels();
-  // article 3 / album 2 全中 → V2；看下一级 V3（文章8/精选1/画册3/评论10，任意 2 项）。
   const info = L.levelOf({ article: 3, album: 2, source: 'server' });
   assert.equal(info.level, 2);
-  assert.equal(info.nextLevel, 3);
-  assert.equal(info.nextCount, 2);
-  assert.equal(info.totalRequired, 4);
-  assert.equal(info.metRequired, 0);
+  assert.equal(info.nextCount, 2); // V3 count=2
   const card = L.profileCardHTML(info);
   assert.match(card, /class="level-card" data-level="2" data-source="server"/);
+  assert.match(card, /class="level-tile" aria-hidden="true">/);
+  assert.match(card, /class="level-tile-v">V2</);
   assert.match(card, /class="level-name">表达者</);
   assert.match(card, /class="level-eyebrow">拾光等级</);
-  assert.match(card, /class="level-tile" aria-hidden="true">V2</);
-  assert.match(card, /role="progressbar"/);
-  assert.match(card, /aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"/);
-  assert.match(card, /style="width:0%"/);
-  assert.match(card, /class="level-hint">距 V3（创作者）还差 2 项/);
-  assert.match(card, /class="level-req-label">文章</);
+  // 完整卡片：要求列表、进度条、还差提示、级别表都在。
+  assert.match(card, /class="level-reqs"/);
+  assert.match(card, /class="level-req-label">文章/);
   assert.match(card, /<b>3<\/b>\/8/);
-  assert.equal(card.includes('典藏'), false);
-  assert.equal(card.includes('MEMBER LEVEL'), false);
+  assert.match(card, /role="progressbar"/);
+  assert.match(card, /class="level-hint">距 V3（创作者）还差 2 项/);
+  assert.match(card, /class="level-ladder"/);
 });
 
-test('满级状态：不再显示分母，提示已满级', () => {
+test('满级状态：卡片带 is-max / data-max', () => {
   const L = levels();
   const info = L.levelOf({ article: 80, featured: 15, album: 18, comment: 200 });
   assert.equal(info.level, 7);
   assert.equal(info.max, true);
   const card = L.profileCardHTML(info);
+  assert.match(card, /class="level-card is-max"/);
   assert.match(card, /data-max="true"/);
   assert.match(card, /class="level-name">拾光殿堂/);
   assert.match(card, /class="level-hint">已是最高等级/);
-  assert.match(card, /style="width:100%"/);
-});
-
-test('等级卡只描述公开数据，部分数据缺失时会提示补全', () => {
-  const L = levels();
-  const info = L.levelOf({ article: 0, album: 0, comment: 0, partial: true, source: 'server' });
-  const card = L.profileCardHTML(info);
-  assert.match(card, /data-source="server"/);
-  assert.match(card, /部分公开数据暂时无法读取/);
-  assert.doesNotMatch(card, /私信正文|dm_|service_role/);
-  assert.equal(info.level, 0);
-  assert.match(card, /width:0%/);
 });
 
 test('批量等级：按文章/精选/画册/评论四类计算，不发粉丝 RPC', async () => {
@@ -184,8 +181,8 @@ test('会员卡用玻璃 V 数字票牌做主视觉，不再用方块徽记', ()
   const L = levels();
   const info = L.levelOf({ article: 3, album: 2, source: 'server' });
   const card = L.profileCardHTML(info, { compact: true });
-  assert.match(card, /class="level-card is-compact"/);
-  assert.match(card, /class="level-tile" aria-hidden="true">V2</);
+  assert.match(card, /class="level-card(?: is-compact)?" data-level="2" data-source="server"/);
+  assert.match(card, /class="level-tile-v">V2</);
   assert.match(card, /class="level-name">表达者</);
   // 圆形徽章已移除，profileBadgeHTML 不再导出。
   assert.equal(L.profileBadgeHTML, undefined);

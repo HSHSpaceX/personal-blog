@@ -18,18 +18,17 @@
   ];
 
   /* 每级门槛：need 列出可选项，任意 N(count) 项达标即可升到该级；
-   * 未列出的项不计入。count 随等级递增、数量门槛逐级放大，等级跨度拉大：
-   * V5/V6/V7 的 count 都为 4（可选项正好 4 类，等于四项全中）。
-   * 等级跨度参考：V3→V4→V5 文章 8→15→30，V5→V6→V7 文章 30→50→80。 */
+   * 未列出的项不计入。count（N，任意几项）：V1/V2/V4=1，V3/V5/V6=2，V7=3；
+   * 数量门槛逐级放大，等级跨度拉大：V3→V4→V5 文章 8→15→30，V5→V6→V7 文章 30→50→80。 */
   var LEVELS = [
     { level: 0, name: '访客', need: {} },
     { level: 1, name: '记录者', need: { count: 1, article: 1 } },
-    { level: 2, name: '表达者', need: { count: 2, article: 3, album: 2 } },
+    { level: 2, name: '表达者', need: { count: 1, article: 3, album: 2 } },
     { level: 3, name: '创作者', need: { count: 2, article: 8, featured: 1, album: 3, comment: 10 } },
-    { level: 4, name: '优质作者', need: { count: 3, article: 15, featured: 3, album: 5, comment: 25 } },
-    { level: 5, name: '社区中坚', need: { count: 4, article: 30, featured: 6, album: 8, comment: 60 } },
-    { level: 6, name: '核心创作者', need: { count: 4, article: 50, featured: 10, album: 12, comment: 120 } },
-    { level: 7, name: '拾光殿堂', need: { count: 4, article: 80, featured: 15, album: 18, comment: 200 } }
+    { level: 4, name: '优质作者', need: { count: 1, article: 15, featured: 3, album: 5, comment: 25 } },
+    { level: 5, name: '社区中坚', need: { count: 2, article: 30, featured: 6, album: 8, comment: 60 } },
+    { level: 6, name: '核心创作者', need: { count: 2, article: 50, featured: 10, album: 12, comment: 120 } },
+    { level: 7, name: '拾光殿堂', need: { count: 3, article: 80, featured: 15, album: 18, comment: 200 } }
   ];
 
   var UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -75,13 +74,23 @@
     return row ? row.name : '';
   }
 
-  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。 */
+  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。
+   * source.minLevel 为下限（例如管理员保底 V3）：低于下限就拉到下限。 */
   function levelOf(counts) {
     var source = counts || {};
     var index = 0;
     LEVELS.forEach(function (row, i) {
       if (meets(source, row.need)) index = i;
     });
+    /* 下限：管理员保底 V3 等场景。找到 minLevel 对应的等级下标，取较高者。 */
+    var minLevel = Number(source.minLevel) > 0 ? Number(source.minLevel) : 0;
+    if (minLevel > 0) {
+      var minIndex = 0;
+      LEVELS.forEach(function (row, i) {
+        if (row.level === minLevel) minIndex = i;
+      });
+      if (minIndex > index) index = minIndex;
+    }
     var current = LEVELS[index];
     var next = LEVELS[index + 1] || null;
     var nextNeed = next ? next.need : {};
@@ -277,14 +286,18 @@
     }).catch(function () { return empty; });
   }
 
-  /* 一位用户的等级：优先用服务器公开计数；失败时退回可见的静态内容。 */
-  function profileLevel(profile, followers) {
+  /* 一位用户的等级：优先用服务器公开计数；失败时退回可见的静态内容。
+   * isAdmin 为真时保底 V3（管理员自动 V3）。 */
+  function profileLevel(profile, followers, minLevel) {
+    var floor = Number(minLevel) > 0 ? Number(minLevel) : 0;
     var local = localStats(profile && profile.username);
     local.follower = number(followers);
+    local.minLevel = floor;
     if (!profile || !profile.id) return Promise.resolve(levelOf(local));
     return fetchStats(profile.id).then(function (counts) {
       (counts.missing || []).forEach(function (key) { counts[key] = local[key]; });
       counts.follower = local.follower;
+      counts.minLevel = floor;
       return levelOf(counts);
     }).catch(function () {
       return levelOf(local);
@@ -339,21 +352,20 @@
     }).join('');
   }
 
-  /* 等级卡（横版会员卡）：渐变卡面 + 等级徽记 + 任意 N 项进度 + 下一级要求。 */
+  /* 等级卡（液态玻璃会员卡）：钻石 V 数字卡头 + 要求列表 + 进度条 + 下一级提示 + 级别表。
+   * options.compact 用于个人主页悬浮卡，只列下一级要求、不展开级别表。 */
   function profileCardHTML(info, options) {
     if (!info) return '';
     var compact = !!(options && options.compact);
     var name = nameOf(info);
     var percent = Math.round(info.progress * 1000) / 10;
     var n = info.nextCount || 0;
-    /* 升级需「任意 N 项」达标，已达标 metRequired 项，还需 nextCount - metRequired 项。 */
     var stillNeed = Math.max(0, (info.nextCount || 0) - info.metRequired);
     var hint = info.max
       ? '已是最高等级'
       : (stillNeed > 0
         ? '距 V' + info.nextLevel + '（' + (info.nextName || '') + '）还差 ' + stillNeed + ' 项'
         : '已达 V' + info.nextLevel + ' 的门槛');
-    /* 进度说明：已满足 X / 需 N 项（任意 N 项达标即可升级）。 */
     var progressLabel = '已满足 ' + info.metRequired + ' / 需 ' + n + ' 项（任意 ' + n + ' 项）';
     var detail = compact ? '' :
       '<details class="level-ladder"><summary>等级门槛</summary><ol>' +
@@ -369,12 +381,12 @@
           '</span>' +
           '</li>';
       }).join('') + '</ol></details>';
-    return '<div class="level-card' + (compact ? ' is-compact' : '') + '" data-level="' + escape(info.level) + '" data-source="' + escape(info.source) + '"' + (info.max ? ' data-max="true"' : '') + '>' +
+    return '<div class="level-card' + (compact ? ' is-compact' : '') + (info.max ? ' is-max' : '') + '" data-level="' + escape(info.level) + '" data-source="' + escape(info.source) + '"' + (info.max ? ' data-max="true"' : '') + '>' +
       '<div class="level-head">' +
-        '<span class="level-tile" aria-hidden="true">V' + escape(info.level) + '</span>' +
+        '<span class="level-tile" aria-hidden="true"><span class="level-tile-v">V' + escape(info.level) + '</span></span>' +
         '<div class="level-id">' +
           '<span class="level-name">' + escape(name || '拾光等级') + '</span>' +
-          '<span class="level-eyebrow">' + (info.max ? '已是最高等级' : '拾光等级') + '</span>' +
+          '<span class="level-eyebrow">拾光等级</span>' +
         '</div>' +
       '</div>' +
       (!info.max ? '<ul class="level-reqs">' + requirementHTML(info.requirements) + '</ul>' : '') +
