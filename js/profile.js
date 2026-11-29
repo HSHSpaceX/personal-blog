@@ -26,7 +26,7 @@
       if(window.SiteLevels){
         window.SiteLevels.profileLevel(target,Number(counts[0])||0).then(function(info){
           if(token!==generation)return;var host=$('profileLevel');if(!host||!window.SiteLevels)return;
-          host.innerHTML=window.SiteLevels.profileBadgeHTML(info);host.hidden=false;
+          host.innerHTML=window.SiteLevels.profileCardHTML(info,{compact:true});host.hidden=false;
         }).catch(function(){/* 等级只是装饰，失败时保持隐藏 */});
       }
       tab=params.get('tab')||'moment';if(!['moment','article','album','comment','likes','followers','following'].includes(tab))tab='moment';

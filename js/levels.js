@@ -3,32 +3,33 @@
  * 不写入数据，也不访问私信、私有附件或未审核内容。
  *
  * 等级不按经验值累加，而是直接看质量与数量：精选、文章、画册、动态、评论、粉丝。
- * 从 V3 起必须有站长精选文章，光靠数量堆不上去。 */
+ * 升级到某一级只需达到该级门槛的一半及以上（向上取整），不要求全部满足；
+ * 但精选仍是核心权重项，光靠数量堆不上高等级。 */
 (function (root) {
   'use strict';
 
-  /* 统计项：顺序即卡片里的展示顺序。 */
+  /* 统计项：顺序即卡片里的展示顺序。
+   * 升级只算 文章 / 精选 / 画册 / 评论 四类（动态与粉丝不参与等级判定）。 */
   var REQUIREMENTS = [
     { key: 'article', label: '文章' },
     { key: 'featured', label: '精选' },
     { key: 'album', label: '画册' },
-    { key: 'moment', label: '动态' },
-    { key: 'comment', label: '评论' },
-    { key: 'follower', label: '粉丝' }
+    { key: 'comment', label: '评论' }
   ];
 
-  /* 每级要求：全部达标才升到该级。未列出的项不要求。
-   * V0–V2 鼓励先留下内容；V3 起用「精选」作为质量门槛；
-   * V5 起加入粉丝要求，奖励持续输出且被社区认可的作者。 */
+  /* 每级门槛：need 列出可选项，任意 N(count) 项达标即可升到该级；
+   * 未列出的项不计入。count 随等级递增、数量门槛逐级放大，等级跨度拉大：
+   * V5/V6/V7 的 count 都为 4（可选项正好 4 类，等于四项全中）。
+   * 等级跨度参考：V3→V4→V5 文章 8→15→30，V5→V6→V7 文章 30→50→80。 */
   var LEVELS = [
-    { level: 0, need: {} },
-    { level: 1, need: { article: 1, moment: 1 } },
-    { level: 2, need: { article: 2, moment: 5, album: 1 } },
-    { level: 3, need: { article: 4, featured: 1, album: 1, moment: 8, comment: 5 } },
-    { level: 4, need: { article: 7, featured: 2, album: 2, moment: 15, comment: 15 } },
-    { level: 5, need: { article: 12, featured: 4, album: 3, moment: 25, comment: 30, follower: 10 } },
-    { level: 6, need: { article: 18, featured: 6, album: 4, moment: 40, comment: 50, follower: 25 } },
-    { level: 7, need: { article: 25, featured: 8, album: 6, moment: 60, comment: 80, follower: 50 } }
+    { level: 0, name: '访客', need: {} },
+    { level: 1, name: '记录者', need: { count: 1, article: 1 } },
+    { level: 2, name: '表达者', need: { count: 2, article: 3, album: 2 } },
+    { level: 3, name: '创作者', need: { count: 2, article: 8, featured: 1, album: 3, comment: 10 } },
+    { level: 4, name: '优质作者', need: { count: 3, article: 15, featured: 3, album: 5, comment: 25 } },
+    { level: 5, name: '社区中坚', need: { count: 4, article: 30, featured: 6, album: 8, comment: 60 } },
+    { level: 6, name: '核心创作者', need: { count: 4, article: 50, featured: 10, album: 12, comment: 120 } },
+    { level: 7, name: '拾光殿堂', need: { count: 4, article: 80, featured: 15, album: 18, comment: 200 } }
   ];
 
   var UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -55,13 +56,26 @@
     return !!post && post.featured === true;
   }
 
+  /* 门槛判定：need 里任意 count(N) 项达标即可升级；未列出的项不计入。
+   * 没有 count 字段（V0）或没有可选项时，视为自动达标。 */
   function meets(counts, need) {
-    return Object.keys(need).every(function (key) {
+    var keys = Object.keys(need).filter(function (key) { return key !== 'count'; });
+    if (!keys.length) return true;
+    var required = Number(need.count) > 0 ? Number(need.count) : 1;
+    var met = keys.filter(function (key) {
       return number(counts[key]) >= need[key];
-    });
+    }).length;
+    return met >= required;
   }
 
-  /* 按数量判定等级：取所有达标等级中最高的一个。 */
+  /* 等级名（用于卡片/徽章展示）。 */
+  function nameOf(info) {
+    var row = null;
+    LEVELS.forEach(function (l) { if (l.level === info.level) row = l; });
+    return row ? row.name : '';
+  }
+
+  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。 */
   function levelOf(counts) {
     var source = counts || {};
     var index = 0;
@@ -70,23 +84,29 @@
     });
     var current = LEVELS[index];
     var next = LEVELS[index + 1] || null;
+    var nextNeed = next ? next.need : {};
+    /* 下一级需要满足的项数（N），卡片文案用。 */
+    var nextCount = Number(nextNeed.count) > 0 ? Number(nextNeed.count) : 0;
     var rows = next ? REQUIREMENTS.filter(function (item) {
-      return next.need[item.key] !== undefined;
+      return nextNeed[item.key] !== undefined;
     }).map(function (item) {
       var have = number(source[item.key]);
       return {
         key: item.key,
         label: item.label,
-        need: next.need[item.key],
+        need: nextNeed[item.key],
         have: have,
-        met: have >= next.need[item.key]
+        met: have >= nextNeed[item.key]
       };
     }) : [];
     var metRows = rows.filter(function (row) { return row.met; });
     return {
       level: current.level,
+      name: current.name,
       counts: source,
       nextLevel: next ? next.level : null,
+      nextName: next ? next.name : null,
+      nextCount: nextCount,
       requirements: rows,
       metRequired: metRows.length,
       totalRequired: rows.length,
@@ -162,25 +182,6 @@
         var match = /\/([0-9]+)$/.exec(response.headers.get('content-range') || '');
         if (!match) throw Error('缺少计数');
         resolve(Number(match[1]));
-      }).catch(function () { resolve(null); });
-    });
-  }
-
-  /* 调用只读 RPC（例如 follower_count），失败时返回 null。 */
-  function restRpc(settings, fn, body) {
-    return new Promise(function (resolve) {
-      if (!root.fetch) { resolve(null); return; }
-      var base = String(settings.SUPABASE_URL).replace(/\/+$/, '');
-      root.fetch(base + '/rest/v1/rpc/' + fn, {
-        method: 'POST',
-        headers: headers(settings, { 'Content-Type': 'application/json' }),
-        body: JSON.stringify(body || {}),
-        credentials: 'omit', cache: 'no-store', signal: signal()
-      }).then(function (response) {
-        if (!response.ok) throw Error('HTTP ' + response.status);
-        return response.json();
-      }).then(function (value) {
-        resolve(value === null || value === undefined ? null : value);
       }).catch(function () { resolve(null); });
     });
   }
@@ -267,24 +268,12 @@
           if (item) item.comment++;
         });
       } else { ok = false; }
-      /* 粉丝数只对已达到 V4 的候选人多查一次，避免给整页评论都发 RPC。
-       * V5 起才要求粉丝，因此这里只需补足高等级用户的最后一块数据。 */
-      var candidates = unique.filter(function (id) { return meets(counts[id], LEVELS[4].need); });
-      return Promise.all(candidates.map(function (id) {
-        return restRpc(settings, 'follower_count', { p_target_id: id }).then(function (value) {
-          return [id, value];
-        });
-      })).then(function (rows) {
-        rows.forEach(function (row) {
-          if (row[1] !== null) counts[row[0]].follower = number(row[1]);
-        });
-        var out = {};
-        unique.forEach(function (id) {
-          counts[id].partial = !ok;
-          out[id] = levelOf(counts[id]);
-        });
-        return out;
+      var out = {};
+      unique.forEach(function (id) {
+        counts[id].partial = !ok;
+        out[id] = levelOf(counts[id]);
       });
+      return out;
     }).catch(function () { return empty; });
   }
 
@@ -309,13 +298,18 @@
       '</span>';
   }
 
-  /* 评论/回复卡上的小等级标识。 */
+  /* 评论/回复卡上的小等级标识：V + 等级名 的渐变胶囊。 */
   function chipHTML(info) {
     if (!info || (info.level === undefined || info.level === null)) return '';
+    var name = nameOf(info);
+    var stillNeed = Math.max(0, (info.nextCount || 0) - info.metRequired);
     var title = info.max
-      ? '拾光等级 V' + info.level + '（已满级）'
-      : '拾光等级 V' + info.level + ' · 距 V' + info.nextLevel + ' 还差 ' + (info.missing || []).length + ' 项';
-    return '<span class="level-chip" data-level="' + escape(info.level) + '" title="' + escape(title) + '" aria-label="' + escape(title) + '">V' + escape(info.level) + '</span>';
+      ? '拾光等级 V' + info.level + ' · ' + name + '（已满级）'
+      : '拾光等级 V' + info.level + ' · ' + name + '，距 V' + info.nextLevel + '（' + (info.nextName || '') + '）还差 ' + stillNeed + ' 项';
+    return '<span class="level-chip" data-level="' + escape(info.level) + '" title="' + escape(title) + '" aria-label="' + escape(title) + '">' +
+      '<span class="level-chip-v">V' + escape(info.level) + '</span>' +
+      (name ? '<span class="level-chip-name">' + escape(name) + '</span>' : '') +
+      '</span>';
   }
 
   /* 把容器里所有 data-level-user 占位填成等级标识；失败就保持空白。 */
@@ -345,53 +339,58 @@
     }).join('');
   }
 
-  /* 等级卡。options.compact 用于浮动小卡，只列下一级的要求。 */
+  /* 等级卡（横版会员卡）：渐变卡面 + 等级徽记 + 任意 N 项进度 + 下一级要求。 */
   function profileCardHTML(info, options) {
     if (!info) return '';
     var compact = !!(options && options.compact);
+    var name = nameOf(info);
     var percent = Math.round(info.progress * 1000) / 10;
+    var n = info.nextCount || 0;
+    /* 升级需「任意 N 项」达标，已达标 metRequired 项，还需 nextCount - metRequired 项。 */
+    var stillNeed = Math.max(0, (info.nextCount || 0) - info.metRequired);
     var hint = info.max
       ? '已是最高等级'
-      : (info.missing && info.missing.length
-        ? '距 V' + info.nextLevel + ' 还差 ' + info.missing.length + ' 项'
+      : (stillNeed > 0
+        ? '距 V' + info.nextLevel + '（' + (info.nextName || '') + '）还差 ' + stillNeed + ' 项'
         : '已达 V' + info.nextLevel + ' 的门槛');
+    /* 进度说明：已满足 X / 需 N 项（任意 N 项达标即可升级）。 */
+    var progressLabel = '已满足 ' + info.metRequired + ' / 需 ' + n + ' 项（任意 ' + n + ' 项）';
     var detail = compact ? '' :
       '<details class="level-ladder"><summary>等级门槛</summary><ol>' +
       LEVELS.filter(function (row) { return row.level > 0; }).map(function (row) {
+        var rowCount = Number(row.need.count) > 0 ? Number(row.need.count) : 0;
         return '<li' + (row.level === info.level ? ' class="is-current"' : '') + '>' +
-          '<span>V' + row.level + '</span>' +
-          '<span>' + REQUIREMENTS.filter(function (item) { return row.need[item.key] !== undefined; })
-            .map(function (item) { return item.label + ' ' + row.need[item.key]; }).join(' · ') + '</span>' +
+          '<span class="level-ladder-v">V' + row.level + '</span>' +
+          '<span class="level-ladder-name">' + escape(row.name) + '</span>' +
+          '<span class="level-ladder-need">' +
+          REQUIREMENTS.filter(function (item) { return row.need[item.key] !== undefined; })
+            .map(function (item) { return item.label + ' ' + row.need[item.key]; }).join(' · ') +
+          (rowCount ? '（任意 ' + rowCount + ' 项）' : '') +
+          '</span>' +
           '</li>';
       }).join('') + '</ol></details>';
     return '<div class="level-card' + (compact ? ' is-compact' : '') + '" data-level="' + escape(info.level) + '" data-source="' + escape(info.source) + '"' + (info.max ? ' data-max="true"' : '') + '>' +
       '<div class="level-head">' +
-        '<span class="level-number">V' + escape(info.level) + '</span>' +
-        '<span class="level-eyebrow">拾光等级</span>' +
+        '<span class="level-tile" aria-hidden="true">V' + escape(info.level) + '</span>' +
+        '<div class="level-id">' +
+          '<span class="level-name">' + escape(name || '拾光等级') + '</span>' +
+          '<span class="level-eyebrow">' + (info.max ? '已是最高等级' : '拾光等级') + '</span>' +
+        '</div>' +
       '</div>' +
-      '<ul class="level-reqs">' + requirementHTML(info.requirements) + '</ul>' +
-      '<div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + info.totalRequired + '" aria-valuenow="' + info.metRequired + '" aria-label="' + escape('拾光等级 V' + info.level + '：下一级要求已完成 ' + info.metRequired + '/' + info.totalRequired + ' 项') + '">' +
+      (!info.max ? '<ul class="level-reqs">' + requirementHTML(info.requirements) + '</ul>' : '') +
+      '<div class="level-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + (n || info.totalRequired) + '" aria-valuenow="' + info.metRequired + '" aria-label="' + escape('拾光等级 V' + info.level + '：' + progressLabel) + '">' +
         '<span class="level-bar-fill" style="width:' + percent + '%"></span>' +
       '</div>' +
       '<p class="level-hint">' + escape(hint) + '</p>' +
       detail +
-      '<p class="level-note">' + escape(info.partial ? '部分公开数据暂时无法读取，稍后会自动补全。' : '按已发布的文章、画册、动态、已审核评论与粉丝计算。') + '</p>' +
-      '</div>';
-  }
-
-  /* 个人主页的极简等级徽章：只显示等级，不展示进度、要求或说明。 */
-  function profileBadgeHTML(info) {
-    if (!info) return '';
-    var label = '拾光等级 V' + info.level;
-    return '<div class="level-card is-badge" data-level="' + escape(info.level) + '" data-source="' + escape(info.source) + '"' + (info.max ? ' data-max="true"' : '') +
-      ' role="img" aria-label="' + escape(label) + '">' +
-      '<span class="level-badge-label">V' + escape(info.level) + '</span>' +
+      '<p class="level-note">' + escape(info.partial ? '部分公开数据暂时无法读取，稍后会自动补全。' : '按已发布的文章、画册与已审核评论计算，任意 N 项达标即可升级。') + '</p>' +
       '</div>';
   }
 
   var api = {
     LEVELS: LEVELS,
     REQUIREMENTS: REQUIREMENTS,
+    nameOf: nameOf,
     escape: escape,
     isFeatured: isFeatured,
     levelOf: levelOf,
@@ -403,8 +402,7 @@
     sealHTML: sealHTML,
     chipHTML: chipHTML,
     decorateComments: decorateComments,
-    profileCardHTML: profileCardHTML,
-    profileBadgeHTML: profileBadgeHTML
+    profileCardHTML: profileCardHTML
   };
   root.SiteLevels = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
