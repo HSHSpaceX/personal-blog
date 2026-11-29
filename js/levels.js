@@ -241,15 +241,20 @@
     });
   }
 
-  /* 多人批量：返回 { 用户 id: 等级信息 }，用于评论/回复卡上的等级标识。 */
-  function fetchMany(ids) {
+  /* 多人批量：返回 { 用户 id: 等级信息 }，用于评论/回复卡上的等级标识。
+   * minLevelMap 为 { 用户 id: 最低等级 }，例如管理员保底 V3。 */
+  function fetchMany(ids, minLevelMap) {
     var settings = config();
     var unique = [];
     (ids || []).forEach(function (id) {
       if (UUID.test(String(id || '')) && unique.indexOf(id) < 0) unique.push(id);
     });
     var empty = {};
-    unique.forEach(function (id) { empty[id] = levelOf(emptyCounts('server')); });
+    unique.forEach(function (id) {
+      var counts = emptyCounts('server');
+      if (minLevelMap && Number(minLevelMap[id]) > 0) counts.minLevel = Number(minLevelMap[id]);
+      empty[id] = levelOf(counts);
+    });
     if (!settings || !unique.length) return Promise.resolve(empty);
     var filter = 'in.(' + unique.join(',') + ')';
     var contentRows = restRows(settings, 'content_items', 'author_id,content_type,featured', {
@@ -280,6 +285,7 @@
       var out = {};
       unique.forEach(function (id) {
         counts[id].partial = !ok;
+        if (minLevelMap && Number(minLevelMap[id]) > 0) counts[id].minLevel = Number(minLevelMap[id]);
         out[id] = levelOf(counts[id]);
       });
       return out;
@@ -325,13 +331,21 @@
       '</span>';
   }
 
-  /* 把容器里所有 data-level-user 占位填成等级标识；失败就保持空白。 */
+  /* 把容器里所有 data-level-user 占位填成等级标识；失败就保持空白。
+   * 当前登录的管理员评论保底 V3，与个人主页一致。 */
   function decorateComments(container) {
     if (!container || typeof container.querySelectorAll !== 'function') return Promise.resolve(0);
     var nodes = [].slice.call(container.querySelectorAll('[data-level-user]'));
     if (!nodes.length) return Promise.resolve(0);
     var ids = nodes.map(function (node) { return node.getAttribute('data-level-user'); });
-    return fetchMany(ids).then(function (map) {
+    var minLevelMap = null;
+    var auth = root.BlogAuth;
+    var selfId = auth && typeof auth.user === 'function' && auth.user() ? auth.user().id : null;
+    if (selfId && auth && typeof auth.isAdmin === 'function' && auth.isAdmin()) {
+      minLevelMap = {};
+      minLevelMap[selfId] = 3;
+    }
+    return fetchMany(ids, minLevelMap).then(function (map) {
       var filled = 0;
       nodes.forEach(function (node) {
         var info = map[node.getAttribute('data-level-user')];

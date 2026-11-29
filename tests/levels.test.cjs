@@ -166,6 +166,27 @@ test('批量等级：按文章/精选/画册/评论四类计算，不发粉丝 R
   assert.equal(calls.filter((url) => url.includes('/rpc/follower_count')).length, 0);
 });
 
+test('批量等级：minLevelMap 让管理员评论保底 V3', async () => {
+  const id = '778ac0a8-0693-4eb1-8b6e-81f1b96f697d';
+  const calls = [];
+  const fake = async (url) => {
+    calls.push(String(url));
+    if (url.includes('/rest/v1/content_items')) return { ok: true, json: async () => [] };
+    if (url.includes('/rest/v1/comments')) return { ok: true, json: async () => [] };
+    return { ok: true, json: async () => [] };
+  };
+  const context = { window: {}, URL, AbortSignal, Promise, Number, Math, Error, String, Object, Array };
+  context.window.window = context.window;
+  context.window.fetch = fake;
+  context.window.BlogConfig = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-key' };
+  vm.runInNewContext(read('js/levels.js'), context);
+  // 无内容，无 minLevel → V0；带 minLevelMap → V3。
+  const plain = await context.window.SiteLevels.fetchMany([id]);
+  const floored = await context.window.SiteLevels.fetchMany([id], { [id]: 3 });
+  assert.equal(plain[id].level, 0);
+  assert.equal(floored[id].level, 3);
+});
+
 test('评论等级标识：有等级才渲染，带 V 字与等级名', () => {
   const L = levels();
   const chip = L.chipHTML(L.levelOf({ article: 15, featured: 3, album: 5, comment: 25 }));

@@ -4527,6 +4527,26 @@ a.tag-chip:hover {
    统一用 UIGlass 风格液态玻璃：半透明等级色底 + 顶部内嵌高光 +
    边缘折射光 + 鼠标扫过时的光泽。等级色按 data-level 切换。 */
 
+/* ---- 动作图标按钮：编辑（铅笔）/ 删除（垃圾桶）---- */
+.btn .action-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  margin-right: 5px;
+  pointer-events: none;
+}
+
+.btn .action-icon-label {
+  vertical-align: middle;
+}
+
+/* 只图标（无文字）时去掉边距 */
+.btn:has(.action-icon):has(.action-icon-label:empty) .action-icon {
+  margin-right: 0;
+}
+
 /* ---- 拾光等级：苹果官方 Liquid Glass ----
    玻璃体保持中性磨砂透明（不染色），靠 backdrop-filter 透出背景；
    等级色只用在小点缀上（钻石 V 数字描边/光晕、胶囊 V 字）。 */
