@@ -77,7 +77,21 @@
     if ('cover_asset_id' in body && (typeof body.cover_asset_id!=='string' || !UUID.test(body.cover_asset_id) || !ids.includes(body.cover_asset_id.toLowerCase()))) throw Error('封面必须引用此版本的资源。');
     return ids;
   }
-  var api = {validate:validate, uuid:function (id) { return typeof id === 'string' && UUID.test(id); }, mime:MIME, safeLink:Content_IsSafeLink, validateDocument:Content_ValidateDocument, documentText:Content_DocumentText, renderDocument:Content_RenderDocument};
+  // Normalize a user-supplied asset display name so it always satisfies the
+  // publisher contract (single-dot base name, no path separators or control
+  // characters, <=255 chars). Keeps the user's casing and text; only repairs
+  // characters the publisher rejects (e.g. Bilibili exports "tv.danmaku.bili…").
+  function sanitizeAssetName(name, mime) {
+    var s = String(name == null ? '' : name).replace(/[\\/]/g, '_').replace(/[\x00-\x1f\x7f]/g, '').trim();
+    var dot = s.lastIndexOf('.');
+    var base = dot > 0 ? s.slice(0, dot) : s, ext = dot > 0 ? s.slice(dot + 1) : '';
+    base = base.replace(/\./g, '_');
+    if (!ext && typeof mime === 'string' && MIME[mime]) ext = MIME[mime];
+    if (base.length + ext.length > 254) base = base.slice(0, Math.max(1, 254 - ext.length));
+    if (!base) base = '资源';
+    return base + (ext ? '.' + ext : '');
+  }
+  var api = {validate:validate, uuid:function (id) { return typeof id === 'string' && UUID.test(id); }, mime:MIME, safeLink:Content_IsSafeLink, validateDocument:Content_ValidateDocument, documentText:Content_DocumentText, renderDocument:Content_RenderDocument, sanitizeAssetName:sanitizeAssetName};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.CommunitySchema = api;
 })(typeof window === 'object' ? window : globalThis);
