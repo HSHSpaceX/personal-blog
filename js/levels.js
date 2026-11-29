@@ -74,23 +74,13 @@
     return row ? row.name : '';
   }
 
-  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。
-   * source.minLevel 为下限（例如管理员保底 V3）：低于下限就拉到下限。 */
+  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。 */
   function levelOf(counts) {
     var source = counts || {};
     var index = 0;
     LEVELS.forEach(function (row, i) {
       if (meets(source, row.need)) index = i;
     });
-    /* 下限：管理员保底 V3 等场景。找到 minLevel 对应的等级下标，取较高者。 */
-    var minLevel = Number(source.minLevel) > 0 ? Number(source.minLevel) : 0;
-    if (minLevel > 0) {
-      var minIndex = 0;
-      LEVELS.forEach(function (row, i) {
-        if (row.level === minLevel) minIndex = i;
-      });
-      if (minIndex > index) index = minIndex;
-    }
     var current = LEVELS[index];
     var next = LEVELS[index + 1] || null;
     var nextNeed = next ? next.need : {};
@@ -241,9 +231,8 @@
     });
   }
 
-  /* 多人批量：返回 { 用户 id: 等级信息 }，用于评论/回复卡上的等级标识。
-   * minLevelMap 为 { 用户 id: 最低等级 }，例如管理员保底 V3。 */
-  function fetchMany(ids, minLevelMap) {
+  /* 多人批量：返回 { 用户 id: 等级信息 }，用于评论/回复卡上的等级标识。 */
+  function fetchMany(ids) {
     var settings = config();
     var unique = [];
     (ids || []).forEach(function (id) {
@@ -251,9 +240,7 @@
     });
     var empty = {};
     unique.forEach(function (id) {
-      var counts = emptyCounts('server');
-      if (minLevelMap && Number(minLevelMap[id]) > 0) counts.minLevel = Number(minLevelMap[id]);
-      empty[id] = levelOf(counts);
+      empty[id] = levelOf(emptyCounts('server'));
     });
     if (!settings || !unique.length) return Promise.resolve(empty);
     var filter = 'in.(' + unique.join(',') + ')';
@@ -285,25 +272,20 @@
       var out = {};
       unique.forEach(function (id) {
         counts[id].partial = !ok;
-        if (minLevelMap && Number(minLevelMap[id]) > 0) counts[id].minLevel = Number(minLevelMap[id]);
         out[id] = levelOf(counts[id]);
       });
       return out;
     }).catch(function () { return empty; });
   }
 
-  /* 一位用户的等级：优先用服务器公开计数；失败时退回可见的静态内容。
-   * isAdmin 为真时保底 V3（管理员自动 V3）。 */
-  function profileLevel(profile, followers, minLevel) {
-    var floor = Number(minLevel) > 0 ? Number(minLevel) : 0;
+  /* 一位用户的等级：优先用服务器公开计数；失败时退回可见的静态内容。 */
+  function profileLevel(profile, followers) {
     var local = localStats(profile && profile.username);
     local.follower = number(followers);
-    local.minLevel = floor;
     if (!profile || !profile.id) return Promise.resolve(levelOf(local));
     return fetchStats(profile.id).then(function (counts) {
       (counts.missing || []).forEach(function (key) { counts[key] = local[key]; });
       counts.follower = local.follower;
-      counts.minLevel = floor;
       return levelOf(counts);
     }).catch(function () {
       return levelOf(local);
@@ -331,21 +313,13 @@
       '</span>';
   }
 
-  /* 把容器里所有 data-level-user 占位填成等级标识；失败就保持空白。
-   * 当前登录的管理员评论保底 V3，与个人主页一致。 */
+  /* 把容器里所有 data-level-user 占位填成等级标识；失败就保持空白。 */
   function decorateComments(container) {
     if (!container || typeof container.querySelectorAll !== 'function') return Promise.resolve(0);
     var nodes = [].slice.call(container.querySelectorAll('[data-level-user]'));
     if (!nodes.length) return Promise.resolve(0);
     var ids = nodes.map(function (node) { return node.getAttribute('data-level-user'); });
-    var minLevelMap = null;
-    var auth = root.BlogAuth;
-    var selfId = auth && typeof auth.user === 'function' && auth.user() ? auth.user().id : null;
-    if (selfId && auth && typeof auth.isAdmin === 'function' && auth.isAdmin()) {
-      minLevelMap = {};
-      minLevelMap[selfId] = 3;
-    }
-    return fetchMany(ids, minLevelMap).then(function (map) {
+    return fetchMany(ids).then(function (map) {
       var filled = 0;
       nodes.forEach(function (node) {
         var info = map[node.getAttribute('data-level-user')];

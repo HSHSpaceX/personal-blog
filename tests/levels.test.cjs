@@ -103,9 +103,8 @@ test('等级按「任意 N 项」判定：V0–V7 逐级递增，数量门槛跨
   assert.ok(L.LEVELS[7].need.article >= 80);
   assert.ok(L.LEVELS[7].need.featured >= 15);
 
-  // 管理员保底 V3：minLevel=3 时，数量不足也至少 V3。
-  assert.equal(L.levelOf({ minLevel: 3, article: 0 }).level, 3);
-  assert.equal(L.levelOf({ minLevel: 3, article: 0 }).name, '创作者');
+  // 等级统一按数量判定，不再有管理员保底：无内容就是 V0。
+  assert.equal(L.levelOf({ article: 0 }).level, 0);
 });
 
 test('等级卡恢复完整版：钻石 V 卡头 + 要求列表 + 进度条 + 提示 + 级别表', () => {
@@ -166,7 +165,7 @@ test('批量等级：按文章/精选/画册/评论四类计算，不发粉丝 R
   assert.equal(calls.filter((url) => url.includes('/rpc/follower_count')).length, 0);
 });
 
-test('批量等级：minLevelMap 让管理员评论保底 V3', async () => {
+test('批量等级：无内容统一 V0，无管理员保底', async () => {
   const id = '778ac0a8-0693-4eb1-8b6e-81f1b96f697d';
   const calls = [];
   const fake = async (url) => {
@@ -180,11 +179,8 @@ test('批量等级：minLevelMap 让管理员评论保底 V3', async () => {
   context.window.fetch = fake;
   context.window.BlogConfig = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-key' };
   vm.runInNewContext(read('js/levels.js'), context);
-  // 无内容，无 minLevel → V0；带 minLevelMap → V3。
-  const plain = await context.window.SiteLevels.fetchMany([id]);
-  const floored = await context.window.SiteLevels.fetchMany([id], { [id]: 3 });
-  assert.equal(plain[id].level, 0);
-  assert.equal(floored[id].level, 3);
+  const map = await context.window.SiteLevels.fetchMany([id]);
+  assert.equal(map[id].level, 0);
 });
 
 test('评论等级标识：有等级才渲染，带 V 字与等级名', () => {

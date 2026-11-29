@@ -24,7 +24,7 @@
       if(auth.user()&&!own){$('followBtn').hidden=false;var following=await window.BlogData.following(target.id);if(token!==generation)return;$('followBtn').textContent=following?'取消关注':'关注';}
       var counts=await data.counts(target.id);if(token!==generation)return;$('profileFollowers').textContent=counts[0]+' 粉丝';$('profileFollowing').textContent=counts[1]+' 关注';
       if(window.SiteLevels){
-        window.SiteLevels.profileLevel(target,Number(counts[0])||0,auth.isAdmin()===true?3:0).then(function(info){
+        window.SiteLevels.profileLevel(target,Number(counts[0])||0).then(function(info){
           if(token!==generation)return;var host=$('profileLevel');if(!host||!window.SiteLevels)return;
           host.innerHTML=window.SiteLevels.profileCardHTML(info,{compact:true});host.hidden=false;
         }).catch(function(){/* 等级只是装饰，失败时保持隐藏 */});
