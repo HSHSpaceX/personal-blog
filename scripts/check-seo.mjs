@@ -71,7 +71,7 @@ for (const address of urls) {
 // Exercise both real homepage image renderers, including featured cards even
 // when the current data has no featured posts. Do not run unrelated page boot.
 const siteSource = await read('js/site.js');
-const boot = siteSource.lastIndexOf('  if (window.BLOG_POSTS) {');
+const boot = siteSource.lastIndexOf('  if (window.BlogStaticReady) {');
 assert.ok(boot > 0, 'Missing site.js boot boundary');
 const homeContext = { window: { BlogUrls: { postUrl: (slug) => `posts/${encodeURIComponent(slug)}.html` } } };
 vm.runInNewContext(siteSource.slice(0, boot) + '  window.homeCards = [renderPostCard, renderRailCard];\n})();', homeContext, { timeout: 1000 });
@@ -89,6 +89,8 @@ for (const post of posts) {
   const route = `posts/${post.slug}.html`;
   const page = await read(route);
   assert.ok(page.includes(`<h1 id="postTitle">${community.escape(post.title)}</h1>`), `Missing raw title: ${route}`);
+  const commentSlug = post.community ? `community-${post.item_id}` : post.slug;
+  assert.ok(page.includes(`id="commentsSection" data-slug="${commentSlug}"`), `Missing comment thread: ${route}`);
   const body = page.match(/<div id="postContent" class="prose">([\s\S]*?)<\/div>/)?.[1] || '';
   assert.ok(body.replace(/<[^>]+>/g, '').trim().length > (post.community?0:30), `Empty raw article body: ${route}`);
   const disclosure = page.match(/<p id="postAiDisclosure"[^>]*>([^]*?)<\/p>/)?.[1];

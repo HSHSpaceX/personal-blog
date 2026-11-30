@@ -35,6 +35,14 @@
     $('notificationUnread').textContent=String(values[0]);$('dmUnread').textContent=String(values[1]);changed();
   }
   function action(item){
+    if(['coin_featured','coin_encouragement'].includes(item.type)){
+      var slug=item.target_type==='post'?item.target_id:item.target_slug;
+      if(item.target_kind==='article'&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug||'')){
+        return ['posts/'+encodeURIComponent(slug)+'.html'+(item.type==='coin_encouragement'?'#postEncouragements':''),'查看文章'];
+      }
+      return null;
+    }
+    if(item.type==='coin_level')return ['account.html#overview','查看拾光币余额'];
     if(/^content_(approved|rejected|returned|trashed)$/.test(item.type)&&data.uuid(item.revision_id))return ['account.html?revision='+item.revision_id+'#content',item.type==='content_trashed'?'查看拒绝原因与回收站':item.type==='content_approved'?'查看发布版本':'查看原因并重新编辑'];
     if(item.type==='content_featured'&&data.uuid(item.revision_id))return ['account.html?revision='+item.revision_id+'#articles','查看精选文章版本'];
     if(/^comment_edit_(approved|rejected)$/.test(item.type)&&data.uuid(item.comment_edit_id))return ['account.html?edit='+item.comment_edit_id+'#my-comments','查看评论修改 / 重新编辑'];

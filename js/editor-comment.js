@@ -17,8 +17,8 @@
     var opts = options || {};
     /* 评论草稿：离开页面后回来文字还在。
      * draftKey 由调用方给出（如文章 slug / 动态 id），没有则用页面+用户+控件名兜底。 */
-    var draftKey = opts.draftKey || null;
-    if (!draftKey && root.DraftStore) {
+    var draftKey = opts.draftKey;
+    if (draftKey !== false && !draftKey && root.DraftStore) {
       var who = (root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user() && root.BlogAuth.user().id) || 'anon';
       var pageKey = (location.pathname || '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'page';
       var fieldKey = textarea.id || textarea.name || 'comment';
@@ -28,17 +28,23 @@
 
     var mount = document.createElement('div');
     mount.className = 'vditor-mount vditor-comment';
+    mount.hidden = true;
     textarea.parentNode.insertBefore(mount, textarea.nextSibling);
-    textarea.hidden = true;
     textarea.dataset.vditorComment = '1';
 
     var vditor = null;
+    var ready = false;
+    var descriptor = Object.getOwnPropertyDescriptor(root.HTMLTextAreaElement.prototype, 'value');
 
     function sync() {
-      if (!vditor) return;
-      textarea.value = vditor.getValue();
+      if (!ready) return;
+      var text = vditor.getValue();
+      if (descriptor.get.call(textarea) === text) return;
+      descriptor.set.call(textarea, text);
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    // Vditor batches its input callback. Capture native edits before fast navigation or submit.
+    mount.addEventListener('input', sync, true);
 
     function insertImage(image) {
       if (!vditor || !image || !image.url) return;
@@ -67,20 +73,35 @@
     }
 
     /* 外部脚本常直接给 textarea 赋值（例如清空草稿），这里转发给编辑器。 */
-    try {
-      var proto = Object.getPrototypeOf(textarea);
-      var descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
-      if (descriptor && descriptor.set) {
-        Object.defineProperty(textarea, 'value', {
-          configurable: true,
-          get: function () { return descriptor.get.call(this); },
-          set: function (next) {
-            descriptor.set.call(this, next);
-            if (vditor && next !== vditor.getValue()) { try { vditor.setValue(next || '', true); } catch (error) { /* 忽略 */ } }
-          }
-        });
+    Object.defineProperty(textarea, 'value', {
+      configurable: true,
+      get: function () { return descriptor.get.call(this); },
+      set: function (next) {
+        descriptor.set.call(this, next);
+        var text = descriptor.get.call(this);
+        if (ready && text !== vditor.getValue()) vditor.setValue(text, true);
       }
-    } catch (error) { /* 忽略 */ }
+    });
+
+    function CommentEditor_Fallback() {
+      ready = false;
+      textarea.hidden = false;
+      mount.remove();
+      delete textarea.dataset.vditorComment;
+      delete textarea.value;
+    }
+
+    if (draftKey && root.DraftStore) {
+      var saved = root.DraftStore.load(draftKey);
+      if (saved && saved.payload && saved.payload.text && !textarea.value.trim()) textarea.value = saved.payload.text;
+      function saveDraft() {
+        if (!textarea.isConnected) return;
+        if (textarea.value.trim()) root.DraftStore.save(draftKey, { text: textarea.value });
+        else root.DraftStore.clear(draftKey);
+      }
+      textarea.addEventListener('input', root.DraftStore.debounce(saveDraft, 500));
+      root.addEventListener('pagehide', saveDraft);
+    }
 
     root.EditorEngine.load().then(function (Vditor) {
       vditor = new Vditor(mount, {
@@ -103,49 +124,33 @@
         ],
         input: sync,
         after: function () {
-          if (vditor) textarea.value = vditor.getValue();
+          Promise.resolve().then(function () {
+            if (!mount.isConnected) return;
+            // Users can type and the page can restore a draft while Vditor loads.
+            if (textarea.value !== vditor.getValue()) vditor.setValue(textarea.value, true);
+            if (vditor.setTheme) vditor.setTheme(currentTheme());
+            ready = true;
+            var focused = document.activeElement === textarea;
+            mount.hidden = false;
+            textarea.hidden = true;
+            if (focused) vditor.focus();
+          }).catch(CommentEditor_Fallback);
         }
       });
-      document.addEventListener('blog-theme-change', function (event) {
-        if (!vditor || typeof vditor.setTheme !== 'function') return;
+      document.addEventListener('blog-theme-change', function () {
+        if (!ready || typeof vditor.setTheme !== 'function') return;
         try {
-          var next = event.detail && event.detail.theme === 'dark' ? 'dark' : 'classic';
-          vditor.setTheme(next, next === 'dark' ? 'dark' : 'light', '');
+          vditor.setTheme(currentTheme());
         } catch (error) { /* 忽略 */ }
       });
-
-      /* 评论草稿：离开页面后回来文字还在（不覆盖已有草稿恢复逻辑）。
-         * draftKey 已是完整 scope（comment:…:who），直接用。 */
-      if (draftKey && root.DraftStore) {
-        var commentKey = draftKey;
-        var saved = root.DraftStore.load(commentKey);
-        if (saved && saved.payload && saved.payload.text && !textarea.value.trim()) {
-          textarea.value = saved.payload.text;
-          if (vditor) vditor.setValue(saved.payload.text, true);
-        }
-        var saveSoon = root.DraftStore.debounce(function () {
-          if (textarea.value.trim()) root.DraftStore.save(commentKey, { text: textarea.value });
-          else root.DraftStore.clear(commentKey);
-        }, 500);
-        textarea.addEventListener('input', saveSoon);
-        root.addEventListener('pagehide', saveSoon);
-        root.addEventListener('beforeunload', saveSoon);
-        textarea._commentDraftClear = function () { root.DraftStore.clear(commentKey); };
-      }
-    }).catch(function () {
-      /* 加载失败：恢复原来的 textarea，不影响评论。 */
-      textarea.hidden = false;
-      mount.remove();
-      delete textarea.dataset.vditorComment;
-    });
+    }).catch(CommentEditor_Fallback);
 
     return {
       setValue: function (value) {
         textarea.value = value || '';
-        if (vditor) vditor.setValue(value || '', true);
       },
       getValue: function () { return textarea.value; },
-      focus: function () { if (vditor) vditor.focus(); }
+      focus: function () { if (ready) vditor.focus(); else textarea.focus(); }
     };
   }
 
@@ -156,20 +161,4 @@
 
   root.CommentEditor = { enhance: enhance, enhanceById: enhanceById };
 
-  /* 页面自带的评论框：文章页 / 首页 / 关于页 / 账号中心。
-   * 动态与图册的「发布正文」属于另一套编辑器，不在此处增强。 */
-  function autoEnhance() {
-    ['commentContent', 'accountCommentText'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el && !el.dataset.vditorComment && el.offsetParent !== null) {
-        enhance(el, { placeholder: id === 'commentContent' ? '写下评论，支持 Markdown 与图片…' : '修改后的评论内容' });
-      }
-    });
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoEnhance);
-  else autoEnhance();
-  /* 评论框常常在登录/数据就绪后才显示，补几次重试。 */
-  document.addEventListener('blog-auth-change', function () { setTimeout(autoEnhance, 300); });
-  [600, 1500, 3000].forEach(function (delay) { setTimeout(autoEnhance, delay); });
 })(typeof window === 'object' ? window : globalThis);

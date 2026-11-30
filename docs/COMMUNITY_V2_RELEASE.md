@@ -6,7 +6,7 @@
 
 ## A. migration 正式顺序
 
-当前共 28 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
+当前共 29 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
 
 1. 202609300001_invite_auth.sql
 2. 202609300002_private_reactions.sql
@@ -36,10 +36,13 @@
 26. 202610130004_moment_deletion.sql
 27. 202610180001_article_settings_and_profile_search.sql
 28. 202611300001_content_deletion_and_ai_disclosure.sql
+29. 202611300002_shiguang_coins.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 
 第 28 项开放作者直接删除草稿，并在审核中心接收已发布文章和图册的删除申请。批准后由 Publisher 同步下架公开内容。文章正文新增可选的布尔字段 `contains_ai_generated_content`，只公开已批准版本的选择。在发布新版前端前应用本迁移。
+
+第 29 项新增拾光币钱包、奖励和文章鼓励记录。首次精选奖励 20 枚，各级首次达到或跨过时奖励等级数字 × 10 枚。迁移按当前公开资格补发一次。读者鼓励时在同一事务扣减余额、增加作者余额、保存公开记录并发送站内通知，每笔 1–200 枚。余额由本人读取，公开文章仅展示对应的鼓励记录。拾光币仅供站内鼓励，与真实货币无关。
 
 第 18 项必须在 202610070004_category_raw_length.sql 之后执行，用于统一富文本编辑器的安全结构化正文 `body.document = { version: 1, blocks: [...] }`。未应用时，新版 Community 富文本保存可能失败；前端错误提示不能代替迁移，也不能通过放松 RLS 修复。
 

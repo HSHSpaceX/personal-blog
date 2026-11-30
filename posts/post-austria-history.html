@@ -18,8 +18,9 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202611290003">
+  <link rel="stylesheet" href="css/style.css?v=202611300002">
   <link rel="stylesheet" href="css/community.css?v=202611300001">
+  <link rel="stylesheet" href="css/coins.css?v=202611300002">
   <link rel="stylesheet" href="assets/vendor/katex-0.16.11/katex.min.css">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
 </head>
@@ -95,6 +96,12 @@
           <div class="post-main">
             <div id="postContent" class="prose"><h2>前言</h2><p>本人前段时间考试，暂时停置一下，终于是有点时间写点文字。</p><h2>何因</h2><p>其实大家可能说来不信,当初只是因为我在codex上等代码,随手一打为我做一个个人博客网站,具体我找了找,大概就是这张图中的对话吧</p><figure><img src="https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/04f9295c-4f9d-4e42-b573-22b5e4394612/df29128f-8051-473d-8656-cba844a9f5ee/6fa10f4e-13cd-4248-9f85-585af324f7d3.png" alt="屏幕截图 2026-11-25 185453.png" loading="lazy"></figure><p>我不记得了,谁又记着呢?这样一个连名字都是AI起的网站诞生了,最早网址是<a href="https://hshspacex.github.io/personal-blog/" rel="noopener noreferrer nofollow">拾光手记 - 记录思考，也记录生活</a>),当时只是一个GitHub托管,过了段时间,我又发现了cloudflare page(现在网站就是小黄云托管的)</p><p>当时的网站,慢,很慢,因为他的图片什么的都在GitHub,GitHub访问慢而此慢.即使Cloudflare全球CDN加速也无济于事.</p><h2>然后</h2><p>接着我去找aleistercrowleybeast666,也就是网站的另一位搭建人.在此特别感谢他,在他的建议下和帮助下,网站加入了邀请注册,数据库迁移至了supabase(感兴趣的可以看看).从此网站正式进入2.0时代.</p><figure><img src="https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/04f9295c-4f9d-4e42-b573-22b5e4394612/df29128f-8051-473d-8656-cba844a9f5ee/1e9c13c5-74e4-4ec6-8eef-f050d7c229e5.png" alt="屏幕截图 2026-11-25 190811.png" loading="lazy"></figure><p>他两夜在电脑前忙碌,凌晨才回的我,他真的很忙.....</p><h2>如今</h2><p>今天,2026.11.25日,我还在改,moya(本站用户)说手机编辑器很难用,于是我将编辑器变成了Vditor.我只是一个初</p><p>二的学生,表达浅显,但我想证明,我在尽力的修改.</p><h2>未来</h2><p>我无法预见未来,但我只希望能办好这个网站,或许还需要更多人的帮助和加入.</p><p>我只可以浅显于此,剩下的留白,还是浓墨,就是你所决定的</p><p>有你,有我</p><figure><img src="https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/04f9295c-4f9d-4e42-b573-22b5e4394612/df29128f-8051-473d-8656-cba844a9f5ee/58b61517-4ac6-4680-ba6f-e1172925196d.jpg" alt="IMG_2032.jpeg" loading="lazy"></figure><p>联系或加入,成为用户:HSH20130730@outlook.com</p></div>
             <p id="postAiDisclosure" class="post-ai-disclosure"><span aria-hidden="true">ⓘ</span> <span>包含AI生成内容</span></p>
+            <section class="post-encouragements" id="postEncouragements" aria-labelledby="postEncouragementHeading" hidden>
+              <h2 id="postEncouragementHeading">收到的鼓励</h2>
+              <ol id="postEncouragementList" class="encouragement-list"></ol>
+              <button class="btn" type="button" id="postEncouragementMore" hidden>查看更多鼓励</button>
+              <p id="postEncouragementStatus" class="coin-status" role="status"></p>
+            </section>
           </div>
           <aside class="post-aside">
             <div class="aside-card like-box">
@@ -107,13 +114,35 @@
             <div class="aside-card">
               <span class="toc-title">目录</span>
               <nav id="toc" class="toc"></nav>
+              <div class="post-action-buttons" id="postActions" hidden>
+                <button class="btn" type="button" id="postShare"><span aria-hidden="true">↗</span> 分享</button>
+                <button class="btn" type="button" id="postEncourage"><span class="coin-icon" aria-hidden="true"></span> 鼓励</button>
+              </div>
+              <p id="postActionStatus" class="coin-status" role="status"></p>
+              <input id="postShareLink" class="post-share-link" aria-label="文章分享链接" readonly hidden>
             </div>
           </aside>
         </div>
       </div>
 
-      <div class="container comments-section" id="commentsSection" data-slug="">
+      <dialog id="postEncourageDialog" class="coin-dialog" aria-labelledby="postEncourageHeading">
+        <form id="postEncourageForm">
+          <h2 id="postEncourageHeading">鼓励作者</h2>
+          <p class="coin-balance-line"><span class="coin-icon" aria-hidden="true"></span>余额 <strong id="postCoinBalance">—</strong> 枚拾光币</p>
+          <label for="postCoinAmount">鼓励金额</label>
+          <input id="postCoinAmount" type="number" inputmode="numeric" min="1" max="200" step="1" value="1" required disabled>
+          <label for="postCoinReason">鼓励理由</label>
+          <textarea id="postCoinReason" maxlength="200" rows="3" placeholder="写下想对作者说的话" required disabled></textarea>
+          <p class="coin-dialog-hint">金额、昵称、时间和理由将在文章下方公开显示。</p>
+          <p id="postCoinStatus" class="coin-status" role="status"></p>
+          <div class="coin-dialog-actions"><button id="postCoinCancel" class="btn" type="button">取消</button><button id="postCoinSend" class="btn primary" type="submit" disabled>送出鼓励</button></div>
+        </form>
+      </dialog>
+
+      <div class="container comments-section" id="commentsSection" data-slug="post-austria-history">
         <h2 class="comments-title">评论</h2>
+        <p id="commentLoadStatus" class="status-line" role="status" hidden></p>
+        <button id="commentRetry" class="btn" type="button" hidden>重新加载评论</button>
         <div id="commentList" class="comment-list"></div>
         <form id="commentForm" class="comment-form">
           <textarea id="commentContent" rows="4" required placeholder="写下你的评论…"></textarea>
@@ -121,7 +150,7 @@
             <button class="comment-submit" type="submit">提交评论</button>
             <span class="comment-tip">登录用户可评论；审核通过后公开显示。</span>
           </div>
-          <p id="commentStatus" class="status-line"></p>
+          <p id="commentStatus" class="status-line" role="status"></p>
         </form>
       </div>
     </article>
@@ -156,15 +185,15 @@
   <script src="assets/vendor/katex-0.16.11/auto-render.min.js"></script>
   <script src="js/theme.js?v=202611261400"></script>
   <script src="js/config.js?v=202611261400"></script>
-  <script src="js/auth.js?v=202611261400"></script>
-  <script src="js/blog-data.js?v=202611261400"></script>
+  <script src="js/auth.js?v=202612010001"></script>
+  <script src="js/blog-data.js?v=202612010001"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/urls.js?v=202611261400"></script>
   <script src="js/community-schema.js?v=202611300001"></script>
   <script src="js/community-public.js?v=202611300001"></script>
-  <script src="js/boot.js?v=202611261400"></script>
+  <script src="js/boot.js?v=202612010001"></script>
   <script src="js/public-cards.js?v=202611261400"></script>
   <script src="js/levels.js?v=202611290004"></script>
-  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202611280000"></script><script src="js/site.js?v=202611300001"></script>
+  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612010001"></script><script src="js/article-encouragements.js?v=202611300002"></script><script src="js/site.js?v=202612010001"></script>
 </body>
 </html>

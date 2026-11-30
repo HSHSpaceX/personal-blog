@@ -58,7 +58,23 @@
   finally{if(busy===operation){busy=null;$('Decisions').querySelectorAll('button').forEach(function(b){b.disabled=false;});}}
  }
  ['approved','returned','trashed'].forEach(function(choice){document.querySelector('[data-review-decision="'+choice+'"]').onclick=function(){Review_Decide(choice);};});
- $('Restore').onclick=async function(){if(busy||!selected)return;var operation={},t=generation,r=selected;busy=operation;try{await window.BackendCapabilities.requireUpgrade();if(!Review_Active(t))return;if(r.kind==='content')await data.restore(r.id);else await Review_RPC('community_restore_comment',{p_kind:r.kind,p_id:r.id});if(Review_Active(t)){var refreshed=Review_Load(),refreshGeneration=generation;await refreshed;if(Review_Active(refreshGeneration))Review_Status('已允许作者重新编辑投稿。');}}catch(e){if(Review_Active(t))Review_Status(e.message);}finally{if(busy===operation)busy=null;}};
+ async function Review_Restore(){
+  if(busy||!selected||selected.status!=='trashed')return;
+  var operation={},t=generation,row=selected,button=$('Restore');
+  busy=operation;button.disabled=true;Review_Status('正在恢复编辑权限…');
+  try{
+   await window.BackendCapabilities.requireUpgrade();
+   if(!Review_Active(t))return;
+   if(row.kind==='content')await data.restore(row.id);
+   else await Review_RPC('community_restore_comment',{p_kind:row.kind,p_id:row.id});
+   if(!Review_Active(t))return;
+   var refreshed=Review_Load(),refreshGeneration=generation;
+   await refreshed;
+   if(Review_Active(refreshGeneration))Review_Status(row.kind==='content'?'已允许作者重新编辑投稿。':'已恢复编辑权限。作者可以在「我的评论」中修改并重新提交。');
+  }catch(e){if(Review_Active(t))Review_Status(e.message);}
+  finally{if(busy===operation){busy=null;button.disabled=false;}}
+ }
+ $('Restore').onclick=Review_Restore;
  $('Back').onclick=Review_CloseDetail;$('Refresh').onclick=function(){offset=0;Review_Load();};$('Prev').onclick=function(){offset=Math.max(0,offset-20);Review_Load();};$('Next').onclick=function(){offset+=20;Review_Load();};
- window.addEventListener('workspace-route-change',function(e){if(e.detail.route==='review-center')Review_Load();});document.addEventListener('blog-auth-change',function(){var next=auth.user()&&auth.isAdmin()?auth.user().id:null;if(next===actorId)return;actorId=next;generation++;busy=null;Review_CloseDetail();$('Decisions').querySelectorAll('button').forEach(function(b){b.disabled=false;});$('Queue').replaceChildren();$('Body').replaceChildren();$('PreviousBody').replaceChildren();Review_Status('');});
+ window.addEventListener('workspace-route-change',function(e){if(e.detail.route==='review-center')Review_Load();});document.addEventListener('blog-auth-change',function(){var next=auth.user()&&auth.isAdmin()?auth.user().id:null;if(next===actorId)return;actorId=next;generation++;busy=null;Review_CloseDetail();$('Restore').disabled=false;$('Decisions').querySelectorAll('button').forEach(function(b){b.disabled=false;});$('Queue').replaceChildren();$('Body').replaceChildren();$('PreviousBody').replaceChildren();Review_Status('');});
 })();

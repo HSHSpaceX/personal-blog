@@ -9,7 +9,7 @@
     var profile = row.user_id && profiles[row.user_id];
     return {
       id: row.id, slug: row.post_slug, parentId: row.parent_id,
-      nick: row.legacy_author_name || (profile && (profile.display_name || profile.username)) || '已注销用户',
+      nick: row.legacy_author_name || (profile && (profile.display_name || profile.username)) || (row.user_id ? '站内读者' : '已注销用户'),
       username: profile && profile.username,
       profileId: row.user_id,
       avatar: profile && profile.avatar_url,
@@ -17,20 +17,47 @@
       own: !!(auth.user() && row.user_id === auth.user().id)
     };
   }
+  async function Comment_Profiles(client, rows) {
+    var ids = [...new Set(rows.map(function (row) { return row.user_id; }).filter(Boolean))];
+    var profiles = Object.create(null);
+    for (var start = 0; start < ids.length; start += 80) {
+      try {
+        var query = client.from('profiles').select('id,username,display_name,avatar_url').in('id', ids.slice(start, start + 80));
+        if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) query.abortSignal(AbortSignal.timeout(4000));
+        value(await query).forEach(function (profile) { profiles[profile.id] = profile; });
+      } catch (error) { /* Avatar and display name are optional. */ }
+    }
+    return profiles;
+  }
   async function listComments(slug) {
-    await auth.ready();
     if (!auth.configured()) return ((window.SITE_COMMENTS || {})[slug] || []).map(function (item) {
       return { id: item.id, slug: slug, parentId: item.parentId, nick: item.nick, time: item.time, content: item.content, status: 'approved', legacy: true };
     });
-    var rows = value(await db().from('comments').select('*').eq('post_slug', slug).order('created_at', { ascending: true }));
-    var ids = [...new Set(rows.map(function (row) { return row.user_id; }).filter(Boolean))];
-    var profiles = {};
-    if (ids.length) value(await db().from('profiles').select('id,username,display_name,avatar_url').in('id', ids)).forEach(function (p) { profiles[p.id] = p; });
-    return rows.filter(function (row) { return row.status !== 'rejected'; }).map(function (row) { return normalizeComment(row, profiles); });
+    var client, onlyApproved = false;
+    try {
+      await auth.ready();
+      client = db();
+    } catch (error) {
+      if (!auth.publicClient) throw error;
+      client = auth.publicClient();
+      onlyApproved = true;
+    }
+    var rows = [], size = 200, page;
+    do {
+      var query = client.from('comments').select('id,post_slug,parent_id,user_id,legacy_author_name,created_at,content,status')
+        .eq('post_slug', slug).in('status', onlyApproved ? ['approved'] : ['approved', 'pending'])
+        .order('created_at', { ascending: true }).order('id', { ascending: true });
+      page = value(await query.range(rows.length, rows.length + size - 1));
+      rows = rows.concat(page);
+    } while (page.length === size);
+    var profiles = await Comment_Profiles(client, rows);
+    return rows.map(function (row) { return normalizeComment(row, profiles); });
   }
   async function addComment(slug, content, parentId) {
+    var actor = auth.user();
     await auth.ready();
     var id = requireLogin();
+    if (actor && actor.id !== id) throw new Error('登录账号已变化，请重新提交。');
     var status = typeof auth.isAdmin === 'function' && auth.isAdmin() ? 'approved' : 'pending';
     return value(await db().from('comments').insert({ post_slug: slug, content: content, parent_id: parentId || null, user_id: id, status: status }).select().single());
   }
@@ -45,10 +72,7 @@
     var size = Number(limit) || 9;
     var rows = value(await db().from('comments').select('*').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(size));
-    var ids = [...new Set(rows.map(function (row) { return row.user_id; }).filter(Boolean))];
-    var profiles = {};
-    if (ids.length) value(await db().from('profiles').select('id,username,display_name,avatar_url').in('id', ids))
-      .forEach(function (profile) { profiles[profile.id] = profile; });
+    var profiles = await Comment_Profiles(db(), rows);
     return rows.filter(function (row) { return row.status === 'approved'; })
       .map(function (row) { return normalizeComment(row, profiles); });
   }
@@ -79,6 +103,21 @@
   async function dmUnreadCount() {
     await auth.ready(); if (!auth.user()) return 0;
     return Number(await personalRpc('dm_unread_count', {}));
+  }
+  async function Coin_ListEncouragements(slug, before) {
+    await auth.ready();
+    if (!auth.configured()) return {available:false,entries:[]};
+    return value(await db().rpc('community_article_encouragements', {
+      p_slug:slug, p_before:before?.created_at||null, p_before_id:before?.id||null
+    }));
+  }
+  function Coin_Balance() {
+    return personalRpc('community_coin_balance');
+  }
+  function Coin_SendEncouragement(slug,amount,reason,requestId) {
+    return personalRpc('community_send_encouragement', {
+      p_slug:slug, p_amount:amount, p_reason:reason, p_request_id:requestId
+    });
   }
   async function messageUnreadCount() {
     var values = await Promise.all([notificationCount(false), dmUnreadCount()]);
@@ -169,6 +208,7 @@
   }
   async function Review_Count(){await auth.ready();auth.requireAdmin();return Number(value(await db().rpc('community_review_count')));}
   window.BlogData = {reviewCount:Review_Count, errorMessage:Backend_FormatError, listComments: listComments, addComment: addComment, listModeration: listModeration,
+    coinBalance:Coin_Balance, articleEncouragements:Coin_ListEncouragements, sendEncouragement:Coin_SendEncouragement,
     listLatestComments: listLatestComments,
     listNotifications: listNotifications, notificationCount: notificationCount, markNotificationsRead: markNotificationsRead, dmUnreadCount: dmUnreadCount, messageUnreadCount: messageUnreadCount,
     moderateComment: moderateComment, deleteComment: deleteComment, likes: likes, toggleLike: toggleLike,

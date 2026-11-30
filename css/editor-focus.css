@@ -39,7 +39,7 @@ html.editor-focus #communityEditor {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-[data-theme="dark"] html.editor-focus #communityEditor {
+html[data-theme="dark"].editor-focus #communityEditor {
   background: #1c1c1e;
   border-color: rgba(255, 255, 255, 0.1);
 }
@@ -117,9 +117,8 @@ html.editor-vditor #communityTextLabel {
   }
 }
 
-/* 专注页只保留：站点栏、返回、标题、插入资源、保存并提交、编辑器
+/* 专注页保留站点栏、返回、标题、设置、插入资源和提交。
    注意：旧工具栏/旧输入区只在 Vditor 生效时由 html.editor-vditor 规则隐藏。 */
-html.editor-focus #communitySettingsToggle,
 html.editor-focus #communitySourceToggle,
 html.editor-focus #communityTextPreview,
 html.editor-focus #communitySave,
@@ -134,6 +133,7 @@ html.editor-focus #communityTextLabel {
 
 
 .editor-engine-status{font-size:12px;color:#b3261e;max-width:100%;white-space:normal}
+html[data-theme="dark"] .editor-engine-status { color:#ffaaa6; }
 
 html.editor-focus #communityPreview {
   display: none !important;

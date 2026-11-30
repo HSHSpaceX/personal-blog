@@ -486,6 +486,10 @@
     var staticMatch = window.location.pathname.match(/\/posts\/([a-z0-9-]+)(?:\.html)?\/?$/);
     var slug = staticMatch ? staticMatch[1] : params.get('slug');
     var post = posts.filter(function (item) { return item.slug === slug; })[0];
+    var section = document.getElementById('commentsSection');
+    // Generated posts already contain the article and thread key when the snapshot is unavailable.
+    if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) return;
+    if (window.ArticleEncouragements) window.ArticleEncouragements.show(post);
     var disclosure = document.getElementById('postAiDisclosure');
     if (disclosure && window.CommunityPublic) {
       var showDisclosure = !!post && post.contains_ai_generated_content === true;
@@ -498,8 +502,7 @@
       titleEl.textContent = '未找到这篇文章';
       var contentEl = document.getElementById('postContent');
       if (contentEl) contentEl.innerHTML = '<p>文章可能已被移动或删除，请返回归档页继续浏览。</p>';
-      var commentsEl = document.getElementById('commentsSection');
-      if (commentsEl) commentsEl.hidden = true;
+      if (section) { section.dataset.slug = ''; section.hidden = true; }
       var asideEl = document.querySelector('.post-aside');
       if (asideEl) asideEl.hidden = true;
       return;
@@ -543,7 +546,6 @@
     SiteLightbox.watch(document.getElementById('postContent'));
     buildToc();
     initLikes(post.community ? post.item_id : post.slug, post.community ? 'content' : 'post');
-    var section = document.getElementById('commentsSection');
     if (section) section.dataset.slug = post.community ? 'community-'+post.item_id : post.slug;
 
     var index = posts.indexOf(post);
@@ -717,8 +719,11 @@
     if (!toc || !content) return;
     var heads = content.querySelectorAll('h2, h3');
     var card = toc.closest('.aside-card');
+    var title = card && card.querySelector('.toc-title');
+    toc.hidden = heads.length === 0;
+    if (title) title.hidden = toc.hidden;
     if (heads.length === 0) {
-      if (card) card.style.display = 'none';
+      toc.replaceChildren();
       return;
     }
     var html = '';
@@ -944,23 +949,34 @@
         '</div>' +
         '<div class="comment-foot">' +
           (item.status === 'approved' && !item.legacy ? CommentLikes.button(String(item.id)) : '') +
-          (item.own&&!item.legacy?'<a class="btn" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
-          '<button type="button" class="comment-reply-btn" data-reply-id="' + escapeHtml(item.id) + '" data-reply-nick="' + escapeHtml(item.nick) + '">回复</button>' +
+          (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
+          (!item.legacy ? '<button type="button" class="comment-reply-btn" data-reply-id="' + escapeHtml(item.id) + '">回复</button>' : '') +
         '</div>' +
       '</div>';
   }
 
-  function renderCommentTree(item, all) {
-    var replies = all.filter(function (c) { return c.parentId === item.id; });
-    var html = renderComment(item);
-    if (replies.length) {
-      var repliesHtml = replies.map(function (reply) {
-        return renderCommentTree(reply, all);
-      }).join('');
-      html += '<button type="button" class="comment-collapse-toggle" data-collapsed="true">展开 ' + replies.length + ' 条回复</button>' +
-        '<div class="comment-replies" hidden>' + repliesHtml + '</div>';
+  function Comment_RenderThreads(rows, expanded) {
+    var known = new Set(rows.map(function (item) { return item.id; }));
+    var children = new Map(), roots = [];
+    rows.forEach(function (item) {
+      if (!known.has(item.parentId)) { roots.push(item); return; }
+      if (!children.has(item.parentId)) children.set(item.parentId, []);
+      children.get(item.parentId).push(item);
+    });
+    var shown = new Set();
+    function renderTree(item) {
+      if (shown.has(item.id)) return '';
+      shown.add(item.id);
+      var html = renderComment(item), replies = children.get(item.id);
+      if (replies && replies.length) {
+        var open = expanded.has(item.id);
+        var label = open ? '收起回复' : '展开 ' + replies.length + ' 条回复';
+        html += '<button type="button" class="comment-collapse-toggle" aria-expanded="' + open + '" data-thread="' + escapeHtml(item.id) + '" data-replies="' + replies.length + '">' + label + '</button>' +
+          '<div class="comment-replies"' + (open ? '' : ' hidden') + '>' + replies.map(renderTree).join('') + '</div>';
+      }
+      return html;
     }
-    return html;
+    return roots.map(renderTree).concat(rows.filter(function (item) { return !shown.has(item.id); }).map(renderTree)).join('');
   }
 
   function setStatus(el, message, kind) {
@@ -977,83 +993,208 @@
     if (!slug) { section.hidden = true; return; }
     var listEl = document.getElementById('commentList');
     var form = document.getElementById('commentForm');
-    var replyTarget = null;
+    var box = document.getElementById('commentContent');
+    var status = document.getElementById('commentStatus');
+    var loadStatus = document.getElementById('commentLoadStatus');
+    var retry = document.getElementById('commentRetry');
+    var send = form.querySelector('button[type="submit"]');
+    var auth = window.BlogAuth;
+    var store = window.DraftStore;
+    var editor = window.CommentEditor && window.CommentEditor.enhance(box, {
+      draftKey: false, placeholder: '写下评论，支持 Markdown 与图片…'
+    });
+    form.noValidate = true;
+    var rows = [], expanded = new Set(), loaded = false, failed = false, generation = 0;
+    var replyId = null, sending = null, draftOwner = null, draftDirty = false, identity = null;
+    var loginDraftKey = 'blog-comment-login:' + slug;
     var replyBanner = document.createElement('div');
     replyBanner.className = 'comment-reply-banner'; replyBanner.hidden = true;
     form.insertBefore(replyBanner, form.firstChild);
-    function clearReply() { replyTarget = null; replyBanner.hidden = true; replyBanner.textContent = ''; }
-    var commentGeneration=0;
-    async function refresh() {
-      var attempt=++commentGeneration;listEl.replaceChildren();
+
+    function Comment_ReplyTarget() {
+      return rows.find(function (item) { return item.id === replyId && !item.legacy; });
+    }
+    function Comment_ShowReply() {
+      replyBanner.hidden = !replyId;
+      replyBanner.replaceChildren();
+      if (!replyId) return;
+      var parent = Comment_ReplyTarget();
+      var label = parent ? '回复 @' + parent.nick : loaded ? '原评论暂时不可回复' : '正在查找回复对象…';
+      var cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.className = 'comment-reply-cancel';
+      cancel.setAttribute('aria-label', '取消回复'); cancel.textContent = '×';
+      replyBanner.append(label, cancel);
+    }
+    function Comment_DraftKeys(owner) {
+      var keys = [store.scope('comment', slug, owner)];
+      var match = location.pathname.match(/\/posts\/([a-z0-9-]+)(?:\.html)?\/?$/);
+      var oldPath = match ? 'posts-' + match[1] : slug === 'about' ? 'about' : '';
+      if (oldPath) {
+        keys.push(store.scope('comment', oldPath, box.id, owner), store.scope('comment', oldPath + '-html', box.id, owner));
+      }
+      return keys;
+    }
+    function Comment_SaveDraft() {
+      if (!store || !draftOwner || !draftDirty) return;
+      var keys = Comment_DraftKeys(draftOwner);
+      if (box.value.trim()) {
+        if (!store.save(keys[0], { text: box.value, parentId: replyId })) return;
+      } else {
+        store.clear(keys[0]);
+      }
+      keys.slice(1).forEach(store.clear);
+      draftDirty = false;
+    }
+    function Comment_RestoreDraft() {
+      if (!store) return;
+      var loginTicket = null;
+      if (draftOwner !== 'anon') {
+        try {
+          loginTicket = window.sessionStorage.getItem(loginDraftKey);
+          window.sessionStorage.removeItem(loginDraftKey);
+        } catch (error) { /* Private mode can disable session storage. */ }
+      }
+      if (box.value || replyId) return;
+      var keys = Comment_DraftKeys(draftOwner);
+      var record = store.load(keys[0]) || keys.slice(1).map(store.load).filter(Boolean)
+        .sort(function (a, b) { return b.savedAt - a.savedAt; })[0];
+      if (!record && loginTicket) {
+        var guestKey = Comment_DraftKeys('anon')[0];
+        var guest = store.load(guestKey);
+        if (guest && loginTicket === String(guest.savedAt)) {
+          record = guest;
+          if (store.save(keys[0], guest.payload)) store.clear(guestKey);
+        }
+      }
+      if (!record || !record.payload || typeof record.payload.text !== 'string' || !record.payload.text.trim()) return;
+      box.value = record.payload.text;
+      replyId = typeof record.payload.parentId === 'string' ? record.payload.parentId : null;
+      Comment_ShowReply();
+      setStatus(status, '已恢复 ' + store.describe(record) + ' 未发送的评论。');
+    }
+    function Comment_Render() {
+      listEl.innerHTML = rows.length ? Comment_RenderThreads(rows, expanded) : loaded ? '<p class="empty-state">还没有评论，写下第一条吧。</p>' : '';
+      Comment_ShowReply();
+      CommentLikes.decorate(listEl);
+      if (window.SiteLevels) window.SiteLevels.decorateComments(listEl);
+      if (window.SiteLightbox) window.SiteLightbox.watch(listEl);
+    }
+    async function Comment_Refresh() {
+      var attempt = ++generation;
+      loadStatus.hidden = false; retry.hidden = true;
+      listEl.setAttribute('aria-busy', 'true');
+      setStatus(loadStatus, '正在加载评论…');
       try {
-        var all = await window.BlogData.listComments(slug);if(attempt!==commentGeneration)return;
-        listEl.innerHTML = all.length ? all.filter(function (item) { return !item.parentId; }).map(function (item) {
-          return renderCommentTree(item, all);
-        }).join('') : '<p class="empty-state">还没有评论，写下第一条吧。</p>';
-        CommentLikes.decorate(listEl);
-        if (window.SiteLevels) window.SiteLevels.decorateComments(listEl);
-        if (window.SiteLightbox) window.SiteLightbox.watch(listEl);
-      } catch (error) { if(attempt===commentGeneration)listEl.textContent = '评论加载失败：' + error.message; }
+        var result = await window.BlogData.listComments(slug);
+        if (attempt !== generation) return;
+        rows = result; loaded = true; failed = false;
+        Comment_Render(); loadStatus.hidden = true;
+      } catch (error) {
+        if (attempt !== generation) return;
+        failed = true; retry.hidden = false;
+        setStatus(loadStatus, '暂时无法加载评论，请重试。', 'err');
+      } finally {
+        if (attempt === generation) listEl.removeAttribute('aria-busy');
+      }
+    }
+    function Comment_SyncIdentity() {
+      var actor = auth.user();
+      var owner = actor ? actor.id : 'anon';
+      var nextIdentity = owner + ':' + (actor && auth.isAdmin());
+      if (draftOwner !== owner) {
+        if (draftOwner !== null) {
+          Comment_SaveDraft(); draftDirty = false;
+          box.value = ''; replyId = null;
+          Comment_ShowReply(); setStatus(status, '');
+        }
+        draftOwner = owner;
+        Comment_RestoreDraft(); Comment_SaveDraft();
+      }
+      var changed = identity !== null && identity !== nextIdentity;
+      identity = nextIdentity;
+      if (changed) {
+        // A prior request may contain the previous account's pending comments.
+        rows = rows.filter(function (item) { return item.status === 'approved'; }).map(function (item) {
+          return Object.assign({}, item, { own: item.profileId === owner });
+        });
+        Comment_Render(); Comment_Refresh();
+      }
+    }
+
+    retry.addEventListener('click', Comment_Refresh);
+    window.addEventListener('online', function () { if (failed) Comment_Refresh(); });
+    window.addEventListener('pageshow', function (event) { if (event.persisted) Comment_Refresh(); });
+    if (store) {
+      var saveSoon = store.debounce(Comment_SaveDraft, 500);
+      box.addEventListener('input', function () { draftDirty = true; saveSoon(); });
+      window.addEventListener('pagehide', Comment_SaveDraft);
     }
     listEl.addEventListener('click', function (event) {
       var toggle = event.target.closest('.comment-collapse-toggle');
       if (toggle) {
         var replies = toggle.nextElementSibling;
         replies.hidden = !replies.hidden;
-        toggle.textContent = replies.hidden ? '展开回复' : '收起回复';
+        if (replies.hidden) expanded.delete(toggle.dataset.thread);
+        else expanded.add(toggle.dataset.thread);
+        toggle.setAttribute('aria-expanded', String(!replies.hidden));
+        toggle.textContent = replies.hidden ? '展开 ' + toggle.dataset.replies + ' 条回复' : '收起回复';
         return;
       }
       var btn = event.target.closest('.comment-reply-btn');
       if (!btn) return;
-      replyTarget = { id: btn.dataset.replyId, nick: btn.dataset.replyNick };
-      replyBanner.innerHTML = '回复 @' + escapeHtml(replyTarget.nick) + ' <button type="button" class="comment-reply-cancel" aria-label="取消回复">×</button>';
-      replyBanner.hidden = false; form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      replyId = btn.dataset.replyId;
+      Comment_ShowReply(); draftDirty = true; Comment_SaveDraft();
+      if (editor) editor.focus(); else box.focus();
     });
-    replyBanner.addEventListener('click', function (event) { if (event.target.closest('.comment-reply-cancel')) clearReply(); });
+    replyBanner.addEventListener('click', function (event) {
+      if (!event.target.closest('.comment-reply-cancel')) return;
+      replyId = null;
+      Comment_ShowReply(); draftDirty = true; Comment_SaveDraft();
+      if (editor) editor.focus(); else box.focus();
+    });
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      var status = document.getElementById('commentStatus');
-      var content = document.getElementById('commentContent').value.trim();
-      if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
-      if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
-      if (!loginForAction()) return;
+      if (sending) return;
+      var operation = {}, submittingOwner = draftOwner;
+      sending = operation; send.disabled = true;
       try {
-        setStatus(status, '正在提交…');
-        await window.BlogData.addComment(slug, content, replyTarget && replyTarget.id);
-        document.getElementById('commentContent').value = '';
-        if (window.DraftStore) window.DraftStore.clear(window.DraftStore.scope('comment', slug, (window.BlogAuth && window.BlogAuth.user() && window.BlogAuth.user().id) || 'anon'));
-        clearReply(); await refresh();
-        setStatus(status, '评论已提交，审核通过后公开可见。', 'ok');
-      } catch (error) { setStatus(status, '提交失败：' + error.message, 'err'); }
-    });
-    /* 评论输入框增强：Vditor 富文本 + 图片上传 */
-    var commentBox = document.getElementById('commentContent');
-    if (commentBox && window.CommentEditor) {
-      window.CommentEditor.enhance(commentBox, { placeholder: '写下评论，支持 **加粗**、*斜体*、[链接](url)、`代码`、图片…' });
-    }
-
-    /* 评论草稿：离开页面后回来还在 */
-    if (window.DraftStore) {
-      var commentWho = (window.BlogAuth && window.BlogAuth.user() && window.BlogAuth.user().id) || 'anon';
-      var commentKey = window.DraftStore.scope('comment', slug, commentWho);
-      if (commentBox) {
-        var savedComment = window.DraftStore.load(commentKey);
-        if (savedComment && savedComment.payload && savedComment.payload.text && !commentBox.value) {
-          commentBox.value = savedComment.payload.text;
-          var commentStatusEl = document.getElementById('commentStatus');
-          if (commentStatusEl) setStatus(commentStatusEl, '已恢复 ' + window.DraftStore.describe(savedComment) + ' 未发送的评论。');
+        await auth.ready();
+        Comment_SyncIdentity();
+        if (submittingOwner && submittingOwner !== draftOwner) return;
+        submittingOwner = draftOwner;
+        var source = box.value, content = source.trim(), parentId = replyId;
+        if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
+        if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
+        if (!auth.user() && store) {
+          draftDirty = true; Comment_SaveDraft();
+          try {
+            var guest = store.load(Comment_DraftKeys('anon')[0]);
+            if (guest && guest.payload.text === source) window.sessionStorage.setItem(loginDraftKey, String(guest.savedAt));
+          } catch (error) { /* Private mode can disable session storage. */ }
         }
-        var saveCommentDraft = window.DraftStore.debounce(function () {
-          if (commentBox.value.trim()) window.DraftStore.save(commentKey, { text: commentBox.value });
-          else window.DraftStore.clear(commentKey);
-        }, 500);
-        commentBox.addEventListener('input', saveCommentDraft);
-        window.addEventListener('pagehide', saveCommentDraft);
-        window.addEventListener('beforeunload', saveCommentDraft);
+        if (!loginForAction()) return;
+        if (parentId && !Comment_ReplyTarget()) {
+          setStatus(status, '暂时无法找到要回复的评论，请重试加载或取消回复。', 'err'); return;
+        }
+        setStatus(status, '正在提交…');
+        var saved = await window.BlogData.addComment(slug, content, parentId);
+        if (submittingOwner !== draftOwner) return;
+        if (parentId) expanded.add(parentId);
+        if (source === box.value && parentId === replyId) {
+          box.value = ''; replyId = null;
+          Comment_ShowReply(); draftDirty = true; Comment_SaveDraft();
+        }
+        setStatus(status, saved && saved.status === 'approved' ? '评论已发布。' : '评论已提交，审核通过后公开可见。', 'ok');
+        Comment_Refresh();
+      } catch (error) {
+        if (submittingOwner === draftOwner) setStatus(status, '提交失败：' + error.message, 'err');
+      } finally {
+        if (sending === operation) { sending = null; send.disabled = false; }
       }
-    }
-    refresh();
-    document.addEventListener('blog-auth-change', refresh);
+    });
+    document.addEventListener('blog-auth-change', Comment_SyncIdentity);
+    auth.ready().then(Comment_SyncIdentity, Comment_SyncIdentity);
+    Comment_Refresh();
   }
 
   function updatePendingBadge(count) {
@@ -1102,7 +1243,6 @@
   }
 
   function init() {
-    if(window.CommunityPublic&&!window.COMMUNITY_PUBLIC){document.addEventListener('posts-ready',init,{once:true});return;}
     posts = (window.CommunityPublic ? window.CommunityPublic.mergePosts(window.BLOG_POSTS) : window.BLOG_POSTS || []);
     applyContent();
     applyAuthUi();
@@ -1231,9 +1371,9 @@
     ContribChart.build(wrap);
   }
 
-  if (window.BLOG_POSTS) {
+  if (window.BlogStaticReady) {
     init();
   } else {
-    document.addEventListener('posts-ready', init);
+    document.addEventListener('posts-ready', init, { once: true });
   }
 })();

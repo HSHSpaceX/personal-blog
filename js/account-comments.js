@@ -1,13 +1,29 @@
 (function () {
   'use strict';
   var auth=window.BlogAuth,data=window.CommentEditData,$=function(id){return document.getElementById(id);};
-  var generation=0,offset=0,queueOffset=0,selected=null;
+  var generation=0,offset=0,queueOffset=0,selected=null,draft=null;
+  var store=window.DraftStore,box=$('accountCommentText');
   function node(tag,text,cls){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
   function active(t){return t===generation&&!!auth.user();}
   function message(text){$('accountCommentsStatus').textContent=text;}
   function button(row,text,fn){var b=node('button',text,'btn');b.type='button';b.addEventListener('click',async function(){var t=generation;b.disabled=true;try{auth.requireUser();await fn(t);}catch(e){if(active(t))message(e.message);}finally{b.disabled=false;}});row.appendChild(b);}
-  function clear(){generation++;selected=null;offset=0;queueOffset=0;['accountCommentsList','accountCommentQueue','accountCommentsStatus','accountCommentIdentity'].forEach(function(id){$(id).replaceChildren();});$('accountCommentEditor').hidden=true;$('accountCommentText').value='';}
-  function editor(c){selected=c;$('accountCommentEditor').hidden=false;$('accountCommentText').value=c.latest_edit?c.latest_edit.proposed_content:c.content;if(window.DraftStore){var draftKey=window.DraftStore.scope('comment-edit',(auth.user()?auth.user().id:'anon'),c.id);var draftRecord=window.DraftStore.load(draftKey);if(draftRecord&&draftRecord.payload&&draftRecord.payload.text)$('accountCommentText').value=draftRecord.payload.text;}if(window.CommentEditor)window.CommentEditor.enhanceById('accountCommentText',{placeholder:'修改后的评论内容'});$('accountCommentIdentity').textContent='评论 / '+c.post_slug+' · '+c.status;}
+  function AccountComment_SaveDraft(){
+    if(!draft||!draft.dirty)return;
+    if(box.value.trim()){
+      if(!store.save(draft.key,{text:box.value}))return;
+    }else store.clear(draft.key);
+    draft.dirty=false;
+  }
+  function clear(){AccountComment_SaveDraft();draft=null;generation++;selected=null;offset=0;queueOffset=0;['accountCommentsList','accountCommentQueue','accountCommentsStatus','accountCommentIdentity'].forEach(function(id){$(id).replaceChildren();});$('accountCommentEditor').hidden=true;box.value='';}
+  function editor(c){
+    AccountComment_SaveDraft();
+    selected=c;draft=store?{key:store.scope('comment-edit',auth.requireUser().id,c.id),dirty:false}:null;
+    var record=draft&&store.load(draft.key);
+    $('accountCommentEditor').hidden=false;
+    box.value=record&&record.payload&&record.payload.text || (c.latest_edit?c.latest_edit.proposed_content:c.content);
+    if(window.CommentEditor)window.CommentEditor.enhance(box,{draftKey:false,placeholder:'修改后的评论内容'});
+    $('accountCommentIdentity').textContent='评论 / '+c.post_slug+' · '+c.status;
+  }
   async function mine(t){var rows=await data.mine(offset);if(!active(t))return;$('accountCommentsList').replaceChildren();
     rows.forEach(function(c){var row=node('article',undefined,'public-content-card');row.appendChild(node('p',c.post_slug+' · '+c.created_at.slice(0,10)+' · '+c.status));
       var contentEl=node('div',undefined,'public-text comment-body');
@@ -38,7 +54,30 @@
   [['accountCommentsRefresh',function(t){return mine(t);}],['accountCommentsPrev',function(t){offset=Math.max(0,offset-20);return mine(t);}],['accountCommentsNext',function(t){offset+=20;return mine(t);}],
   ['accountCommentQueuePrev',function(t){queueOffset=Math.max(0,queueOffset-20);return queue(t);}],['accountCommentQueueNext',function(t){queueOffset+=20;return queue(t);}]]
   .forEach(function(entry){$(entry[0]).addEventListener('click',async function(){try{auth.requireUser();await entry[1](generation);}catch(e){message(e.message);}});});
-  $('accountCommentSubmit').addEventListener('click',async function(){var t=generation;try{auth.requireUser();if(!selected)throw Error('请选择自己的评论。');var text=$('accountCommentText').value;if(!text.trim()||Array.from(text).length>2000)throw Error('评论须为 1–2000 字。');$('accountCommentSubmit').disabled=true;await data.save(selected.id,text);if(active(t)){$('accountCommentEditor').hidden=true;if(window.DraftStore&&selected)window.DraftStore.clear(window.DraftStore.scope('comment-edit',(auth.user()?auth.user().id:'anon'),selected.id));await refresh();message('评论修改已提交；通过前保留原公开正文。');}}catch(e){if(active(t))message(e.message);}finally{$('accountCommentSubmit').disabled=false;}});
-  if(window.DraftStore&&$('accountCommentText')){var commentDraftSoon=window.DraftStore.debounce(function(){if(!selected)return;var key=window.DraftStore.scope('comment-edit',(auth.user()?auth.user().id:'anon'),selected.id);var value=$('accountCommentText').value;if(value.trim())window.DraftStore.save(key,{text:value});else window.DraftStore.clear(key);},500);$('accountCommentText').addEventListener('input',commentDraftSoon);window.addEventListener('pagehide',function(){if(!selected)return;var key=window.DraftStore.scope('comment-edit',(auth.user()?auth.user().id:'anon'),selected.id),value=$('accountCommentText').value;if(value.trim())window.DraftStore.save(key,{text:value});});}
+  $('accountCommentSubmit').addEventListener('click',async function(){
+    var t=generation,target=selected,editing=draft,text=box.value,submit=$('accountCommentSubmit');
+    try{
+      auth.requireUser();if(!target)throw Error('请选择自己的评论。');
+      if(!text.trim()||Array.from(text).length>2000)throw Error('评论须为 1–2000 字。');
+      submit.disabled=true;AccountComment_SaveDraft();await data.save(target.id,text);
+      if(!active(t))return;
+      if(selected===target&&text===box.value){
+        $('accountCommentEditor').hidden=true;
+        if(editing)store.clear(editing.key);
+        draft=null;
+        await refresh();
+      }else{
+        var saved=editing&&store.load(editing.key);
+        if(saved&&saved.payload&&saved.payload.text===text)store.clear(editing.key);
+        await mine(t);
+      }
+      message('评论修改已提交，通过前保留原公开正文。');
+    }catch(e){if(active(t))message(e.message);}finally{submit.disabled=false;}
+  });
+  if(store){
+    var commentDraftSoon=store.debounce(AccountComment_SaveDraft,500);
+    box.addEventListener('input',function(){if(draft){draft.dirty=true;commentDraftSoon();}});
+    window.addEventListener('pagehide',AccountComment_SaveDraft);
+  }
   window.AccountComments={clear:clear,refresh:refresh};
 })();

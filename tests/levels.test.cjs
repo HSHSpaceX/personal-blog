@@ -31,7 +31,7 @@ function siteHarness(posts, { withLevels = true } = {}) {
   const context = { window: { BLOG_POSTS: posts, BlogUrls: { postUrl: (slug) => 'posts/' + encodeURIComponent(slug) + '.html' }, location }, location, document: { getElementById: (id) => ids[id] || null, createElement: element }, URLSearchParams };
   if (withLevels) vm.runInNewContext(read('js/levels.js'), context);
   const source = read('js/site.js');
-  const start = source.lastIndexOf('  if (window.BLOG_POSTS) {');
+  const start = source.lastIndexOf('  if (window.BlogStaticReady) {');
   assert.ok(start > 0);
   vm.runInNewContext(source.slice(0, start) + '  window.ui = {home:renderHome};  window.testComment = renderComment;\n})();', context);
   return { ids, ui: context.window.ui, testComment: context.window.testComment };

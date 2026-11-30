@@ -38,8 +38,11 @@
 26. 202610130004_moment_deletion.sql
 27. 202610180001_article_settings_and_profile_search.sql
 28. 202611300001_content_deletion_and_ai_disclosure.sql
+29. 202611300002_shiguang_coins.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
+
+第 29 项在第 28 项之后执行。发布前端前核对生产迁移记录，以及拾光币钱包和事件表的 RLS、余额读取权限、公开鼓励列表。
 
 ## 2. 第 27 项的依赖与权限
 

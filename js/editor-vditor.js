@@ -181,6 +181,7 @@
         value: '',
         lang: 'zh_CN',
         icon: 'ant',
+        theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'classic',
         cdn: root.EditorEngine.CDN,
         cache: { enable: false },
         placeholder: options.label || '正文…',
@@ -191,8 +192,14 @@
         },
         after: function () {
           ready = true;
+          if (vditor && typeof vditor.setTheme === 'function') {
+            vditor.setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'classic');
+          }
           if (queued) { pushBody(queued); queued = null; }
         }
+      });
+      document.addEventListener('blog-theme-change', function (event) {
+        if (ready && typeof vditor.setTheme === 'function') vditor.setTheme(event.detail.theme === 'dark' ? 'dark' : 'classic');
       });
     }).catch(function () {
       /* 加载失败：退回现有编辑器，写作不受影响。 */

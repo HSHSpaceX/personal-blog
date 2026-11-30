@@ -10,7 +10,11 @@ test('Upgrade gate refuses missing/partial backend before real service API write
  try{w.eval(await read('js/community-schema.js'));w.eval(await read('js/backend-capabilities.js'));w.eval(await read('js/community-data.js'));
  for(const v of [0,undefined]){version=v;await assert.rejects(w.CommunityData.create('article','safe','title',{text:'body',category:'杂谈'}),/尚未完成升级/);assert.equal(writes,0);}
  version=20261013;await w.CommunityData.create('article','safe','title',{text:'body',category:'杂谈'});assert.equal(writes,1);
- version='wait';const pending=w.BackendCapabilities.requireUpgrade();while(!resolve)await new Promise(r=>setImmediate(r));actor={id:'00000002-0000-4000-8000-000000000002'};w.document.dispatchEvent(new w.Event('blog-auth-change'));resolve({data:{version:20261013}});await assert.rejects(pending,/账号已变化/);
+ version='wait';const same=w.BackendCapabilities.requireUpgrade();while(!resolve)await new Promise(r=>setImmediate(r));
+ actor={id:uid};w.document.dispatchEvent(new w.Event('blog-auth-change'));resolve({data:{version:20261013}});await same;
+ resolve=null;const pending=w.BackendCapabilities.requireUpgrade();while(!resolve)await new Promise(r=>setImmediate(r));
+ actor={id:'00000002-0000-4000-8000-000000000002'};w.document.dispatchEvent(new w.Event('blog-auth-change'));
+ actor={id:uid};w.document.dispatchEvent(new w.Event('blog-auth-change'));resolve({data:{version:20261013}});await assert.rejects(pending,/账号已变化/);
  }finally{d.window.close();}
  let calls=0;await assert.rejects(reconcile({adapter:{preflight:async()=>{throw Error('upgrade required');},export:async()=>{calls++;return [];},result:async()=>calls++}}),/upgrade required/);assert.equal(calls,0);
 });

@@ -127,6 +127,9 @@ for (const post of posts) {
   output = one(output, /<div class="post-tags" id="postTags"><\/div>/, `<div class="post-tags" id="postTags">${Array.from(post.tags || []).map((tag) => `<a class="tag-chip" href="archive.html?tag=${encodeURIComponent(tag)}">${html(tag)}</a>`).join('')}</div>`, 'post tags');
   output = one(output, /<div id="postAuthor"><\/div>/, `<div id="postAuthor">${community.authorHTML(post.author_profile||{username:'hshspacex',display_name:'HSH(站长)',avatar_url:url('assets/icon.jpg')})}</div>`, 'post author');
   output = one(output, /<div id="postContent" class="prose"><\/div>/, () => `<div id="postContent" class="prose">${post.content}</div>`, 'post content');
+  const commentSlug = post.community ? `community-${post.item_id}` : post.slug;
+  output = one(output, /id="commentsSection" data-slug=""/,
+    () => `id="commentsSection" data-slug="${html(commentSlug)}"`, 'post comment thread');
   if (post.contains_ai_generated_content === true) {
     output = one(output, /<p id="postAiDisclosure" class="post-ai-disclosure" hidden><\/p>/,
       () => `<p id="postAiDisclosure" class="post-ai-disclosure">${community.aiDisclosureHTML()}</p>`, 'article AI disclosure');

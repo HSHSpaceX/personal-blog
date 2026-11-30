@@ -4538,6 +4538,20 @@ a.tag-chip:hover {
   pointer-events: none;
 }
 
+[data-theme="dark"] .btn .action-icon {
+  filter:brightness(0) invert(.91);
+}
+
+[data-theme="dark"] .vditor {
+  --border-color:#444448;
+  --panel-background-color:#242428;
+  --toolbar-background-color:#202024;
+  --toolbar-icon-color:#d2d6dc;
+  --toolbar-icon-hover-color:#fff;
+  --textarea-background-color:#19191c;
+  --textarea-text-color:#f5f5f7;
+}
+
 .btn .action-icon-label {
   vertical-align: middle;
 }

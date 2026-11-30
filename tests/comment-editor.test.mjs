@@ -59,13 +59,14 @@ test('enhance swaps the textarea for Vditor and syncs values both ways', options
     ta.value = 'hello';
     const api = w.CommentEditor.enhance(ta, { placeholder: 'p' });
     assert.ok(api, 'returns an API');
-    assert.equal(ta.hidden, true, 'textarea hidden');
+    assert.equal(ta.hidden, false, 'textarea usable while the editor loads');
     assert.equal(ta.dataset.vditorComment, '1');
     assert.ok(w.document.querySelector('.vditor-mount.vditor-comment'), 'mount inserted');
 
     /* 等待 EditorEngine.load()（async）完成 */
     for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 5)); if (w.__fakeVditorInstances) break; }
     assert.ok(w.__fakeVditorInstances, 'Vditor constructed');
+    assert.equal(ta.hidden, true, 'textarea hidden only once Vditor is ready');
     const fake = w.__fakeVditorInstances[0];
     assert.equal(fake.value, 'hello', 'initial value propagated');
 

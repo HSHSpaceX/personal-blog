@@ -14,7 +14,7 @@ function siteHarness(posts, search='') {
   const location={search};const context = {window:{BLOG_POSTS:posts,BlogUrls:{postUrl},location},location,document:{getElementById:id=>ids[id]||null,createElement:element},URLSearchParams};
   const source=read('js/site.js');
   // Expose real renderers in the isolated VM without running unrelated page boot.
-  const start=source.lastIndexOf('  if (window.BLOG_POSTS) {');
+  const start=source.lastIndexOf('  if (window.BlogStaticReady) {');
   assert.ok(start>0);
   vm.runInNewContext(source.slice(0,start)+'  window.ui = {home:renderHome,archive:renderArchive};\n})();',context);
   return {ids,nav,ui:context.window.ui};

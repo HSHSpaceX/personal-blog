@@ -4,6 +4,7 @@
   function done() {
     remaining -= 1;
     if (remaining === 0) {
+      window.BlogStaticReady = true;
       document.dispatchEvent(new CustomEvent('posts-ready'));
     }
   }

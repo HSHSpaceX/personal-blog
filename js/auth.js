@@ -2,6 +2,7 @@
   'use strict';
   var config = window.BlogConfig || {};
   var client = null;
+  var publicClient = null;
   var user = null;
   var role = 'guest';
   var loading = null;
@@ -14,6 +15,15 @@
   function notify() { document.dispatchEvent(new CustomEvent('blog-auth-change', { detail: { user: user, role: role } })); }
   function check(result) { if (result.error) throw result.error; return result.data; }
   function requireClient() { if (!client) throw new Error('Supabase 尚未配置或 SDK 不可用。'); return client; }
+  function Auth_PublicClient() {
+    requireClient();
+    if (!publicClient) {
+      publicClient = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
+        accessToken: async function () { return null; }
+      });
+    }
+    return publicClient;
+  }
   function requireUser() { if (!user) throw new Error('请先登录。'); return user; }
   function refresh() {
     // SDK INITIAL_SESSION/SIGNED_IN events may overlap ready()/signIn().
@@ -54,13 +64,15 @@
           document.head.appendChild(script);
         });
       }
-      client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
-        auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
-      });
-      client.auth.onAuthStateChange(function (event) {
-        if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; notify(); }
-        setTimeout(function () { refresh().catch(function () { /* refresh already clears invalid identity */ }); }, 0);
-      });
+      if (!client) {
+        client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
+          auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+        });
+        client.auth.onAuthStateChange(function (event) {
+          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; notify(); }
+          setTimeout(function () { refresh().catch(function () { /* refresh already clears invalid identity */ }); }, 0);
+        });
+      }
       await refresh();
       if ((incomingAuthType === 'invite' || incomingAuthType === 'recovery') &&
           !new URLSearchParams(location.search).has('reset')) {
@@ -71,7 +83,7 @@
     return loading;
   }
   window.BlogAuth = {
-    ready: ready, configured: configured, client: requireClient, user: function () { return user; },
+    ready: ready, configured: configured, client: requireClient, publicClient: Auth_PublicClient, user: function () { return user; },
     role: function () { return role; }, isAdmin: function () { return !!user && role === 'admin'; },
     requireUser: requireUser,
     requireAdmin: function () { requireUser(); if (role !== 'admin') throw new Error('仅管理员可执行此操作。'); },
