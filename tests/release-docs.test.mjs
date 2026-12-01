@@ -10,6 +10,8 @@ test('release guide lists every migration in execution order and requires real d
  assert.equal(listed[26],'202610180001_article_settings_and_profile_search.sql');
  assert.equal(listed[27],'202611300001_content_deletion_and_ai_disclosure.sql');
  assert.equal(listed[28],'202611300002_shiguang_coins.sql');
+ assert.equal(listed[29],'202612010001_encouragement_targets.sql');
+ assert.equal(listed[30],'202612010002_coin_statement.sql');
  assert.equal(listed[16],'202610070004_category_raw_length.sql');assert.equal(listed[17],'202610100001_safe_content_document.sql');
  assert.match(guide,/生产库只执行尚未应用的 migration/);assert.match(guide,/不能重新运行已经执行过的历史 migration/);
  assert.match(guide,/body\.document = \{ version: 1, blocks: \[\.\.\.\] \}/);assert.match(guide,/未应用时.*保存可能失败/);

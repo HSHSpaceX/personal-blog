@@ -21,7 +21,7 @@ test('Round 1 Chromium: semantic SVG directory, actual colors/hit targets/glass,
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;window.scrollTo(0,0);},theme);
    const toggle=page.locator('#directoryToggle');if(await toggle.getAttribute('aria-expanded')==='true')await page.keyboard.press('Escape');await toggle.focus();await page.keyboard.press('Enter');
    assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.equal(await toggle.innerText(),'');assert.equal(await toggle.locator('svg').count(),1);
-   const links=page.locator('#accountDirectory [data-workspace-route]');assert.equal(await links.count(),role==='admin'?17:12);
+   const links=page.locator('#accountDirectory [data-workspace-route]');assert.equal(await links.count(),role==='admin'?18:13);
    const data=await links.evaluateAll(nodes=>nodes.map(a=>{const s=getComputedStyle(a),svg=a.querySelector('svg'),r=a.getBoundingClientRect(),icon=getComputedStyle(svg);return {route:a.dataset.workspaceRoute,shape:svg.innerHTML,color:s.color,stroke:icon.stroke,opacity:icon.opacity,width:r.width,height:r.height,selected:a.getAttribute('aria-current')==='page'};}));
    assert.equal(new Set(data.map(a=>a.shape)).size,data.length);assert.ok(data.every(a=>a.color!=='rgba(0, 0, 0, 0)'&&a.stroke===a.color&&a.opacity==='1'&&a.height>=44));
    const active=page.locator('#accountDirectory [aria-current=page]');await active.hover();const hit=await active.evaluate(a=>{const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,s=getComputedStyle(a);return {hit:a.contains(document.elementFromPoint(x,y)),color:s.color,bg:s.backgroundColor};});assert.equal(hit.hit,true);assert.notEqual(hit.color,hit.bg);metrics.push({role,width,height,theme,...hit});

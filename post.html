@@ -9,9 +9,9 @@
   <meta property="og:type" content="article">
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202611300002">
+  <link rel="stylesheet" href="css/style.css?v=202612010002">
   <link rel="stylesheet" href="css/community.css?v=202611300001">
-  <link rel="stylesheet" href="css/coins.css?v=202611300002">
+  <link rel="stylesheet" href="css/coins.css?v=202612010003">
   <link rel="stylesheet" href="assets/vendor/katex-0.16.11/katex.min.css">
   <script id="legacy-redirect">
     var legacySlug = new URLSearchParams(location.search).get('slug');
@@ -117,29 +117,13 @@
               <span class="toc-title">目录</span>
               <nav id="toc" class="toc"></nav>
               <div class="post-action-buttons" id="postActions" hidden>
-                <button class="btn" type="button" id="postShare"><span aria-hidden="true">↗</span> 分享</button>
-                <button class="btn" type="button" id="postEncourage"><span class="coin-icon" aria-hidden="true"></span> 鼓励</button>
+                <button class="glass-action" type="button" id="postShare"><span class="share-icon" aria-hidden="true"></span> 分享</button>
+                <button class="glass-action glass-action-coin" type="button" id="postEncourage" data-encourage-kind="article" aria-haspopup="dialog"><span class="coin-icon" aria-hidden="true"></span> 鼓励</button>
               </div>
-              <p id="postActionStatus" class="coin-status" role="status"></p>
-              <input id="postShareLink" class="post-share-link" aria-label="文章分享链接" readonly hidden>
             </div>
           </aside>
         </div>
       </div>
-
-      <dialog id="postEncourageDialog" class="coin-dialog" aria-labelledby="postEncourageHeading">
-        <form id="postEncourageForm">
-          <h2 id="postEncourageHeading">鼓励作者</h2>
-          <p class="coin-balance-line"><span class="coin-icon" aria-hidden="true"></span>余额 <strong id="postCoinBalance">—</strong> 枚拾光币</p>
-          <label for="postCoinAmount">鼓励金额</label>
-          <input id="postCoinAmount" type="number" inputmode="numeric" min="1" max="200" step="1" value="1" required disabled>
-          <label for="postCoinReason">鼓励理由</label>
-          <textarea id="postCoinReason" maxlength="200" rows="3" placeholder="写下想对作者说的话" required disabled></textarea>
-          <p class="coin-dialog-hint">金额、昵称、时间和理由将在文章下方公开显示。</p>
-          <p id="postCoinStatus" class="coin-status" role="status"></p>
-          <div class="coin-dialog-actions"><button id="postCoinCancel" class="btn" type="button">取消</button><button id="postCoinSend" class="btn primary" type="submit" disabled>送出鼓励</button></div>
-        </form>
-      </dialog>
 
       <div class="container comments-section" id="commentsSection" data-slug="">
         <h2 class="comments-title">评论</h2>
@@ -188,14 +172,15 @@
   <script src="js/theme.js?v=202611261400"></script>
   <script src="js/config.js?v=202611261400"></script>
   <script src="js/auth.js?v=202612010001"></script>
-  <script src="js/blog-data.js?v=202612010001"></script>
+  <script src="js/blog-data.js?v=202612010003"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/urls.js?v=202611261400"></script>
   <script src="js/community-schema.js?v=202611300001"></script>
   <script src="js/community-public.js?v=202611300001"></script>
   <script src="js/boot.js?v=202612010001"></script>
   <script src="js/public-cards.js?v=202611261400"></script>
+  <script src="js/encouragements.js?v=202612010002"></script>
   <script src="js/levels.js?v=202611290004"></script>
-  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612010001"></script><script src="js/article-encouragements.js?v=202611300002"></script><script src="js/site.js?v=202612010001"></script>
+  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612010001"></script><script src="js/site.js?v=202612010002"></script>
 </body>
 </html>

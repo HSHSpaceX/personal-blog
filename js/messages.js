@@ -35,30 +35,31 @@
     $('notificationUnread').textContent=String(values[0]);$('dmUnread').textContent=String(values[1]);changed();
   }
   function action(item){
-    if(['coin_featured','coin_encouragement'].includes(item.type)){
+    var encouragement=item.type==='coin_encouragement';
+    if(item.type==='coin_featured'||(encouragement&&!item.comment_id&&item.target_kind==='article')){
       var slug=item.target_type==='post'?item.target_id:item.target_slug;
       if(item.target_kind==='article'&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug||'')){
         return ['posts/'+encodeURIComponent(slug)+'.html'+(item.type==='coin_encouragement'?'#postEncouragements':''),'查看文章'];
       }
       return null;
     }
-    if(item.type==='coin_level')return ['account.html#overview','查看拾光币余额'];
+    if(item.type==='coin_level')return ['account.html#coins','查看拾光币明细'];
     if(/^content_(approved|rejected|returned|trashed)$/.test(item.type)&&data.uuid(item.revision_id))return ['account.html?revision='+item.revision_id+'#content',item.type==='content_trashed'?'查看拒绝原因与回收站':item.type==='content_approved'?'查看发布版本':'查看原因并重新编辑'];
     if(item.type==='content_featured'&&data.uuid(item.revision_id))return ['account.html?revision='+item.revision_id+'#articles','查看精选文章版本'];
     if(/^comment_edit_(approved|rejected)$/.test(item.type)&&data.uuid(item.comment_edit_id))return ['account.html?edit='+item.comment_edit_id+'#my-comments','查看评论修改 / 重新编辑'];
     if(/^comment_(approved|rejected)$/.test(item.type)&&data.uuid(item.comment_id))return ['account.html?comment='+item.comment_id+'#my-comments','查看我的评论 / 重新编辑'];
     if(item.type==='direct_message'&&data.uuid(item.dm_thread_id))return ['messages.html?thread='+item.dm_thread_id+'&tab=dm','打开私信'];
     if(item.type==='follow'&&data.uuid(item.target_id))return ['profile.html?id='+item.target_id,'查看主页'];
-    if(!['content_like','comment_like','content_comment','comment_reply'].includes(item.type))return null;
+    if(!encouragement&&!['content_like','comment_like','content_comment','comment_reply'].includes(item.type))return null;
     var id=item.target_id;
     if(item.target_type==='content'&&data.uuid(id)){
-      if(item.target_kind==='article'&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(item.target_slug||''))return ['posts/'+item.target_slug+'.html','查看文章'];
+      if(item.target_kind==='article'&&/^[a-z0-9][a-z0-9-]{0,159}$/.test(item.target_slug||''))return ['posts/'+item.target_slug+'.html'+(encouragement?'#commentsSection':''),'查看文章'];
       if(item.target_kind==='moment')return ['moments.html#community-'+id,'查看动态'];
-      if(item.target_kind==='album')return ['gallery.html?community='+id,'查看图册'];return null;}
+      if(item.target_kind==='album')return ['gallery.html?community='+id+(encouragement&&item.comment_id?'#communityDiscussion':''),'查看图册'];return null;}
     if(!/^[a-zA-Z0-9_-]{1,160}$/.test(id||''))return null;
     if(item.target_type==='post')return [id==='about'?'about.html#commentsSection':'posts/'+encodeURIComponent(id)+'.html#commentsSection','查看文章'];
     if(item.target_type==='moment')return ['moments.html#moment-'+encodeURIComponent(id),'查看动态'];
-    if(item.target_type==='album')return ['gallery.html?album='+encodeURIComponent(id),'查看图册'];return null;
+    if(item.target_type==='album')return ['gallery.html?album='+encodeURIComponent(id)+(encouragement&&item.comment_id?'#communityDiscussion':''),'查看图册'];return null;
   }
   function notificationCard(item){
     var row=node('article',undefined,'comment-item message-item'+(item.read?'':' unread'));

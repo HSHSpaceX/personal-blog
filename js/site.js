@@ -489,7 +489,7 @@
     var section = document.getElementById('commentsSection');
     // Generated posts already contain the article and thread key when the snapshot is unavailable.
     if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) return;
-    if (window.ArticleEncouragements) window.ArticleEncouragements.show(post);
+    if (window.Encouragements) window.Encouragements.showArticle(post);
     var disclosure = document.getElementById('postAiDisclosure');
     if (disclosure && window.CommunityPublic) {
       var showDisclosure = !!post && post.contains_ai_generated_content === true;
@@ -933,6 +933,7 @@
   window.SiteLightbox = SiteLightbox;
 
   function renderComment(item) {
+    var encourage = window.Encouragements?.commentButton(item);
     return '' +
       '<div class="comment-item">' +
         '<div class="comment-head">' +
@@ -949,6 +950,7 @@
         '</div>' +
         '<div class="comment-foot">' +
           (item.status === 'approved' && !item.legacy ? CommentLikes.button(String(item.id)) : '') +
+          (encourage ? encourage.outerHTML : '') +
           (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
           (!item.legacy ? '<button type="button" class="comment-reply-btn" data-reply-id="' + escapeHtml(item.id) + '">回复</button>' : '') +
         '</div>' +

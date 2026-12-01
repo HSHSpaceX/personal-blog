@@ -19,10 +19,6 @@
 
   function isAuthed() { return !!window.BlogAuth.user(); }
 
-  function siteName() {
-    return (window.SITE_CONTENT && window.SITE_CONTENT.siteName) || '拾光手记';
-  }
-
   function setStatus(el, message, kind) {
     if (!el) return;
     el.textContent = message || '';
@@ -81,43 +77,6 @@
     catch (error) { alert(error.message); }
   }
 
-  function momentShareUrl(id) {
-    return location.origin + location.pathname.replace(/[^/]*$/, '') + 'moments.html#'+(isCommunity(id)?'community-':'moment-') + id;
-  }
-
-  function flashCopied(btn) {
-    btn.classList.add('copied');
-    window.setTimeout(function () {
-      btn.classList.remove('copied');
-    }, 1600);
-  }
-
-  function shareMoment(id) {
-    var item = null;
-    moments.forEach(function (entry) {
-      if (entry.id === id) item = entry;
-    });
-    var url = momentShareUrl(id);
-    var text = item && item.text ? item.text.slice(0, 80) : '一条动态';
-    if (navigator.share) {
-      navigator.share({ title: siteName(), text: text, url: url }).catch(function () {
-        /* 用户取消分享 */
-      });
-      return;
-    }
-    var btn = document.querySelector('[data-share="' + id + '"]');
-    function done() {
-      if (btn) flashCopied(btn);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, function () {
-        window.prompt('复制这条动态的链接:', url);
-      });
-    } else {
-      window.prompt('复制这条动态的链接:', url);
-    }
-  }
-
   function commentSlug(id) {
     return (isCommunity(id)?'community-':'moment-') + id;
   }
@@ -126,6 +85,7 @@
   function commentCount(id) { return (commentCache[id] || []).length; }
 
   function commentItemHtml(item, all) {
+    var encourage=window.Encouragements?.commentButton(item);
     var replies = (all || []).filter(function (entry) {
       return entry.parentId === item.id;
     });
@@ -141,6 +101,7 @@
       (item.parentNick ? '<p class="comment-parent-hint">回复 @' + escapeHtml(item.parentNick) + '</p>' : '') +
       '<div class="comment-content">' + (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content, document.baseURI) : '<p>' + escapeHtml(item.content) + '</p>') + '</div>' +
       '<div class="comment-foot">' + (window.CommentLikes && item.status === 'approved' && !item.legacy ? window.CommentLikes.button(String(item.id)) : '') +
+        (encourage?encourage.outerHTML:'') +
         (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
         '<button type="button" class="comment-reply-btn" data-mcreply="' + escapeHtml(item.id) + '" data-mcnick="' + escapeHtml(item.nick) + '">回复</button>' +
       '</div>' +
@@ -156,7 +117,8 @@
     try { commentCache[id] = await window.BlogData.listComments(commentSlug(id)); }
     catch (error) { panel.textContent = '评论加载失败：' + error.message; return; }
     var data = commentCache[id];
-    var items = data.filter(function (entry) { return !entry.parentId; });
+    var visibleIds = new Set(data.map(function (entry) { return entry.id; }));
+    var items = data.filter(function (entry) { return !visibleIds.has(entry.parentId); });
     panel.innerHTML = '<div class="moment-comment-list">' +
       (items.length ? items.map(function (entry) { return commentItemHtml(entry, data); }).join('') : '<p class="empty-state">还没有评论。</p>') +
       '</div><form class="moment-comment-form" data-moment-form="' + escapeHtml(id) + '">' +
@@ -246,6 +208,9 @@
       var displayName=author.display_name||author.username||'作者';
       var authorLink='profile.html?username='+encodeURIComponent(author.username||'');
       var authorAvatar=window.PublicCards?window.PublicCards.avatar(author.avatar_url):'assets/icon.jpg';
+      var share=window.Encouragements?.shareButton('moments.html#'+(item.community?'community-':'moment-')+encodeURIComponent(item.id),
+        item.text?.slice(0,80)||'拾光手记动态','分享这条动态');
+      var encourage=window.Encouragements?.contentButton('moment',item);
       return '<article class="moment-card" id="' + (item.community?'community-':'moment-') + escapeHtml(item.id) + '">' +
         '<a class="moment-avatar" href="'+escapeHtml(authorLink)+'"><img data-avatar-user="'+escapeHtml(author.username||'')+'" src="'+escapeHtml(authorAvatar)+'" alt=""></a>' +
         '<div class="moment-body">' +
@@ -268,9 +233,7 @@
               '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.6-4.9-10-9.4C.4 8.5 2.5 4.9 6 4.9c2 0 3.4 1.1 4.2 2.4h3.6c.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.6 3.6 4 6.7C19.6 16.1 12 21 12 21z"/></svg>' +
               '<span class="moment-action-count">' + count + '</span>' +
             '</button>' +
-            '<button class="moment-action-btn moment-share-btn" type="button" data-share="' + escapeHtml(item.id) + '" aria-label="分享这条动态" title="分享">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>' +
-            '</button>' +
+            (share?.outerHTML||'') + (encourage?.outerHTML||'') +
             '<button class="moment-action-btn moment-comment-btn" type="button" data-comments="' + escapeHtml(item.id) + '" aria-label="评论这条动态" title="评论">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
               '<span class="moment-action-count moment-comment-count">' + commentCount(item.id) + '</span>' +
@@ -300,11 +263,6 @@
       var likeBtn = event.target.closest('[data-like]');
       if (likeBtn) {
         toggleMomentLike(likeBtn.getAttribute('data-like'));
-        return;
-      }
-      var shareBtn = event.target.closest('[data-share]');
-      if (shareBtn) {
-        shareMoment(shareBtn.getAttribute('data-share'));
         return;
       }
       var commentBtn = event.target.closest('[data-comments]');

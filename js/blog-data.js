@@ -114,9 +114,26 @@
   function Coin_Balance() {
     return personalRpc('community_coin_balance');
   }
+  function Coin_Statement(direction,before) {
+    return personalRpc('community_coin_statement', {
+      p_direction:direction, p_before:before?.created_at||null, p_before_id:before?.id||null
+    });
+  }
   function Coin_SendEncouragement(slug,amount,reason,requestId) {
     return personalRpc('community_send_encouragement', {
       p_slug:slug, p_amount:amount, p_reason:reason, p_request_id:requestId
+    });
+  }
+  async function Coin_TargetEncouragements(kind,id,before) {
+    await auth.ready();
+    if(!auth.configured()) return {available:false,entries:[]};
+    return value(await db().rpc('community_target_encouragements', {
+      p_target_kind:kind, p_target_id:id, p_before:before?.created_at||null, p_before_id:before?.id||null
+    }));
+  }
+  function Coin_SendTargetEncouragement(kind,id,amount,reason,requestId) {
+    return personalRpc('community_send_target_encouragement', {
+      p_target_kind:kind, p_target_id:id, p_amount:amount, p_reason:reason, p_request_id:requestId
     });
   }
   async function messageUnreadCount() {
@@ -208,7 +225,8 @@
   }
   async function Review_Count(){await auth.ready();auth.requireAdmin();return Number(value(await db().rpc('community_review_count')));}
   window.BlogData = {reviewCount:Review_Count, errorMessage:Backend_FormatError, listComments: listComments, addComment: addComment, listModeration: listModeration,
-    coinBalance:Coin_Balance, articleEncouragements:Coin_ListEncouragements, sendEncouragement:Coin_SendEncouragement,
+    coinBalance:Coin_Balance, coinStatement:Coin_Statement, articleEncouragements:Coin_ListEncouragements, sendEncouragement:Coin_SendEncouragement,
+    targetEncouragements:Coin_TargetEncouragements, sendTargetEncouragement:Coin_SendTargetEncouragement,
     listLatestComments: listLatestComments,
     listNotifications: listNotifications, notificationCount: notificationCount, markNotificationsRead: markNotificationsRead, dmUnreadCount: dmUnreadCount, messageUnreadCount: messageUnreadCount,
     moderateComment: moderateComment, deleteComment: deleteComment, likes: likes, toggleLike: toggleLike,

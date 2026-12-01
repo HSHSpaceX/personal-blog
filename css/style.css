@@ -3652,7 +3652,8 @@ a.tag-chip:hover {
 .moment-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 7px;
   margin-top: 12px;
 }
 
@@ -3684,7 +3685,8 @@ a.tag-chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 980px;
   border: 1px solid var(--glass-border);
   background: transparent;
@@ -3709,26 +3711,6 @@ a.tag-chip:hover {
   color: #ff2d55;
   border-color: rgba(255, 45, 85, 0.45);
   background: rgba(255, 45, 85, 0.1);
-}
-
-.moment-share-btn {
-  position: relative;
-}
-
-.moment-share-btn.copied::after {
-  content: '已复制链接';
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 980px;
-  background: rgba(0, 0, 0, 0.78);
-  color: #fff;
-  pointer-events: none;
 }
 
 @media (max-width: 560px) {
