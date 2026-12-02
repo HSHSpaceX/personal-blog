@@ -3,17 +3,41 @@
   --surface: #f5f5f7;
   --surface-2: #ebebef;
   --ink: #1d1d1f;
-  --muted: #6e6e73;
+  --muted: #5f6470;
   --line: #d2d2d7;
   --accent: #0071e3;
   --link: #0066cc;
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.14);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --glass: rgba(255, 255, 255, 0.42);
-  --glass-strong: rgba(255, 255, 255, 0.6);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --blur: saturate(200%) blur(30px);
+  --glass: rgba(249, 251, 255, 0.55);
+  --glass-strong: rgba(250, 252, 255, 0.8);
+  --glass-border: rgba(113, 142, 175, 0.26);
+  --glass-shine: rgba(255, 255, 255, 0.72);
+  --glass-shade: rgba(137, 170, 216, 0.1);
+  --glass-glow: rgba(33, 58, 96, 0.13);
+  --glass-selected-fill: rgba(145, 194, 254, 0.36);
+  --glass-selected-border: rgba(32, 112, 205, 0.42);
+  --glass-primary-fill: #075daf;
+  --glass-primary-hover-fill: #064f9a;
+  --glass-danger-fill: rgba(255, 205, 208, 0.64);
+  --glass-danger-ink: #a51e2a;
+  --glass-sheen: linear-gradient(155deg, var(--glass-shine), transparent 61%, var(--glass-shade));
+  --glass-card: var(--glass-sheen) var(--glass);
+  --glass-panel: var(--glass-sheen) var(--glass-strong);
+  --glass-control: var(--glass-sheen) var(--glass-strong);
+  --glass-control-hover: var(--glass-sheen) var(--surface);
+  --glass-selected: var(--glass-sheen) var(--glass-selected-fill);
+  --glass-primary-sheen: linear-gradient(155deg, #ffffff29, transparent 62%, #071e3924);
+  --glass-primary: var(--glass-primary-sheen) var(--glass-primary-fill);
+  --glass-edge: inset 0 1px 0 var(--glass-shine), inset 0 -1px 0 var(--glass-shade);
+  --glass-shadow: var(--glass-edge), 0 6px 22px var(--glass-glow);
+  --glass-shadow-raised: var(--glass-edge), 0 16px 44px var(--glass-glow);
+  --glass-control-shadow: var(--glass-edge), 0 2px 8px var(--glass-glow);
+  --blur: saturate(156%) blur(24px);
+  --glass-control-blur: saturate(148%) blur(12px);
+  --site-header-top: 10px;
+  --site-header-height: 58px;
 }
 
 [data-theme="dark"] {
@@ -21,15 +45,33 @@
   --surface: #1d1d1f;
   --surface-2: #2c2c2e;
   --ink: #f5f5f7;
-  --muted: #86868b;
+  --muted: #a7adba;
   --line: #333336;
   --accent: #2997ff;
   --link: #2997ff;
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
-  --glass: rgba(28, 28, 30, 0.45);
-  --glass-strong: rgba(28, 28, 30, 0.58);
-  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass: rgba(21, 25, 36, 0.65);
+  --glass-strong: rgba(25, 29, 40, 0.88);
+  --glass-border: rgba(208, 222, 255, 0.19);
+  --glass-shine: rgba(227, 238, 255, 0.12);
+  --glass-shade: rgba(106, 145, 208, 0.1);
+  --glass-glow: rgba(0, 0, 0, 0.48);
+  --glass-selected-fill: rgba(40, 107, 182, 0.48);
+  --glass-selected-border: rgba(135, 188, 251, 0.58);
+  --glass-primary-fill: #0759a8;
+  --glass-primary-hover-fill: #1b65ac;
+  --glass-danger-fill: rgba(135, 38, 51, 0.55);
+  --glass-danger-ink: #ffb0b5;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--surface);
+    --glass-strong: var(--surface);
+    --blur: none;
+    --glass-control-blur: none;
+  }
 }
 
 * {
@@ -86,6 +128,71 @@ button {
   font: inherit;
 }
 
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle, .category-chip, .filter-chip,
+    .code-copy-btn, .like-btn, .comment-like-btn, .comment-reply-btn, .moment-action-btn,
+    .moment-edit-btn, .contrib-year-button, .album-menu-btn, .social-link, .gallery-plus,
+    .comment-submit, .editor-focus-back) {
+  border: 1px solid var(--glass-border);
+  background: var(--control-background, var(--glass-control));
+  -webkit-backdrop-filter: var(--glass-control-blur);
+  backdrop-filter: var(--glass-control-blur);
+  box-shadow: var(--glass-control-shadow);
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, scale .18s ease;
+}
+
+@media (hover: hover) {
+  :is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle, .category-chip, .filter-chip,
+      .code-copy-btn, .like-btn, .comment-like-btn, .comment-reply-btn, .moment-action-btn,
+      .moment-edit-btn, .contrib-year-button, .album-menu-btn, .social-link, .gallery-plus,
+      .comment-submit, .editor-focus-back):hover:not(:disabled) {
+    background: var(--control-hover, var(--glass-control-hover));
+  }
+}
+
+:is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle):active:not(:disabled) { scale: .97; }
+:is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.btn, .glass-action, .icon-btn):disabled { opacity: .55; cursor: not-allowed; }
+
+.btn.primary, .btn-login, .gallery-plus, .comment-submit {
+  --control-background: var(--glass-primary);
+  --control-hover: var(--glass-primary-sheen) var(--glass-primary-hover-fill);
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn.danger {
+  --control-background: var(--glass-sheen) var(--glass-danger-fill);
+  --control-hover: var(--control-background);
+  color: var(--glass-danger-ink);
+}
+
+:is(.btn, .glass-action, .filter-chip, .contrib-year-button):is([aria-pressed="true"], .active, .is-active) {
+  --control-background: var(--glass-selected);
+  --control-hover: var(--glass-selected);
+  border-color: var(--glass-selected-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  :is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle) { transition: none; }
+  :is(.btn, .glass-action, .icon-btn, .btn-login, .directory-toggle):active:not(:disabled) { scale: none; }
+}
+
 input,
 textarea {
   font: inherit;
@@ -125,10 +232,10 @@ h1, h2, h3 {
 /* Header */
 .site-header {
   position: sticky;
-  top: 10px;
+  top: var(--site-header-top);
   z-index: 40;
   background: transparent;
-  margin-top: 10px;
+  margin-top: var(--site-header-top);
 }
 
 .header-inner {
@@ -136,14 +243,14 @@ h1, h2, h3 {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 58px;
+  min-height: var(--site-header-height);
   padding: 0 18px;
   border: 1px solid var(--glass-border);
   border-radius: 980px;
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow);
 }
 
 .brand {
@@ -213,11 +320,8 @@ img[src$="icon.jpg"] {
 .btn-login {
   padding: 7px 18px;
   border-radius: 980px;
-  background: var(--accent);
-  color: #fff;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--shadow);
 }
 
 .user-avatar {
@@ -259,13 +363,16 @@ img[src$="icon.jpg"] {
   flex-direction: column;
   gap: 2px;
   min-width: 170px;
+  max-height: calc(100dvh - var(--site-header-top) - var(--site-header-height) - 20px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .user-menu-item {
@@ -286,7 +393,7 @@ img[src$="icon.jpg"] {
 }
 
 .user-menu-item:hover {
-  background: var(--surface-2);
+  background: var(--glass-selected);
 }
 
 .menu-badge {
@@ -314,10 +421,6 @@ img[src$="icon.jpg"] {
   box-shadow: 0 0 0 2px rgba(0,0,0,0.9);
 }
 
-.btn-login:hover {
-  filter: brightness(1.08);
-}
-
 .icon-btn {
   display: grid;
   place-items: center;
@@ -325,16 +428,7 @@ img[src$="icon.jpg"] {
   height: 34px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   color: var(--ink);
-  cursor: pointer;
-}
-
-.icon-btn:hover {
-  background: var(--glass-strong);
 }
 
 .icon-btn svg {
@@ -420,10 +514,10 @@ img[src$="icon.jpg"] {
   overflow: hidden;
   border-radius: 28px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .featured-media {
@@ -555,16 +649,16 @@ img[src$="icon.jpg"] {
   overflow: hidden;
   border-radius: 22px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .post-card:hover {
   transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .post-card-media {
@@ -637,10 +731,10 @@ img[src$="icon.jpg"] {
   overflow: hidden;
   border-radius: 22px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   scroll-snap-align: start;
 }
 
@@ -723,16 +817,8 @@ img[src$="icon.jpg"] {
   gap: 8px;
   padding: 11px 20px;
   border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   font-size: 14px;
   font-weight: 500;
-}
-
-.category-chip:hover {
-  background: var(--glass-strong);
 }
 
 .category-chip .count {
@@ -866,24 +952,17 @@ img[src$="icon.jpg"] {
 .filter-chip {
   padding: 8px 16px;
   border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
-  cursor: pointer;
 }
 
 .filter-chip:hover {
   color: var(--ink);
-  background: var(--glass-strong);
 }
 
 .filter-chip.active {
-  background: var(--accent);
-  color: #fff;
+  color: var(--ink);
 }
 
 .tag-filter {
@@ -915,7 +994,8 @@ img[src$="icon.jpg"] {
   padding: 14px;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
   transition: transform 0.2s ease;
@@ -1019,13 +1099,14 @@ img[src$="icon.jpg"] {
   padding: 14px 18px;
   border-radius: 14px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
 }
 
 .timeline-item:hover {
-  background: var(--surface-2);
+  background: var(--glass-panel);
 }
 
 .timeline-item-title {
@@ -1239,14 +1320,9 @@ a.tag-chip:hover {
   right: 10px;
   padding: 5px 12px;
   border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   color: var(--muted);
   font-size: 12px;
   line-height: 1.4;
-  cursor: pointer;
   opacity: 0.85;
   transition: opacity 0.2s ease, color 0.2s ease;
 }
@@ -1285,10 +1361,10 @@ a.tag-chip:hover {
   padding: 18px 20px;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
 }
 
 .like-box {
@@ -1308,12 +1384,9 @@ a.tag-chip:hover {
   gap: 8px;
   padding: 10px 24px;
   border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
@@ -1329,13 +1402,14 @@ a.tag-chip:hover {
 }
 
 .like-btn.liked {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  --control-background: var(--glass-selected);
+  --control-hover: var(--glass-selected);
+  border-color: var(--glass-selected-border);
+  color: var(--link);
 }
 
 .like-btn.liked svg {
-  color: #fff;
+  color: currentColor;
 }
 
 .like-btn:disabled {
@@ -1391,10 +1465,10 @@ a.tag-chip:hover {
   padding: 16px 20px;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
 }
 
 .comment-head {
@@ -1659,10 +1733,10 @@ a.tag-chip:hover {
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .resource-upload-card h2 {
@@ -1736,11 +1810,11 @@ a.tag-chip:hover {
   cursor: pointer;
   margin-bottom: 6px;
   /* 磨砂玻璃卡片：半透明玻璃 + 顶部内嵌高光 + 柔和投影。 */
-  background: var(--glass);
+  background: var(--glass-card);
   border: 1px solid var(--glass-border);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   transition: background 0.25s ease, box-shadow 0.35s ease, border-color 0.35s ease;
   overflow: hidden;
   /* 光标跟随光斑：--rm-x / --rm-y 由 JS 在 mousemove 时更新。 */
@@ -1766,15 +1840,8 @@ a.tag-chip:hover {
 
 /* 光标附近边框局部提亮：用 box-shadow 模拟一个跟光标的内嵌光晕。 */
 .rm-item:hover {
-  background: color-mix(in srgb, var(--glass) 88%, var(--glass-strong) 12%);
-  box-shadow:
-    var(--shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    radial-gradient(
-      240px circle at var(--rm-x) var(--rm-y),
-      rgba(255, 255, 255, 0.55) 0%,
-      rgba(255, 255, 255, 0) 60%
-    );
+  background: var(--glass-panel);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .rm-item:hover > .rm-glow {
@@ -1795,16 +1862,7 @@ a.tag-chip:hover {
       rgba(120, 180, 255, 0) 70%
     );
 }
-[data-theme="dark"] .rm-item:hover {
-  box-shadow:
-    var(--shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    radial-gradient(
-      240px circle at var(--rm-x) var(--rm-y),
-      rgba(120, 180, 255, 0.35) 0%,
-      rgba(120, 180, 255, 0) 60%
-    );
-}
+
 
 .rm-item.selected {
   background: rgba(0, 113, 227, 0.1);
@@ -1895,10 +1953,10 @@ a.tag-chip:hover {
   padding: 28px;
   border: 1px solid var(--glass-border);
   border-radius: 22px;
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
 }
 
 .profile-head {
@@ -2075,9 +2133,21 @@ a.tag-chip:hover {
   overflow: hidden;
   background: var(--surface);
 }
-.vditor-comment .vditor-toolbar {
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+.vditor-mount .vditor-toolbar {
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-panel);
+  box-shadow: var(--glass-edge);
+}
+.vditor-mount .vditor-toolbar__item .vditor-tooltipped {
+  border-radius: 9px;
+}
+.vditor-mount .vditor-toolbar__item .vditor-tooltipped:is(:hover, :focus-visible, .vditor-menu--current) {
+  background: var(--glass-selected);
+  color: var(--ink);
+}
+.vditor-mount .vditor-toolbar__item .vditor-tooltipped:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .vditor-comment .vditor-reset { font-size: 15px; }
 .vditor-comment .vditor-ir pre.vditor-reset { background: transparent; }
@@ -2110,13 +2180,11 @@ a.tag-chip:hover {
 }
 
 .comment-reply-btn {
-  padding: 0;
-  border: none;
-  background: transparent;
+  padding: 4px 10px;
+  border-radius: 999px;
   color: var(--link);
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .comment-foot .comment-like-btn {
@@ -2193,8 +2261,8 @@ a.tag-chip:hover {
   padding: 20px;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: var(--glass-panel);
+  box-shadow: var(--glass-shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
 }
@@ -2238,16 +2306,8 @@ a.tag-chip:hover {
 .comment-submit {
   padding: 10px 26px;
   border-radius: 980px;
-  border: none;
-  background: var(--accent);
-  color: #fff;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.comment-submit:hover {
-  filter: brightness(1.08);
 }
 
 .comment-tip {
@@ -2314,43 +2374,6 @@ a.tag-chip:hover {
   position: relative;
 }
 
-.featured-card::before,
-.post-card::before,
-.rail-card::before,
-.album-card::before,
-.aside-card::before,
-.comment-item::before,
-.comment-form::before,
-.composer::before,
-.moment-card::before,
-.admin-card::before,
-.home-comment-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 46%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.02));
-  pointer-events: none;
-  z-index: 1;
-}
-
-[data-theme="dark"] .featured-card::before,
-[data-theme="dark"] .post-card::before,
-[data-theme="dark"] .rail-card::before,
-[data-theme="dark"] .album-card::before,
-[data-theme="dark"] .aside-card::before,
-[data-theme="dark"] .comment-item::before,
-[data-theme="dark"] .comment-form::before,
-[data-theme="dark"] .composer::before,
-[data-theme="dark"] .moment-card::before,
-[data-theme="dark"] .admin-card::before,
-[data-theme="dark"] .home-comment-card::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
-}
-
 /* Gallery */
 .gallery-head {
   display: flex;
@@ -2364,18 +2387,11 @@ a.tag-chip:hover {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--accent);
-  border: none;
-  color: #fff;
 }
 
 .gallery-plus svg {
   width: 20px;
   height: 20px;
-}
-
-.gallery-plus:hover {
-  filter: brightness(1.08);
 }
 
 .album-grid {
@@ -2390,16 +2406,16 @@ a.tag-chip:hover {
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .album-card:hover {
   transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .album-cover {
@@ -2475,11 +2491,10 @@ a.tag-chip:hover {
   place-items: center;
   width: 30px;
   height: 30px;
-  border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  --control-background: var(--glass-primary-sheen) #192235ad;
+  --control-hover: var(--glass-primary-sheen) #192235e6;
   color: #fff;
-  cursor: pointer;
   opacity: 0;
   transition: opacity 0.2s ease, background 0.2s ease;
 }
@@ -2500,10 +2515,6 @@ a.tag-chip:hover {
   height: 15px;
 }
 
-.album-menu-btn:hover {
-  background: rgba(0, 0, 0, 0.7);
-}
-
 .album-menu {
   position: absolute;
   z-index: 70;
@@ -2511,10 +2522,10 @@ a.tag-chip:hover {
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow-raised);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2535,7 +2546,7 @@ a.tag-chip:hover {
 }
 
 .album-menu button:hover {
-  background: var(--surface-2);
+  background: var(--glass-selected);
 }
 
 .album-menu button.danger {
@@ -2671,13 +2682,16 @@ a.tag-chip:hover {
   height: 46px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--glass-primary-sheen) rgba(20, 28, 42, .52);
+  box-shadow: var(--glass-control-shadow);
+  -webkit-backdrop-filter: var(--glass-control-blur);
+  backdrop-filter: var(--glass-control-blur);
   color: #fff;
   cursor: pointer;
 }
 
 .lightbox-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--glass-primary-sheen) rgba(38, 49, 70, .85);
 }
 
 .lightbox-btn svg {
@@ -2715,8 +2729,10 @@ a.tag-chip:hover {
   padding: 26px;
   border-radius: 20px;
   border: 1px solid var(--glass-border);
-  background: var(--bg);
-  box-shadow: var(--shadow-lg);
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .gallery-modal-card h2 {
@@ -2743,13 +2759,14 @@ a.tag-chip:hover {
   padding: 16px 20px;
   border-radius: 16px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
 }
 
 .post-nav-card:hover {
-  background: var(--glass-strong);
+  background: var(--glass-panel);
 }
 
 .post-nav-card.next {
@@ -2999,10 +3016,10 @@ a.tag-chip:hover {
   padding: 18px;
   border-radius: 22px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
 }
 
 .composer {
@@ -3260,11 +3277,6 @@ a.tag-chip:hover {
   gap: 8px;
   padding: 10px 20px;
   border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
@@ -3403,19 +3415,15 @@ a.tag-chip:hover {
 .contrib-year-button {
   padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
-  cursor: pointer;
   transition: color .18s ease, background .18s ease;
 }
 
 .contrib-year-button:hover,
 .contrib-year-button.is-active {
   color: inherit;
-  background: var(--surface-2);
 }
 
 .contrib-viewport {
@@ -3605,11 +3613,8 @@ a.tag-chip:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none;
   border-radius: 50%;
-  background: transparent;
   color: var(--muted);
-  cursor: pointer;
   transition: color 0.2s ease, background 0.2s ease;
   flex-shrink: 0;
 }
@@ -3627,7 +3632,6 @@ a.tag-chip:hover {
 
 .moment-edit-btn:hover {
   color: var(--accent);
-  background: rgba(0, 113, 227, 0.12);
 }
 
 .moment-text {
@@ -3688,12 +3692,9 @@ a.tag-chip:hover {
   min-height: 36px;
   padding: 6px 10px;
   border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
@@ -3710,7 +3711,8 @@ a.tag-chip:hover {
 .moment-like-btn.liked {
   color: #ff2d55;
   border-color: rgba(255, 45, 85, 0.45);
-  background: rgba(255, 45, 85, 0.1);
+  --control-background: var(--glass-sheen) rgba(255, 45, 85, 0.1);
+  --control-hover: var(--control-background);
 }
 
 @media (max-width: 560px) {
@@ -3734,10 +3736,10 @@ a.tag-chip:hover {
   padding: 18px;
   border-radius: 18px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   text-decoration: none;
   color: inherit;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -3745,7 +3747,7 @@ a.tag-chip:hover {
 
 .home-comment-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .home-comment-text {
@@ -3783,13 +3785,10 @@ a.tag-chip:hover {
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border: 1px solid var(--glass-border);
   border-radius: 980px;
-  background: transparent;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
@@ -3802,7 +3801,8 @@ a.tag-chip:hover {
 .comment-like-btn.liked {
   color: #ff2d55;
   border-color: rgba(255, 45, 85, 0.45);
-  background: rgba(255, 45, 85, 0.1);
+  --control-background: var(--glass-sheen) rgba(255, 45, 85, 0.1);
+  --control-hover: var(--control-background);
 }
 
 .comment-like-btn.liked svg {
@@ -3922,7 +3922,7 @@ a.tag-chip:hover {
 .search-filters { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:12px 0 24px; color:var(--muted); }
 .search-filters .filter-chip,.search-tabs .filter-chip { min-height:44px; }
 .search-filters .filter-chip { border-color:color-mix(in srgb,var(--ink) 20%,var(--glass-border)); }
-.search-filters .filter-chip[aria-pressed=true] { color:var(--link); border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--glass)); }
+.search-filters .filter-chip[aria-pressed=true] { color:var(--ink); border-color:var(--glass-selected-border); }
 .search-user-head { display:flex; align-items:center; gap:12px; min-width:0; }
 .search-user-head img { width:48px; height:48px; border-radius:50%; object-fit:cover; flex-shrink:0; }
 .search-user-head div { min-width:0; overflow-wrap:anywhere; }
@@ -3944,10 +3944,10 @@ a.tag-chip:hover {
   padding: 18px 20px;
   border: 1px solid var(--glass-border);
   border-radius: 18px;
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   margin-bottom: 12px;
   color: inherit;
   text-decoration: none;
@@ -4187,22 +4187,22 @@ a.tag-chip:hover {
 
 /* Archive glass card */
 .post-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:14px; margin-top:36px; padding-block:8px; }
-.post-pagination .btn { min-height:44px; min-width:88px; padding:10px 20px; border-radius:999px; background:var(--glass); border:1px solid var(--glass-border); color:var(--ink); backdrop-filter:var(--blur); box-shadow:var(--shadow); }
+.post-pagination .btn { min-height:44px; min-width:88px; padding:10px 20px; }
 .post-pagination .btn:disabled { opacity:.45; cursor:default; box-shadow:none; }
 .post-pagination span { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
 .glass-card {
   border: 1px solid var(--glass-border);
   border-radius: 16px;
-  background: var(--glass);
+  background: var(--glass-card);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .archive-row.glass-card {

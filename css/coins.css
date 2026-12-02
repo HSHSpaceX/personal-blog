@@ -20,16 +20,11 @@
 }
 
 :root {
-  --liquid-edge:color-mix(in srgb,var(--glass-border) 70%,var(--line));
-  --liquid-light:#fff9;
-  --liquid-drop:#25365818;
   --coin-glow:#e1aa342a;
   --coin-ink:#784606;
 }
 
 [data-theme="dark"] {
-  --liquid-light:#ffffff23;
-  --liquid-drop:#0006;
   --coin-glow:#e1aa3423;
   --coin-ink:#ffda8a;
 }
@@ -41,29 +36,17 @@
   gap:.45em;
   min-height:40px;
   padding:7px 14px;
-  border:1px solid var(--liquid-edge);
   border-radius:999px;
-  background:linear-gradient(155deg,var(--liquid-light),transparent 58%),var(--glass-strong);
-  backdrop-filter:blur(16px) saturate(155%);
-  -webkit-backdrop-filter:blur(16px) saturate(155%);
-  box-shadow:inset 0 1px 0 var(--liquid-light),0 3px 9px var(--liquid-drop);
   color:var(--ink);
   font:inherit;
   font-size:.875rem;
   font-weight:600;
   line-height:1.2;
-  cursor:pointer;
-  transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease;
 }
-
-.glass-action:hover:not(:disabled) { background-color:var(--surface-2); }
-.glass-action:active:not(:disabled) { transform:scale(.96); }
-.glass-action:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
-.glass-action:disabled { opacity:.55;cursor:default; }
 
 .glass-action-coin {
   color:var(--coin-ink);
-  background:linear-gradient(155deg,var(--liquid-light),var(--coin-glow) 70%),var(--glass-strong);
+  --control-background:linear-gradient(155deg,var(--glass-shine),var(--coin-glow) 70%) var(--glass-strong);
 }
 
 .glass-action-icon {
@@ -143,13 +126,12 @@
 .encouragement-card {
   min-width:0;
   padding:clamp(13px,2vw,17px) clamp(14px,2.5vw,20px);
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:24px;
-  background:radial-gradient(220px 100px at 100% 0,var(--coin-glow),transparent 90%),
-    linear-gradient(165deg,var(--liquid-light),transparent 58%),var(--glass-strong);
-  backdrop-filter:blur(18px) saturate(150%);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);
-  box-shadow:inset 0 1px 0 var(--liquid-light),0 5px 16px var(--liquid-drop);
+  background:radial-gradient(220px 100px at 100% 0,var(--coin-glow),transparent 90%),var(--glass-panel);
+  backdrop-filter:var(--blur);
+  -webkit-backdrop-filter:var(--blur);
+  box-shadow:var(--glass-shadow);
   overflow-wrap:anywhere;
 }
 
@@ -203,13 +185,13 @@ a.encouragement-sender:hover strong { color:var(--link); }
   width:min(448px,calc(100% - 28px));
   max-height:calc(100dvh - 28px);
   padding:clamp(16px,4vw,23px);
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:28px;
-  background:linear-gradient(145deg,var(--liquid-light),transparent 48%),color-mix(in srgb,var(--surface) 88%,transparent);
-  backdrop-filter:blur(28px) saturate(155%);
-  -webkit-backdrop-filter:blur(28px) saturate(155%);
+  background:var(--glass-panel);
+  backdrop-filter:var(--blur);
+  -webkit-backdrop-filter:var(--blur);
   color:var(--ink);
-  box-shadow:var(--shadow-lg);
+  box-shadow:var(--glass-shadow-raised);
 }
 
 .coin-dialog::backdrop { background:#171b295d;backdrop-filter:blur(4px); }
@@ -234,7 +216,7 @@ a.encouragement-sender:hover strong { color:var(--link); }
   max-width:calc(100vw - 24px);
   width:max-content;
   padding:9px 16px;
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:999px;
   background:color-mix(in srgb,var(--surface) 86%,transparent);
   backdrop-filter:blur(16px);
@@ -266,14 +248,14 @@ a.encouragement-sender:hover strong { color:var(--link); }
 .coin-wallet-totals > div {
   min-width:0;
   padding:clamp(12px,2.3vw,19px);
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:19px;
-  background:linear-gradient(150deg,var(--liquid-light),transparent 64%),var(--glass-strong);
-  box-shadow:inset 0 1px 0 var(--liquid-light),0 4px 13px var(--liquid-drop);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-shadow);
 }
 
 .coin-wallet-totals .coin-wallet-balance {
-  background:radial-gradient(180px 120px at 100% 0,var(--coin-glow),transparent 90%),var(--glass-strong);
+  background:radial-gradient(180px 120px at 100% 0,var(--coin-glow),transparent 90%),var(--glass-panel);
 }
 
 .coin-wallet-totals dt,.coin-wallet-totals dd { color:var(--muted);font-size:.82rem; }
@@ -281,7 +263,6 @@ a.encouragement-sender:hover strong { color:var(--link); }
 .coin-wallet-totals strong { color:var(--ink);font-size:clamp(1.35rem,3vw,2rem);font-variant-numeric:tabular-nums; }
 .coin-wallet-balance strong { color:var(--coin-ink); }
 .coin-wallet-tools h3 { flex:1 1 auto;margin:0;font-size:1rem; }
-.coin-wallet-filters button[aria-pressed="true"] { border-color:var(--accent);color:var(--link); }
 .coin-wallet #accountCoinStatus.err { color:#a8223a; }
 [data-theme="dark"] .coin-wallet #accountCoinStatus.err { color:#ff9aaa; }
 
@@ -293,9 +274,10 @@ a.encouragement-sender:hover strong { color:var(--link); }
   align-items:start;
   gap:10px 14px;
   padding:12px 14px;
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:16px;
-  background:var(--glass);
+  background:var(--glass-card);
+  box-shadow:var(--glass-control-shadow);
   overflow-wrap:anywhere;
 }
 

@@ -12,10 +12,10 @@
   padding: 32px;
   border-radius: 24px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow-raised);
 }
 
 .admin-card.wide {
@@ -92,52 +92,6 @@
   width: 17px;
   height: 17px;
   accent-color: var(--accent);
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 8px 18px;
-  border-radius: 980px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn:hover {
-  background: var(--glass-strong);
-}
-
-.btn.primary {
-  background: var(--accent);
-  color: #fff;
-}
-
-.btn.primary:hover {
-  filter: brightness(1.08);
-}
-
-.btn.danger {
-  background: var(--surface-2);
-  color: #e30000;
-}
-
-[data-theme="dark"] .btn.danger {
-  color: #ff453a;
-}
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .admin-row {
@@ -219,10 +173,10 @@
   padding: 8px;
   border-radius: 20px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
+  background: var(--glass-panel);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-shadow);
 }
 
 .tb-row {
@@ -480,7 +434,8 @@
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid var(--glass-border);
-  background: var(--glass);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
 }
 
 .msg-item-head {

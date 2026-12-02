@@ -6,6 +6,8 @@ html.editor-focus body {
 
 /* 隐藏账号中心的其余部分 */
 html.editor-focus .workspace-intro,
+html.editor-focus .workspace-directory-slot,
+html.editor-focus .directory-backdrop,
 html.editor-focus #accountAdminNav,
 html.editor-focus #communityItems,
 html.editor-focus #communityListHeading,
@@ -32,17 +34,14 @@ html.editor-focus #content {
 }
 
 html.editor-focus #communityEditor {
-  border: 1px solid rgba(120, 120, 128, 0.18);
-  border-radius: 16px;
-  background: #fff;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-card);
   padding: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--glass-shadow);
 }
 
-html[data-theme="dark"].editor-focus #communityEditor {
-  background: #1c1c1e;
-  border-color: rgba(255, 255, 255, 0.1);
-}
+html.editor-focus .workspace-body .editor-topbar { top: var(--directory-top); }
 
 /* 返回条 */
 .editor-focus-bar {
@@ -60,12 +59,7 @@ html[data-theme="dark"].editor-focus #communityEditor {
   color: var(--accent, #3b5bdb);
   text-decoration: none;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: rgba(120, 120, 128, 0.1);
-}
-
-.editor-focus-back:hover {
-  background: rgba(120, 120, 128, 0.18);
+  border-radius: 999px;
 }
 
 .editor-focus-label {
@@ -87,7 +81,7 @@ html.editor-vditor #communityTextLabel {
   margin-top: 6px;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(120, 120, 128, 0.18);
+  border: 1px solid var(--glass-border);
 }
 
 .vditor-mount .vditor {

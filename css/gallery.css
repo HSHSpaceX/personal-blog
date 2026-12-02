@@ -16,12 +16,12 @@
 .album-story {
   min-width:0;
   padding:clamp(16px,4vw,42px);
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:clamp(24px,4vw,34px);
-  background:linear-gradient(155deg,var(--liquid-light),transparent 54%),var(--glass);
-  backdrop-filter:blur(20px) saturate(145%);
-  -webkit-backdrop-filter:blur(20px) saturate(145%);
-  box-shadow:inset 0 1px 0 var(--liquid-light),0 14px 38px var(--liquid-drop);
+  background:var(--glass-card);
+  backdrop-filter:var(--blur);
+  -webkit-backdrop-filter:var(--blur);
+  box-shadow:var(--glass-shadow-raised);
 }
 
 .album-story-header { max-width:none; }
@@ -70,10 +70,10 @@
 .album-story .photo-grid:has(> :only-child) { grid-template-columns:minmax(0,1fr); }
 .album-story .photo-item {
   aspect-ratio:auto;
-  border:1px solid var(--liquid-edge);
+  border:1px solid var(--glass-border);
   border-radius:19px;
-  background:var(--glass-strong);
-  box-shadow:0 4px 13px var(--liquid-drop);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-shadow);
   overflow:clip;
 }
 

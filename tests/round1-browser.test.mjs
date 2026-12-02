@@ -35,6 +35,51 @@ test('Round 1 Chromium: semantic SVG directory, actual colors/hit targets/glass,
  }}finally{if(evidence)await writeFile(path.join(evidence,'directory-computed.json'),JSON.stringify(metrics,null,2));await browser.close();await new Promise(r=>server.close(r));}
 });
 
+test('The account directory stays below the header while the page and the menu scroll independently',options,async()=>{
+ const {server,base}=await serve(),browser=await openBrowser();
+ try{
+  for(const width of [1280,375]){
+   const page=await browser.newPage({viewport:{width,height:640},reducedMotion:'reduce'});
+   await fixtures(page,'admin');
+   await page.goto(base+'/account.html#articles');
+   await page.waitForSelector('#accountSections');
+   await seed(page,'article');
+   await page.waitForSelector('#communityItems .content-card');
+   if(width>700){
+    await page.locator('#directoryToggle').click();
+    const initialBottom=await page.locator('.workspace-directory').evaluate(el=>el.getBoundingClientRect().bottom);
+    assert.ok(initialBottom < 640,'the full directory fits before the sticky position is reached');
+    await page.keyboard.press('Escape');
+   }
+   await page.evaluate(()=>window.scrollTo(0,270));
+   const position=await page.evaluate(()=>{
+    const toggle=document.getElementById('directoryToggle').getBoundingClientRect();
+    return {scroll:scrollY,top:toggle.top,headerBottom:document.querySelector('.site-header').getBoundingClientRect().bottom};
+   });
+   assert.ok(position.scroll>=250,'the page must be scrolled away from the starting position');
+   assert.ok(position.top>=position.headerBottom && position.top<=position.headerBottom+20,'the trigger sticks below the header');
+   await page.locator('#directoryToggle').click();
+   await page.keyboard.press('End');
+   const directory=await page.locator('#accountDirectory').evaluate(nav=>{
+    const focused=document.activeElement.getBoundingClientRect();
+    const region=nav.getBoundingClientRect();
+    const toggle=document.getElementById('directoryToggle').getBoundingClientRect();
+    return {scroll:scrollY,menuScroll:nav.scrollTop,top:toggle.top,
+     lastVisible:focused.top>=region.top && focused.bottom<=region.bottom+1,
+     hit:document.activeElement.contains(document.elementFromPoint(focused.x+focused.width/2,focused.y+focused.height/2))};
+   });
+   assert.equal(directory.scroll,position.scroll);
+   assert.ok(directory.menuScroll>0 && directory.lastVisible && directory.hit);
+   assert.ok(Math.abs(directory.top-position.top)<=10,'the collapse control does not scroll out with the links');
+   await page.keyboard.press('Escape');
+   assert.equal(await page.evaluate(()=>scrollY),position.scroll);
+   assert.equal(await page.locator('#directoryToggle').evaluate(el=>el===document.activeElement),true);
+   await noOverflow(page);
+   await page.close();
+  }
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+});
+
 async function resourceFixture(page){await page.evaluate(()=>{
  const mimes=['application/pdf','image/png','text/plain','video/mp4','image/jpeg'];window.__resources=Array.from({length:64},(_,i)=>({id:'30000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),owner_id:window.__actor.id,original_name:(mimes[i%5].startsWith('image')?'照片':'资源')+'-'+String(i).padStart(2,'0'),mime_type:mimes[i%5],size_bytes:1024,reference_count:i===1?2:0}));
  window.__queries=[];window.CommunityData.assetsPage=async(search,kind,offset)=>{window.__queries.push({search,kind,offset,actor:window.__actor.id});if(window.__delayResources)await new Promise(r=>window.__resolveResources=r);return window.__resources.filter(a=>a.owner_id===window.__actor.id&&a.original_name.includes(search)&&((kind==='all')||(kind==='image'?a.mime_type.startsWith('image/'):kind==='video'?a.mime_type==='video/mp4':['text/plain','application/pdf'].includes(a.mime_type)))).slice(offset,offset+20);};
