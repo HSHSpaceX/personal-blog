@@ -2285,7 +2285,13 @@ a.tag-chip:hover {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-.comment-form textarea {
+.comment-form textarea,
+.moment-comment-form textarea,
+#profileDiscussion textarea,
+#accountCommentText {
+  display: block;
+  width: 100%;
+  min-height: clamp(9rem, 26vh, 12rem);
   resize: vertical;
 }
 
@@ -3850,11 +3856,6 @@ a.tag-chip:hover {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.moment-comment-form textarea {
-  resize: vertical;
-  min-height: 60px;
 }
 
 .moment-comment-foot {

@@ -27,6 +27,61 @@ async function fixtures(page,role='user',missing=false){
 async function layout(page,label){const result=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,visible:[...document.querySelectorAll('[data-workspace-panel]')].filter(p=>!p.hidden).map(p=>p.id)}));assert.ok(result.width<=result.viewport,label+' overflow: '+JSON.stringify(result));assert.equal(result.visible.length,1,label+' only one independent module');}
 async function navigate(page,route){await page.evaluate(r=>window.AccountRoute.navigate(r),route);await page.waitForFunction(r=>document.getElementById('accountSections').dataset.activeModule===r,route);}
 
+test('articles show only Vditor during a normal open and preserve the draft if loading fails',options,async()=>{
+ const {server,base}=await serve();
+ const {chromium}=await import(process.env.BROWSER_TEST_MODULE);
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_TEST_EXECUTABLE,headless:true});
+ try{
+  for(const failed of [false,true]){
+   const page=await browser.newPage({viewport:{width:failed?375:1280,height:810}});
+   const errors=[];
+   page.on('pageerror',error=>errors.push(error.message));
+   await fixtures(page);
+   await page.addInitScript(()=>Object.defineProperty(window,'__editorEngine',{get:()=>undefined,set:()=>{}}));
+   let finishLoad;
+   const loading=new Promise(resolve=>{finishLoad=resolve;});
+   await page.route('**/vendor/vditor/dist/index.min.js',async route=>{
+    await loading;
+    if(failed)await route.abort();
+    else await route.continue();
+   });
+   await page.goto(base+'/account.html#articles',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-new-content="article"]').waitFor();
+   await page.evaluate(()=>{
+    const item={id:crypto.randomUUID(),author_id:window.__actor.id,content_type:'article',slug:'editor-loading'};
+    const id=crypto.randomUUID();
+    window.__items[item.id]=item;
+    window.__revs[id]={id,item_id:item.id,content_items:item,status:'draft',title:'已有草稿',body:{text:'这段正文来自之前的草稿。',asset_ids:[]}};
+    CommunityEditorUI.openDraft(id);
+   });
+   await page.getByText('正在加载文章编辑器…').waitFor();
+   const oldEditor=page.locator('#communityRichEditor');
+   const oldToolbar=page.locator('#communityLegacyToolbar');
+   const sourceToggle=page.locator('#communitySourceToggle');
+   for(const control of [oldEditor,oldToolbar,sourceToggle,page.locator('#communityText')])assert.equal(await control.isVisible(),false);
+   finishLoad();
+   if(failed){
+    await oldEditor.waitFor();
+    assert.equal(await oldToolbar.isVisible(),true);
+    assert.equal(await sourceToggle.isVisible(),true);
+    assert.match(await oldEditor.textContent(),/这段正文来自之前的草稿/);
+    assert.equal(await page.locator('.vditor-mount').isVisible(),false);
+   }else{
+    await page.waitForFunction(()=>document.querySelector('.vditor-mount .vditor-ir .vditor-reset')?.textContent.includes('这段正文来自之前的草稿'));
+    assert.equal(await oldEditor.isVisible(),false);
+    assert.equal(await oldToolbar.isVisible(),false);
+    assert.equal(await sourceToggle.isVisible(),false);
+   }
+   await page.locator('#communityTitle').fill('编辑并保留原正文');
+   await page.locator('#communitySave').click();
+   await page.waitForFunction(()=>window.__saves.length===1);
+   assert.match(await page.evaluate(()=>window.__saves[0].text),/这段正文来自之前的草稿/);
+   assert.deepEqual(errors,[]);
+   await page.close();
+  }
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+});
+
 test('real Chromium workspace: four widths, user/admin shared editor, routes/history/drafts, resource selection, saves, previews, themes and private clearing',options,async()=>{
  const {server,base}=await serve(),imported=await import(process.env.BROWSER_TEST_MODULE),browser=await imported.chromium.launch({executablePath:process.env.BROWSER_TEST_EXECUTABLE,headless:true});
  try{for(const role of ['user','admin'])for(const [width,height]of sizes){const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await fixtures(page,role);await page.goto(base+'/account.html#content');await page.waitForFunction(()=>document.getElementById('content').hidden===false);await layout(page,role+' '+width);

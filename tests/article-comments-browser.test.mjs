@@ -116,9 +116,11 @@ test('real comment editor restores the old draft and saves the reply target befo
       await page.waitForFunction(()=>document.getElementById('commentContent').value==='旧版未发送的评论');
       await page.locator(`[data-reply-id="${parent}"]`).click();
       assert.equal(await textarea.isVisible(),true);
+      assert.ok((await textarea.boundingBox()).height >= 180, 'the input remains spacious while Vditor loads');
       await textarea.fill('重新打开前输入的回复');
     } finally { allowEditor(); }
     await input.waitFor();
+    assert.ok((await page.locator('#commentForm .vditor-comment').boundingBox()).height >= 240);
     assert.match(await input.innerText(),/重新打开前输入的回复/);
     await input.fill('立即刷新也要保留的回复');
     await page.reload();

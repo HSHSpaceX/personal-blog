@@ -68,6 +68,7 @@ test('enhance swaps the textarea for Vditor and syncs values both ways', options
     assert.ok(w.__fakeVditorInstances, 'Vditor constructed');
     assert.equal(ta.hidden, true, 'textarea hidden only once Vditor is ready');
     const fake = w.__fakeVditorInstances[0];
+    assert.equal(fake.options.height, 240, 'the larger editor height is applied');
     assert.equal(fake.value, 'hello', 'initial value propagated');
 
     /* 外部脚本写 textarea.value 时，Vditor 同步更新 */

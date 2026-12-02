@@ -67,15 +67,6 @@ html.editor-focus .workspace-body .editor-topbar { top: var(--directory-top); }
   color: var(--muted, #6e6e73);
 }
 
-/* ===== 使用 Vditor 时隐藏旧编辑器的全部遗留界面 ===== */
-html.editor-vditor #communityToolbar,
-html.editor-vditor #communityRichEditor,
-html.editor-vditor #communitySourceToggle,
-html.editor-vditor #communitySourceWrap,
-html.editor-vditor #communityTextLabel {
-  display: none !important;
-}
-
 /* Vditor 容器外观 */
 .vditor-mount {
   margin-top: 6px;
@@ -86,6 +77,15 @@ html.editor-vditor #communityTextLabel {
 
 .vditor-mount .vditor {
   border: 0;
+}
+
+.article-editor-loading {
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  margin: 0;
+  color: var(--muted);
+  background: var(--glass-card);
 }
 
 .editor-engine-toggle {
@@ -111,8 +111,7 @@ html.editor-vditor #communityTextLabel {
   }
 }
 
-/* 专注页保留站点栏、返回、标题、设置、插入资源和提交。
-   注意：旧工具栏/旧输入区只在 Vditor 生效时由 html.editor-vditor 规则隐藏。 */
+/* 专注页保留站点栏、返回、标题、设置、插入资源和提交。 */
 html.editor-focus #communitySourceToggle,
 html.editor-focus #communityTextPreview,
 html.editor-focus #communitySave,

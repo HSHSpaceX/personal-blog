@@ -5,7 +5,7 @@
   var names={article:'文章',moment:'动态',album:'图册'}, states={draft:'draft · 草稿',pending:'pending · 待审',approved:'approved · 已审核，等待站点同步',rejected:'rejected · 已驳回'};
   var generation=0, draft=null, preview=null, assets=[], policyTarget=null, timers=[], busy=false, selection=[], itemRows=[], contentType='article', pickerGeneration=0, viewMode='list';
   var baseline='', bodyBaseline='', coverSerial=0, featureSerial=0, featureReady=true, editSession=0, savedRevisionId=null, legacyMappings=[];
-  var editor=window.ContentEditor?(window.EditorEngine&&window.EditorEngine.use()&&window.ContentEditor.createVditor?window.ContentEditor.createVditor:window.ContentEditor.create)({editor:$('communityRichEditor'),toolbar:$('communityToolbar'),textarea:$('communityText'),onChange:Community_UpdateDirty,onError:function(text){message(text,true);Community_UpdateDirty();},onTool:function(tool){if($('communitySourceWrap')&&!$('communitySourceWrap').hidden){var parsed=editorBody();editor.setBody(parsed);$('communitySourceWrap').hidden=true;$('communityRichEditor').hidden=false;}if(tool.cmd==='insertFormula'){var formula=window.prompt('LaTeX 公式（纯文本）：');if(formula)editor.insertText('$$'+formula+'$$');}else Community_OpenPicker(tool.cmd==='insertLocalImage'?'image':tool.cmd==='insertLocalVideo'?'video':'all');}}):null;
+  var editor=window.ContentEditor?(window.EditorEngine&&window.EditorEngine.use()&&window.ContentEditor.createVditor?window.ContentEditor.createVditor:window.ContentEditor.create)({editor:$('communityRichEditor'),toolbar:$('communityToolbar'),textarea:$('communityText'),onChange:Community_UpdateDirty,onFallback:Community_SyncEditorView,onError:function(text){message(text,true);Community_UpdateDirty();},onTool:function(tool){if($('communitySourceWrap')&&!$('communitySourceWrap').hidden){var parsed=editorBody();editor.setBody(parsed);$('communitySourceWrap').hidden=true;Community_SyncEditorView();}if(tool.cmd==='insertFormula'){var formula=window.prompt('LaTeX 公式（纯文本）：');if(formula)editor.insertText('$$'+formula+'$$');}else Community_OpenPicker(tool.cmd==='insertLocalImage'?'image':tool.cmd==='insertLocalVideo'?'video':'all');}}):null;
   /* ---- 草稿暂存：离开页面后回来内容还在 ---- */
   var draftScope='';
   var draftSaveSoon=window.DraftStore?window.DraftStore.debounce(function(){Community_DraftSave();},800):null;
@@ -35,7 +35,7 @@
     if($('communitySummary'))$('communitySummary').value=payload.summary||'';
     if($('communityTags'))$('communityTags').value=payload.tags||'';
     if(typeof payload.contains_ai_generated_content==='boolean')$('communityContainsAi').checked=payload.contains_ai_generated_content;
-    if(payload.document&&editor){try{editor.setBody({document:payload.document});}catch(error){}}
+    if(payload.document&&editor){try{editor.setBody({document:payload.document,asset_ids:(payload.assets||[]).map(function(asset){return asset.asset_id;})});}catch(error){}}
     if(payload.assets&&payload.assets.length){selection=payload.assets.map(function(a){return {asset_id:a.asset_id,caption:a.caption||''};});choices();Community_RenderCover();}
     message('已恢复 '+window.DraftStore.describe(record)+' 未保存的内容。');
   }
@@ -347,9 +347,15 @@
     ['communitySavePolicy',async function(t){auth.requireAdmin();if(!policyTarget)throw Error('请先查询目标用户。');var n=Number($('communityPolicyThreshold').value);if(!Number.isInteger(n)||n<1||n>10000)throw Error('周期须为 1–10000 的整数。');await data.setCycle(policyTarget.id,$('communityPolicyType').value,n);if(active(t)){await loadPolicy(t);message('用户审核周期已更新。');}}],
     ['communityUpload',async function(t){var file=$('communityUploadFile').files[0];if(!file)throw Error('请选择文件。');if(draft)captureChoices();message('正在上传…',false,'communityAssetStatus');await data.upload(file);if(active(t)){message('私有资源已上传。',false,'communityAssetStatus');$('communityUploadFile').value='';await refreshLists(t);if(active(t)&&draft)choices();if(active(t)&&window.AssetCenter)window.AssetCenter.refresh();}}]
   ].forEach(function(entry){if($(entry[0]))$(entry[0]).addEventListener('click',function(){operation(entry[1],$(entry[0]));});});
-  function Community_ResetViews(){if(!$('communitySourceWrap'))return;$('communitySourceWrap').hidden=true;$('communitySource').value='';$('communityRichEditor').hidden=false;$('communityMeta').hidden=true;$('communitySettingsToggle').setAttribute('aria-expanded','false');}
+  function Community_SyncEditorView() {
+    var usingVditor=editor?.engine==='vditor';
+    $('communityRichEditor').hidden=usingVditor||!$('communitySourceWrap').hidden;
+    if($('communityLegacyToolbar'))$('communityLegacyToolbar').hidden=usingVditor;
+    $('communitySourceToggle').hidden=usingVditor;
+  }
+  function Community_ResetViews(){if(!$('communitySourceWrap'))return;$('communitySourceWrap').hidden=true;$('communitySource').value='';Community_SyncEditorView();$('communityMeta').hidden=true;$('communitySettingsToggle').setAttribute('aria-expanded','false');}
   if($('communitySettingsToggle'))$('communitySettingsToggle').addEventListener('click',function(){var show=$('communityMeta').hidden;$('communityMeta').hidden=!show;$('communitySettingsToggle').setAttribute('aria-expanded',String(show));});
-  if($('communitySourceToggle'))$('communitySourceToggle').addEventListener('click',function(){try{if(!$('communitySourceWrap').hidden){var body=editorBody();editor.setBody(body);$('communitySourceWrap').hidden=true;$('communityRichEditor').hidden=false;}else{$('communitySource').value=editor.getSource();$('communitySourceWrap').hidden=false;$('communityRichEditor').hidden=true;}Community_UpdateDirty();}catch(error){message(error.message,true);}});
+  if($('communitySourceToggle'))$('communitySourceToggle').addEventListener('click',function(){try{if(editor.engine==='vditor')return;if(!$('communitySourceWrap').hidden){var body=editorBody();editor.setBody(body);$('communitySourceWrap').hidden=true;}else{$('communitySource').value=editor.getSource();$('communitySourceWrap').hidden=false;}Community_SyncEditorView();Community_UpdateDirty();}catch(error){message(error.message,true);}});
   $('communityCloseEditor').addEventListener('click',function(){if(Community_ConfirmLeave()){Community_DiscardEditor();if(window.EditorFocus&&window.EditorFocus.exit)window.EditorFocus.exit();}});
   $('communityEditor').addEventListener('input',Community_UpdateDirty);
   $('communityEditor').addEventListener('change',function(event){if(event.target.matches('[data-asset-choice]')){if(!event.target.checked&&editor){var id=event.target.value;if($('communitySourceWrap')&&!$('communitySourceWrap').hidden){var doc=Community_ReadDocument();doc.blocks=doc.blocks.filter(function(b){return b.type!=='asset'||b.asset_id!==id;});$('communitySource').value=schema.renderDocument(doc,selection.map(function(p){return p.asset_id;}),100000);}editor.removeAsset(id);}captureChoices();choices();}Community_UpdateDirty();});

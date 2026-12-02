@@ -105,7 +105,7 @@
 
     root.EditorEngine.load().then(function (Vditor) {
       vditor = new Vditor(mount, {
-        height: opts.height || 160,
+        height: opts.height || 240,
         mode: 'ir',
         value: textarea.value || '',
         lang: 'zh_CN',

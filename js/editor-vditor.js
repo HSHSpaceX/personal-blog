@@ -10,13 +10,17 @@
   var ASSET_TOKEN = /^\s*\[\[asset:([0-9a-f-]{36})\]\]\s*$/i;
   var ALLOWED = ['P', 'H2', 'H3', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'LI', 'STRONG', 'EM', 'A', 'BR', 'SPAN'];
 
+  function Editor_EscapeText(value) {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
   /* Vditor 输出的 HTML 里有很多 schema 不认识的标签/属性，先净化成受控子集。 */
   function sanitize(html, resolveAsset) {
     var parsed = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
     function walk(node) {
       var out = '';
       Array.prototype.forEach.call(node.childNodes, function (child) {
-        if (child.nodeType === 3) { out += String(child.nodeValue); return; }
+        if (child.nodeType === 3) { out += Editor_EscapeText(child.nodeValue); return; }
         if (child.nodeType !== 1) return;
         var tag = child.tagName;
         if (tag === 'IMG') {
@@ -40,7 +44,7 @@
         else if (tag === 'I') mapped = 'EM';
         else if (tag === 'CODE') mapped = 'SPAN';
         else if (tag === 'PRE') {
-          out += '<pre>' + String(child.textContent) + '</pre>';
+          out += '<pre>' + Editor_EscapeText(child.textContent) + '</pre>';
           return;
         }
         if (ALLOWED.indexOf(mapped) < 0) { out += walk(child); return; }
@@ -98,11 +102,19 @@
       toolbar: toolbar,
       textarea: null,
       maxLength: max,
-      onChange: function () {}
+      onChange: options.onChange,
+      onError: options.onError,
+      onTool: options.onTool
     });
 
     var mount = document.createElement('div');
     mount.className = 'vditor-mount';
+    mount.setAttribute('aria-busy', 'true');
+    var loading = document.createElement('p');
+    loading.className = 'article-editor-loading';
+    loading.setAttribute('role', 'status');
+    loading.textContent = '正在加载文章编辑器…';
+    mount.appendChild(loading);
     host.parentNode.insertBefore(mount, host.nextSibling);
     host.hidden = true;
     if (toolbar) toolbar.hidden = true;
@@ -192,6 +204,7 @@
         },
         after: function () {
           ready = true;
+          mount.removeAttribute('aria-busy');
           if (vditor && typeof vditor.setTheme === 'function') {
             vditor.setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'classic');
           }
@@ -205,17 +218,23 @@
       /* 加载失败：退回现有编辑器，写作不受影响。 */
       failed = true;
       mount.hidden = true;
+      if (queued) { converter.setBody(queued); queued = null; }
       host.hidden = false;
       if (toolbar) toolbar.hidden = false;
-      if (options.onError) options.onError('Vditor 加载失败，已切回原有编辑器。');
-      if (queued) { converter.setBody(queued); queued = null; }
+      if (options.onFallback) options.onFallback();
+      if (options.onError) options.onError('文章编辑器加载失败，已打开备用编辑器。');
     });
 
     return {
-      engine: 'vditor',
+      get engine() { return failed ? 'legacy' : 'vditor'; },
       setBody: function (body) {
         if (failed) { converter.setBody(body); return; }
-        if (!ready) { queued = body; return; }
+        if (!ready) {
+          queued = body;
+          if (body.document) lastDocument = body.document;
+          else { converter.setBody(body); lastDocument = converter.getDocument(); }
+          return;
+        }
         pushBody(body);
       },
       getDocument: function () {
