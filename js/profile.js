@@ -15,7 +15,7 @@
     data.facts({username:profile.username}).then(function(facts){
       if(token!==generation||request!==factsGeneration||!facts||facts.username!==profile.username)return;
       $('profilePoints').textContent=facts.points+' 分';
-      $('profileActivity').replaceChildren(cards.activityTime(facts.last_activity_at));
+      $('profileActivity').replaceChildren(cards.visitTime(facts.last_visit_at));
       $('profileFacts').hidden=false;
     }).catch(function(){ /* Public profile facts can be temporarily unavailable. */ });
   }
@@ -97,6 +97,9 @@
     if(!target||event.detail?.username&&event.detail.username!==target.username)return;
     Profile_RefreshFacts(target,generation);
     Profile_RefreshLevel(target,generation);
+  });
+  document.addEventListener('blog-visit-recorded',function(event){
+    if(target?.id===event.detail?.userId)Profile_RefreshFacts(target,generation);
   });
   window.addEventListener('popstate',load);document.addEventListener('blog-auth-change',load);load();
 })();

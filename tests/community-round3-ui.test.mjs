@@ -35,7 +35,7 @@ test('profile DOM: public points and activity time update after an award',option
   assert.equal(h.$('profileFacts').hidden,true);
   h.w.PublicProfileData.facts=async query=>{
    assert.equal(query.username,'other_user');
-   return {username:'other_user',points:3,last_activity_at:'2026-10-07T03:40:00Z'};
+   return {username:'other_user',points:3,last_visit_at:'2026-10-07T03:40:00Z'};
   };
   h.w.document.dispatchEvent(new h.w.CustomEvent('shiguang-points-change',{detail:{username:'other_user'}}));
   await flush();

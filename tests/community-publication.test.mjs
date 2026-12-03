@@ -10,6 +10,14 @@ import {reconcile,desiredSnapshot,validateMedia,legacyCatalogue,serviceAdapter} 
 import {fixture,ids,attack} from './fixtures/community-publish/source.mjs';
 const require=createRequire(import.meta.url),publicData=require('../js/community-public.js'),search=require('../js/search-core.js');
 const root=new URL('../',import.meta.url),sha='a'.repeat(40);
+test('article summary keeps complete authored or introductory text across old revisions',()=>{
+ const lead='开头段落内容。'.repeat(46),summary='摘要第一段。'.repeat(32)+'\n\n摘要末段。';
+ const document={version:1,blocks:[{type:'heading',runs:[{text:'引言'}]},{type:'paragraph',runs:[{text:lead}]},{type:'paragraph',runs:[{text:'后续正文'}]}]};
+ assert.equal(publicData.articleSummary({public_item:{body:{summary,document}}}),summary);
+ assert.equal(publicData.articleSummary({public_item:{body:{text:'引言\n\n'+lead,document}}}),lead);
+ assert.equal(publicData.articleSummary({public_item:{body:{text:lead+'\r\n\r\n后续正文'}}}),lead);
+ assert.equal(publicData.articleSummary({excerpt:summary}),summary);
+});
 test('service adapter accepts successful void RPC responses without parsing an empty body',async()=>{
  const calls=[],adapter=serviceAdapter({url:'https://fixture.supabase.invalid',key:'fixture-key',fetchImpl:async url=>{calls.push(new URL(url).pathname);return {ok:true,status:204,json:async()=>{throw Error('Empty 204 body must not be parsed');}};}});
  assert.equal(await adapter.legacy([]),null);assert.equal(await adapter.siteResult('fixture-id',sha),null);

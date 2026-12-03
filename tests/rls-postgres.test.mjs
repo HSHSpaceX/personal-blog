@@ -97,7 +97,7 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
       'community_coin_content_changed','community_coin_comment_changed','community_coin_balance','community_article_encouragements','community_send_encouragement',
       'community_target_encouragements','community_send_target_encouragement',
       'community_coin_statement','community_grant_points','community_target_points','community_comment_points',
-      'community_points_sent','community_point_totals','community_profile_facts',
+      'community_points_sent','community_point_totals','community_profile_facts','community_record_site_visit',
       'community_guard_comment_trash','community_create_album','community_public_target_before_deletion','community_review_count','community_capabilities','community_create_draft','community_delete_moment','community_deleted_export','community_guard_deleted_content','community_guard_new_category','community_release_preflight','community_restore_comment','community_review_entry','community_review_queue','private_object_can_insert','private_object_finish_deletes','private_object_guard_registration','private_object_prepare_delete',
       'is_admin', 'is_admin_id', 'on_auth_user_created', 'like_counts', 'follower_count', 'user_like_count',
       'notify_comment_approved', 'notify_comment_reply', 'notify_comment_like', 'notify_follow',

@@ -9,9 +9,14 @@
  function Content_ArticleSummary(post){
   var body=post.public_item&&post.public_item.body;
   if(!body)return String(post.excerpt||'').trim();
-  if(body.summary&&body.summary.trim())return body.summary.trim();
-  var chars=Array.from(String(body.text||'').replace(/\s+/g,' ').trim());
-  return chars.length>160?chars.slice(0,160).join('')+'…':chars.join('');
+  var summary=String(body.summary||'').trim();
+  if(summary)return summary;
+  for(var block of body.document?.blocks||[]){
+   if(block.type!=='paragraph')continue;
+   var lead=block.runs.map(function(run){return run.text;}).join('').trim();
+   if(lead)return lead;
+  }
+  return String(body.text||'').trim().split(/\r?\n\s*\r?\n/,1)[0].trim();
  }
  function mediaURL(url,item,asset){try{var u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/storage/v1/object/public/published-media/community/'+item.id+'/'+item.revision_id+'/'+asset.id+'.'+ext[asset.mime_type];}catch(e){return false;}}
  function validate(snapshot){

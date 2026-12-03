@@ -513,7 +513,7 @@
       bio.hidden=false;
       Post_RenderAuthorLevel(facts.level);
       document.getElementById('postAuthorCount').textContent=facts.published_count+' 项内容';
-      document.getElementById('postAuthorActivity').replaceChildren(window.PublicCards.activityTime(facts.last_activity_at));
+      document.getElementById('postAuthorActivity').replaceChildren(window.PublicCards.visitTime(facts.last_visit_at));
       document.getElementById('postAuthorFacts').hidden=false;
     }).catch(function(){ /* Retain the author from the published article. */ });
   }
@@ -533,9 +533,31 @@
     if(tagsCard)tagsCard.hidden=!tags.length;
   }
 
+  function Post_SetupAside(aside) {
+    var header=document.querySelector('.site-header');
+    if(!aside||!header)return;
+    function Post_UpdateAsidePosition() {
+      var gap=16;
+      var top=(parseFloat(getComputedStyle(header).top)||0)+header.offsetHeight+gap;
+      var height=aside.offsetHeight;
+      var fits=height>0&&top+height+gap<=document.documentElement.clientHeight;
+      aside.classList.toggle('is-sticky',fits);
+      if(fits)aside.style.setProperty('--post-aside-top',top+'px');
+    }
+    if(window.ResizeObserver){
+      var observer=new ResizeObserver(Post_UpdateAsidePosition);
+      observer.observe(header);
+      observer.observe(aside);
+    }
+    window.addEventListener('resize',Post_UpdateAsidePosition);
+    Post_UpdateAsidePosition();
+  }
+
   function renderPost() {
     var titleEl = document.getElementById('postTitle');
     if (!titleEl) return;
+    var asideEl = document.querySelector('.post-aside');
+    Post_SetupAside(asideEl);
 
     var params = new URLSearchParams(window.location.search);
     // Cloudflare Pages redirects .html URLs to extensionless routes.
@@ -547,6 +569,7 @@
     if(authorCard)document.addEventListener('shiguang-points-change',function(event){
       if(!event.detail?.username||event.detail.username===authorCard.dataset.authorUsername)Post_RefreshAuthorCard(authorCard);
     });
+    if(authorCard)document.addEventListener('blog-visit-recorded',function(){Post_RefreshAuthorCard(authorCard);});
     // Generated posts already contain the article and thread key when the snapshot is unavailable.
     if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) {
       if (staticMatch && window.Encouragements) window.Encouragements.showArticle({slug:slug,title:titleEl.textContent});
@@ -567,7 +590,6 @@
       var contentEl = document.getElementById('postContent');
       if (contentEl) contentEl.innerHTML = '<p>文章可能已被移动或删除，请返回归档页继续浏览。</p>';
       if (section) { section.dataset.slug = ''; section.hidden = true; }
-      var asideEl = document.querySelector('.post-aside');
       if (asideEl) asideEl.hidden = true;
       return;
     }

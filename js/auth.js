@@ -9,6 +9,7 @@
   var refreshing = null;
   var revision = 0;
   var signedOut = false;
+  var visitAttempt = null;
   var incomingAuthType = new URLSearchParams(location.hash.slice(1)).get('type');
   try { localStorage.removeItem('blog-auth'); } catch (e) { /* old local-only login */ }
   function configured() { return !!(config.SUPABASE_URL && config.SUPABASE_PUBLISHABLE_KEY); }
@@ -25,6 +26,23 @@
     return publicClient;
   }
   function requireUser() { if (!user) throw new Error('请先登录。'); return user; }
+
+  async function Auth_RecordSiteVisit() {
+    if (!user || !client || document.visibilityState === 'hidden' || document.prerendering) return;
+    var minute = Math.floor(Date.now() / 60000);
+    if (visitAttempt?.userId === user.id && visitAttempt.minute === minute) return;
+    var attempt = { userId: user.id, minute: minute };
+    visitAttempt = attempt;
+    try {
+      check(await client.rpc('community_record_site_visit'));
+      if (visitAttempt === attempt && user?.id === attempt.userId) {
+        document.dispatchEvent(new CustomEvent('blog-visit-recorded', { detail: { userId: attempt.userId } }));
+      }
+    } catch (error) {
+      if (visitAttempt === attempt) visitAttempt = null;
+    }
+  }
+
   function refresh() {
     // SDK INITIAL_SESSION/SIGNED_IN events may overlap ready()/signIn().
     // All callers must await the same verified identity before gating pages.
@@ -47,7 +65,12 @@
       nextRole = !row.error && row.data && row.data.role === 'admin' ? 'admin' : 'user';
     }
     if (attempt !== revision || signedOut) return;
+    var visitorChanged = nextUser?.id !== user?.id;
     user = nextUser; role = nextRole;
+    if (visitorChanged) {
+      visitAttempt = null;
+      Auth_RecordSiteVisit();
+    }
     notify();
   }
   function ready() {
@@ -69,7 +92,7 @@
           auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });
         client.auth.onAuthStateChange(function (event) {
-          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; notify(); }
+          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; visitAttempt = null; notify(); }
           setTimeout(function () { refresh().catch(function () { /* refresh already clears invalid identity */ }); }, 0);
         });
       }
@@ -89,11 +112,13 @@
     requireAdmin: function () { requireUser(); if (role !== 'admin') throw new Error('仅管理员可执行此操作。'); },
     signIn: async function (email, password) { await ready(); check(await requireClient().auth.signInWithPassword({ email: email, password: password })); signedOut = false; await refresh(); },
     signOut: async function () {
-      signedOut = true; revision++; user = null; role = 'guest'; notify();
+      signedOut = true; revision++; user = null; role = 'guest'; visitAttempt = null; notify();
       if (client) check(await client.auth.signOut({ scope: 'local' }));
     },
     resetPassword: async function (email) { await ready(); check(await requireClient().auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html?reset=1', config.SITE_BASE_URL).href })); },
     updatePassword: async function (password) { await ready(); check(await requireClient().auth.updateUser({ password: password })); }
   };
+  document.addEventListener('visibilitychange', Auth_RecordSiteVisit);
+  window.addEventListener('pageshow', function (event) { if (event.persisted) Auth_RecordSiteVisit(); });
   ready().catch(function (error) { console.warn('Auth unavailable:', error.message); });
 })();

@@ -190,9 +190,9 @@ test('logout, clear, demotion and account change purge every retired PAT input',
  assert.doesNotMatch(read('js/admin.js'),/var token\s*=/);
 });
 
-function authHarness({configured=true, initial=null, role='user', hash='', search='', missing=true, getUserGate=null} = {}) {
-  let current=initial, listener, failSignOut=false, getUserCount=0;
-  const notifications=[], replacements=[], calls=[];
+function authHarness({configured=true, initial=null, role='user', hash='', search='', missing=true, getUserGate=null, hidden=false} = {}) {
+  let current=initial, listener, failSignOut=false, getUserCount=0, now=Date.parse('2026-12-03T08:00:00Z');
+  const notifications=[], replacements=[], calls=[], visits=[], visitEvents=[], documentEvents={}, windowEvents={};
   const location={hash,search,replace:(value)=>replacements.push(value)};
   const client={auth:{
     getUser:async()=>{getUserCount++; if (getUserGate) await getUserGate; return {data:{user:current},error:!current && missing ? {name:'AuthSessionMissingError'} : null};},
@@ -201,12 +201,14 @@ function authHarness({configured=true, initial=null, role='user', hash='', searc
     signOut:async()=>({data:{},error:failSignOut ? Error('network failure') : null}),
     resetPasswordForEmail:async(email,options)=>{calls.push(options);return {data:{},error:null};},
     updateUser:async()=>({data:{},error:null})
-  },from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{role},error:null})})};
-  const context={window:{BlogConfig:{SITE_BASE_URL:'https://hsh-personal-blog.pages.dev/',SUPABASE_URL:configured?'https://example.supabase.co':'',SUPABASE_PUBLISHABLE_KEY:configured?'public-test-key':''},supabase:{createClient:()=>client}},
-    location,URL,URLSearchParams,setTimeout,console:{warn(){}},localStorage:{removeItem(){}},CustomEvent:class {constructor(name,options){this.name=name;this.detail=options.detail;}},
-    document:{dispatchEvent:(event)=>notifications.push(event.detail)}};
+  },from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{role},error:null})}),
+  rpc:async (...args)=>{visits.push(args);return {data:null,error:null};}};
+  const context={window:{BlogConfig:{SITE_BASE_URL:'https://hsh-personal-blog.pages.dev/',SUPABASE_URL:configured?'https://example.supabase.co':'',SUPABASE_PUBLISHABLE_KEY:configured?'public-test-key':''},supabase:{createClient:()=>client},addEventListener:(name,fn)=>{windowEvents[name]=fn;}},
+    location,URL,URLSearchParams,setTimeout,console:{warn(){}},localStorage:{removeItem(){}},Date:{now:()=>now},CustomEvent:class {constructor(name,options){this.name=name;this.detail=options.detail;}},
+    document:{get visibilityState(){return hidden?'hidden':'visible';},addEventListener:(name,fn)=>{documentEvents[name]=fn;},dispatchEvent:(event)=>{(event.name==='blog-visit-recorded'?visitEvents:notifications).push(event.detail);}}};
   vm.runInNewContext(read('js/auth.js'), context);
-  return {auth:context.window.BlogAuth, notifications, replacements,calls,setUser:(value)=>{current=value;},failLogout:()=>{failSignOut=true;},event:(name)=>listener(name), getUserCount:()=>getUserCount};
+  return {auth:context.window.BlogAuth, notifications, replacements,calls,visits,visitEvents,setUser:(value)=>{current=value;},failLogout:()=>{failSignOut=true;},event:(name)=>listener(name), getUserCount:()=>getUserCount,
+    setHidden:(value)=>{hidden=value;return documentEvents.visibilitychange();},advanceMinute:()=>{now+=60000;},restorePage:()=>windowEvents.pageshow({persisted:true})};
 }
 
 test('Auth safely handles missing config/session, checks DB role, and clears identity before failed signout', async () => {
@@ -230,6 +232,31 @@ test('invite and password recovery redirect to canonical reset page; no public r
   assert.equal(h.calls[0].redirectTo,'https://hsh-personal-blog.pages.dev/login.html?reset=1');
   assert.doesNotMatch(read('js/auth.js'), /\.signUp\s*\(/);
   assert.match(read('login.html'),/本站采用邀请制，目前不开放公开注册/);
+});
+
+test('visit tracking records verified visible visits without sending a URL or accepting a browser timestamp', async () => {
+  const guest=authHarness();
+  await guest.auth.ready();
+  await guest.setHidden(false);
+  assert.deepEqual(guest.visits,[]);
+
+  const account=authHarness({initial:{id:'reader'},hidden:true});
+  await account.auth.ready();
+  assert.deepEqual(account.visits,[]);
+  await account.setHidden(false);
+  await account.setHidden(false);
+  assert.deepEqual(account.visits,[['community_record_site_visit']]);
+  assert.equal(account.visitEvents[0].userId,'reader');
+  account.advanceMinute();
+  account.event('TOKEN_REFRESHED');
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(account.visits.length,1,'auth refresh is not a page visit');
+  await account.restorePage();
+  assert.deepEqual(account.visits,[['community_record_site_visit'],['community_record_site_visit']]);
+  await account.auth.signOut();
+  account.advanceMinute();
+  await account.setHidden(false);
+  assert.equal(account.visits.length,2);
 });
 
 
