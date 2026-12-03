@@ -86,6 +86,7 @@
 
   function commentItemHtml(item, all) {
     var encourage=window.Encouragements?.commentButton(item);
+    var points=window.ShiguangPoints?.comment(item);
     var replies = (all || []).filter(function (entry) {
       return entry.parentId === item.id;
     });
@@ -102,9 +103,11 @@
       '<div class="comment-content">' + (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content, document.baseURI) : '<p>' + escapeHtml(item.content) + '</p>') + '</div>' +
       '<div class="comment-foot">' + (window.CommentLikes && item.status === 'approved' && !item.legacy ? window.CommentLikes.button(String(item.id)) : '') +
         (encourage?encourage.outerHTML:'') +
+        (points?points.button.outerHTML:'') +
         (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
         '<button type="button" class="comment-reply-btn" data-mcreply="' + escapeHtml(item.id) + '" data-mcnick="' + escapeHtml(item.nick) + '">回复</button>' +
       '</div>' +
+      (points?points.records.outerHTML:'') +
       (replies.length ? '<button type="button" class="comment-collapse-toggle" data-collapsed="true">展开 ' + replies.length + ' 条回复</button><div class="comment-replies" hidden>' + replies.map(function (reply) {
         return commentItemHtml(reply, all);
       }).join('') + '</div>' : '') +
@@ -129,6 +132,7 @@
     if (window.SiteLightbox) window.SiteLightbox.watch(panel);
     if (window.CommentLikes) window.CommentLikes.decorate(panel);
     if (window.SiteLevels) window.SiteLevels.decorateComments(panel);
+    window.ShiguangPoints?.loadComments(panel);
     updateCommentCount(id);
   }
 

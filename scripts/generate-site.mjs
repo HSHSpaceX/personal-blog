@@ -124,8 +124,20 @@ for (const post of posts) {
   output = one(output, /<h1 id="postTitle"><\/h1>/, `<h1 id="postTitle">${html(post.title)}</h1>`, 'post title');
   output = one(output, /<span id="postDate"><\/span>/, `<span id="postDate"><time datetime="${post.date}">${html(post.date)}</time></span>`, 'post date');
   output = one(output, /<span id="postReading"><\/span>/, `<span id="postReading">${Number(post.readingTime) || 1} 分钟阅读</span>`, 'post reading time');
-  output = one(output, /<div class="post-tags" id="postTags"><\/div>/, `<div class="post-tags" id="postTags">${Array.from(post.tags || []).map((tag) => `<a class="tag-chip" href="archive.html?tag=${encodeURIComponent(tag)}">${html(tag)}</a>`).join('')}</div>`, 'post tags');
-  output = one(output, /<div id="postAuthor"><\/div>/, `<div id="postAuthor">${community.authorHTML(post.author_profile||{username:'hshspacex',display_name:'HSH(站长)',avatar_url:url('assets/icon.jpg')})}</div>`, 'post author');
+  const summary = community.articleSummary(post);
+  if (summary) {
+    output = one(output, /(id="postSummaryCard"[^>]*?) hidden>/, '$1>', 'post summary card');
+    output = one(output, /<p id="postSummary"><\/p>/, () => `<p id="postSummary">${html(summary)}</p>`, 'post summary');
+  }
+  if (post.tags?.length) {
+    output = one(output, /(id="postTagsCard"[^>]*?) hidden>/, '$1>', 'post tags card');
+    output = one(output, /<div class="post-tags" id="postTags"><\/div>/, () => `<div class="post-tags" id="postTags">${post.tags.map((tag) => `<a class="tag-chip" href="archive.html?tag=${encodeURIComponent(tag)}">${html(tag)}</a>`).join('')}</div>`, 'post tags');
+  }
+  const author = post.author_profile || {username:'hshspacex',display_name:'HSH(站长)',avatar_url:url('assets/icon.jpg')};
+  const authorLink = community.authorHTML(author);
+  output = one(output, /<span class="post-byline" id="postAuthor"><\/span>/, () => `<span class="post-byline" id="postAuthor">${authorLink}</span>`, 'post byline');
+  output = one(output, /(id="postAuthorCard"[^>]*?) hidden>/, (_, start) => `${start} data-author-username="${html(author.username)}"${post.item_id ? ` data-author-item="${html(post.item_id)}"` : ''}>`, 'post author card');
+  output = one(output, /<div id="postAuthorIdentity" class="post-author-identity"><\/div>/, () => `<div id="postAuthorIdentity" class="post-author-identity">${authorLink}</div>`, 'post author identity');
   output = one(output, /<div id="postContent" class="prose"><\/div>/, () => `<div id="postContent" class="prose">${post.content}</div>`, 'post content');
   const commentSlug = post.community ? `community-${post.item_id}` : post.slug;
   output = one(output, /id="commentsSection" data-slug=""/,

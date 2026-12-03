@@ -116,8 +116,12 @@
     return postFeatured(post) ? ' has-tier' : '';
   }
 
+  function Post_AuthorProfile(post) {
+    return post.author_profile||{username:'hshspacex',display_name:'HSH(站长)',avatar_url:'assets/icon.jpg'};
+  }
+
   function postAuthor(post) {
-    var p=post.author_profile||{username:'hshspacex',display_name:'HSH(站长)',avatar_url:'assets/icon.jpg'};
+    var p=Post_AuthorProfile(post);
     if(window.PublicCards)return window.PublicCards.author(p).outerHTML;
     var username=/^[a-zA-Z0-9_]{3,30}$/.test(p.username||'')?p.username:'';
     return '<a class="public-author" href="profile.html?username='+encodeURIComponent(username)+'"><img class="public-author-avatar" src="'+escapeHtml(/^https:\/\//.test(p.avatar_url||'')?p.avatar_url:(post.author_profile?'assets/avatar-default.jpg':'assets/icon.jpg'))+'" alt="'+escapeHtml(post.author_profile?(p.display_name||username||'用户')+'的头像':'HSH站长头像')+'"><span>'+escapeHtml(p.display_name||username||'作者')+' / @'+escapeHtml(username)+'</span></a>';
@@ -302,15 +306,18 @@
         source = post.title;
         link = postUrl(item.slug) + '#commentsSection';
       }
-      return '<a class="home-comment-card" href="' + escapeHtml(link) + '">' +
-        '<p class="home-comment-text">' + escapeHtml(item.content) + '</p>' +
+      var points=window.ShiguangPoints?.comment(item);
+      var summary='<p class="home-comment-text">' + escapeHtml(item.content) + '</p>' +
         '<div class="home-comment-meta"><strong>' + escapeHtml(item.nick) + '</strong>' +
         (item.profileId && !item.legacy && window.SiteLevels ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
-        '<span>' + escapeHtml(item.time || '') + ' · ' + escapeHtml(source) + '</span></div>' +
-      '</a>';
+        '<span>' + escapeHtml(item.time || '') + ' · ' + escapeHtml(source) + '</span></div>';
+      if(!points)return '<a class="home-comment-card" href="' + escapeHtml(link) + '">'+summary+'</a>';
+      return '<article class="home-comment-card"><a href="' + escapeHtml(link) + '">'+summary+'</a>' +
+        points.button.outerHTML + points.records.outerHTML + '</article>';
     }).join('');
     if (commentsBand) commentsBand.hidden = !homeCommentsEl.children.length;
     if (window.SiteLevels) window.SiteLevels.decorateComments(homeCommentsEl);
+    window.ShiguangPoints?.loadComments(homeCommentsEl);
   }
 
   async function refreshHomeComments() {
@@ -477,6 +484,55 @@
     }).join('');
   }
 
+  var authorFactsRequest = 0;
+
+  function Post_RenderAuthorLevel(value) {
+    var host=document.getElementById('postAuthorLevel');
+    if(!Number.isInteger(value)||value<0||value>7)return;
+    var level=window.SiteLevels?.LEVELS.find(function(row){return row.level===value;});
+    var badge=window.PublicCards.node('span',undefined,'level-chip');
+    badge.dataset.level=String(value);
+    badge.append(window.PublicCards.node('span','V'+value,'level-chip-v'));
+    if(level)badge.append(window.PublicCards.node('span',level.name,'level-chip-name'));
+    host.replaceChildren(badge);
+    host.hidden=false;
+  }
+
+  function Post_RefreshAuthorCard(card) {
+    if(!card||card.hidden||!window.PublicProfileData?.facts||!window.PublicCards)return;
+    var query=card.dataset.authorItem?{itemId:card.dataset.authorItem}:{username:card.dataset.authorUsername};
+    var request=++authorFactsRequest;
+    window.PublicProfileData.facts(query).then(function(facts){
+      if(request!==authorFactsRequest||card.hidden||!facts||!/^[a-zA-Z0-9_]{3,30}$/.test(facts.username||''))return;
+      card.dataset.authorUsername=facts.username;
+      var link=window.PublicCards.author(facts);
+      document.getElementById('postAuthor').replaceChildren(link.cloneNode(true));
+      document.getElementById('postAuthorIdentity').replaceChildren(link);
+      var bio=document.getElementById('postAuthorBio');
+      bio.textContent=facts.bio||'还没有简介。';
+      bio.hidden=false;
+      Post_RenderAuthorLevel(facts.level);
+      document.getElementById('postAuthorCount').textContent=facts.published_count+' 项内容';
+      document.getElementById('postAuthorActivity').replaceChildren(window.PublicCards.activityTime(facts.last_activity_at));
+      document.getElementById('postAuthorFacts').hidden=false;
+    }).catch(function(){ /* Retain the author from the published article. */ });
+  }
+
+  function Post_RenderDetails(post) {
+    var summaryCard=document.getElementById('postSummaryCard');
+    if(summaryCard){
+      var summary=window.CommunityPublic?.articleSummary?window.CommunityPublic.articleSummary(post):post.excerpt||'';
+      document.getElementById('postSummary').textContent=summary;
+      summaryCard.hidden=!summary;
+    }
+    var tags=post.tags||[];
+    document.getElementById('postTags').innerHTML=tags.map(function(tag){
+      return '<a class="tag-chip" href="'+tagUrl(tag)+'">'+escapeHtml(tag)+'</a>';
+    }).join('');
+    var tagsCard=document.getElementById('postTagsCard');
+    if(tagsCard)tagsCard.hidden=!tags.length;
+  }
+
   function renderPost() {
     var titleEl = document.getElementById('postTitle');
     if (!titleEl) return;
@@ -487,8 +543,16 @@
     var slug = staticMatch ? staticMatch[1] : params.get('slug');
     var post = posts.filter(function (item) { return item.slug === slug; })[0];
     var section = document.getElementById('commentsSection');
+    var authorCard = document.getElementById('postAuthorCard');
+    if(authorCard)document.addEventListener('shiguang-points-change',function(event){
+      if(!event.detail?.username||event.detail.username===authorCard.dataset.authorUsername)Post_RefreshAuthorCard(authorCard);
+    });
     // Generated posts already contain the article and thread key when the snapshot is unavailable.
-    if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) return;
+    if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) {
+      if (staticMatch && window.Encouragements) window.Encouragements.showArticle({slug:slug,title:titleEl.textContent});
+      Post_RefreshAuthorCard(authorCard);
+      return;
+    }
     if (window.Encouragements) window.Encouragements.showArticle(post);
     var disclosure = document.getElementById('postAiDisclosure');
     if (disclosure && window.CommunityPublic) {
@@ -513,12 +577,18 @@
     document.getElementById('postCategory').innerHTML = '<a class="crumb-link" href="' + categoryUrl(post.category) + '">' + escapeHtml(post.category) + '</a> · ' + formatDate(post.date);
     document.getElementById('postDate').textContent = formatDate(post.date);
     document.getElementById('postReading').textContent = post.readingTime + ' 分钟阅读';
-    document.getElementById('postTags').innerHTML = post.tags.map(function (tag) {
-      return '<a class="tag-chip" href="' + tagUrl(tag) + '">' + escapeHtml(tag) + '</a>';
-    }).join('');
+    Post_RenderDetails(post);
 
     document.getElementById('postContent').innerHTML = post.community ? window.CommunityPublic.articleHTML(post.public_item) : post.content;
-    var authorEl=document.getElementById('postAuthor');if(authorEl)authorEl.innerHTML=postAuthor(post);
+    var authorMarkup=postAuthor(post);
+    var authorEl=document.getElementById('postAuthor');if(authorEl)authorEl.innerHTML=authorMarkup;
+    if(authorCard){
+      authorCard.dataset.authorUsername=Post_AuthorProfile(post).username;
+      authorCard.dataset.authorItem=post.item_id||'';
+      document.getElementById('postAuthorIdentity').innerHTML=authorMarkup;
+      authorCard.hidden=false;
+      Post_RefreshAuthorCard(authorCard);
+    }
     var postHeader=document.querySelector('.post-header');
     if(postHeader)postHeader.querySelectorAll('.post-tier-row').forEach(function(row){row.remove();});
     // 精选站标放在正文右下角。
@@ -934,6 +1004,7 @@
 
   function renderComment(item) {
     var encourage = window.Encouragements?.commentButton(item);
+    var points=window.ShiguangPoints?.comment(item);
     return '' +
       '<div class="comment-item">' +
         '<div class="comment-head">' +
@@ -951,9 +1022,11 @@
         '<div class="comment-foot">' +
           (item.status === 'approved' && !item.legacy ? CommentLikes.button(String(item.id)) : '') +
           (encourage ? encourage.outerHTML : '') +
+          (points ? points.button.outerHTML : '') +
           (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
           (!item.legacy ? '<button type="button" class="comment-reply-btn" data-reply-id="' + escapeHtml(item.id) + '">回复</button>' : '') +
         '</div>' +
+        (points ? points.records.outerHTML : '') +
       '</div>';
   }
 
@@ -1079,6 +1152,7 @@
       Comment_ShowReply();
       CommentLikes.decorate(listEl);
       if (window.SiteLevels) window.SiteLevels.decorateComments(listEl);
+      window.ShiguangPoints?.loadComments(listEl);
       if (window.SiteLightbox) window.SiteLightbox.watch(listEl);
     }
     async function Comment_Refresh() {

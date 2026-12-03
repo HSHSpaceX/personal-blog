@@ -29,6 +29,21 @@ test('profile DOM: guests see public fields/cards, followers, bounded paging and
  h.w.document.querySelector('[data-profile-tab="likes"]').click();await flush();assert.match(h.$('profileCards').textContent,/Context title/);assert.ok(h.$('profileCards').textContent.includes(attack));assert.equal(h.$('profileCards').querySelector('script,[onerror]'),null);
  }finally{h.d.window.close();}
 });
+test('profile DOM: public points and activity time update after an award',options,async()=>{
+ const h=await profileHarness();
+ try{
+  assert.equal(h.$('profileFacts').hidden,true);
+  h.w.PublicProfileData.facts=async query=>{
+   assert.equal(query.username,'other_user');
+   return {username:'other_user',points:3,last_activity_at:'2026-10-07T03:40:00Z'};
+  };
+  h.w.document.dispatchEvent(new h.w.CustomEvent('shiguang-points-change',{detail:{username:'other_user'}}));
+  await flush();
+  assert.equal(h.$('profileFacts').hidden,false);
+  assert.equal(h.$('profilePoints').textContent,'3 分');
+  assert.equal(h.$('profileActivity').querySelector('time').dateTime,'2026-10-07T03:40:00.000Z');
+ }finally{h.d.window.close();}
+});
 test('profile DOM: user and admin share follow/message/own-edit behavior and logout clears editing fields',options,async()=>{
  for(const role of ['user','admin']){const h=await profileHarness(role);try{assert.equal(h.$('followBtn').hidden,false);assert.equal(h.$('profileMessage').hidden,false);assert.match(h.$('profileMessage').href,/messages.html\?user=/);assert.equal(h.w.document.querySelector('a[href="admin.html"]'),null);await h.click('followBtn');assert.ok(h.calls.some(c=>c[0]==='follow'));
  await h.click('profileFollowers');const b=h.$('profileCards').querySelector('button');assert.equal(b.textContent,'关注');b.click();await flush();assert.equal(b.textContent,'取消关注');}finally{h.d.window.close();}

@@ -1,0 +1,70 @@
+.points-icon {
+  display:inline-grid;
+  flex:none;
+  place-items:center;
+  width:1.35em;
+  aspect-ratio:1;
+  border:1px solid #70747f;
+  border-radius:50%;
+  background:linear-gradient(145deg,#f4f5f8 6%,#b7bac3 51%,#777d89 100%);
+  box-shadow:inset 0 0 0 1px #eef0f6a8,inset 0 0 0 2px #45495160,0 1px 2px #1719234d;
+  vertical-align:middle;
+}
+
+.points-icon::after {
+  content:"";
+  width:100%;
+  height:100%;
+  background:#121317;
+  mask:url("../assets/icon-dark.png") luminance center / 128% no-repeat;
+}
+
+:root {
+  --points-tint:#72798923;
+  --points-ink:#323745;
+}
+
+[data-theme="dark"] {
+  --points-tint:#c1c8db22;
+  --points-ink:#e2e6f2;
+}
+
+.points-action {
+  color:var(--points-ink);
+  --control-background:linear-gradient(155deg,var(--glass-shine),var(--points-tint) 70%) var(--glass-strong);
+}
+
+.glass-action-icon .points-icon { font-size:.88rem; }
+.album-card-title-row .points-action { margin-left:0; }
+
+.points-records { margin-top:22px;scroll-margin-top:90px; }
+.points-records h2,.points-records h4 { margin:0 0 9px;font-size:1rem; }
+.points-records[data-points-records="comment"] { margin-top:10px; }
+.points-records[data-points-records="comment"] h4 { font-size:.83rem;color:var(--muted); }
+.points-records[data-points-records="comment"] .points-card { padding:9px 12px;border-radius:17px; }
+.points-records[data-points-records="comment"] .encouragement-avatar { width:28px;height:28px; }
+.points-records[data-points-records="comment"] .encouragement-sender { flex-basis:110px; }
+.points-records[data-points-records="comment"] .points-card p { margin-top:5px;font-size:.82rem; }
+
+.points-card {
+  background:radial-gradient(220px 100px at 100% 0,var(--points-tint),transparent 90%),var(--glass-panel);
+}
+
+.points-amount { background:var(--points-tint);color:var(--points-ink); }
+.points-card .points-origin { color:var(--muted);font-size:.82rem; }
+.points-description { margin:12px 0;color:var(--muted);overflow-wrap:anywhere; }
+.points-grant-fields { border:0;padding:0;margin:0; }
+.points-grant-fields textarea { resize:vertical; }
+.points-account .points-grant-fields { display:grid;gap:7px; }
+.points-account .points-grant-fields button { justify-self:start; }
+.points-account label { font-weight:600;font-size:.9rem; }
+.points-account input,.points-account select,.points-account textarea {
+  width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:inherit;
+}
+.points-search>div { display:flex;gap:8px;margin:6px 0 10px; }
+.points-search button { flex:none; }
+.points-account-actions { display:flex;flex-wrap:wrap;gap:8px;margin-top:10px; }
+.points-account [role="status"].err,.points-dialog [role="status"].err { color:var(--danger-ink,#b94242); }
+[data-theme="dark"] .points-account [role="status"].err,[data-theme="dark"] .points-dialog [role="status"].err { color:#ff8e8e; }
+.home-comment-card > .points-action { align-self:flex-start; }

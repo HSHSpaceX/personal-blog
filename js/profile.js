@@ -4,9 +4,30 @@
   window.BlogTheme.setup();
   var $=function(id){return document.getElementById(id);};
   var target=null,generation=0,pageGeneration=0,tab='moment',offset=0,legacyRows=[],legacyIndex=0,pageStartLegacy=0,cursors=[],hasNext=false,mappedSeen=new Set();
+  var factsGeneration=0,levelGeneration=0,followers=0;
   function status(text,error){$('profileStatus').textContent=text;$('profileStatus').className='status-line '+(error?'err':'ok');}
   function clear(){if(window.ProfileComments)window.ProfileComments.clear();generation++;pageGeneration++;target=null;$('profileCards').replaceChildren();$('profileDetail').replaceChildren();$('profileLogout').hidden=true;$('profileEditor').hidden=true;$('profileOwnLinks').hidden=true;$('followBtn').hidden=true;$('profileMessage').hidden=true;$('profileMessage').removeAttribute('href');var levelEl=$('profileLevel');if(levelEl){levelEl.hidden=true;levelEl.replaceChildren();}
+    $('profileFacts').hidden=true;$('profilePoints').replaceChildren();$('profileActivity').replaceChildren();followers=0;
     ['profileUsernameInput','profileDisplayInput','profileBioInput','profileAvatarInput'].forEach(function(id){$(id).value='';});}
+  function Profile_RefreshFacts(profile,token){
+    if(!data.facts)return;
+    var request=++factsGeneration;
+    data.facts({username:profile.username}).then(function(facts){
+      if(token!==generation||request!==factsGeneration||!facts||facts.username!==profile.username)return;
+      $('profilePoints').textContent=facts.points+' 分';
+      $('profileActivity').replaceChildren(cards.activityTime(facts.last_activity_at));
+      $('profileFacts').hidden=false;
+    }).catch(function(){ /* Public profile facts can be temporarily unavailable. */ });
+  }
+  function Profile_RefreshLevel(profile,token){
+    if(!window.SiteLevels)return;
+    var request=++levelGeneration;
+    window.SiteLevels.profileLevel(profile,followers).then(function(info){
+      if(token!==generation||request!==levelGeneration)return;
+      var host=$('profileLevel');if(!host)return;
+      host.innerHTML=window.SiteLevels.profileCardHTML(info,{compact:true});host.hidden=false;
+    }).catch(function(){ /* Keep the rest of the profile usable. */ });
+  }
   async function load(){
     clear();var token=generation;
     document.querySelectorAll('[data-private-entry]').forEach(function(el){el.hidden=true;});
@@ -18,17 +39,14 @@
       var loaded=await data.profile(query);if(token!==generation)return;target=loaded;
       if(!target)throw Error('找不到该用户资料。');
       $('profileName').textContent=target.display_name||target.username;$('profileUsername').textContent='@'+target.username;$('profileBio').textContent=target.bio||'还没有简介。';$('profileAvatar').src=cards.avatar(target.avatar_url);
+      Profile_RefreshFacts(target,token);
       var own=!!auth.user()&&auth.user().id===target.id;$('profileOwnLinks').hidden=!own;$('profileLogout').hidden=!own;$('profileMessage').hidden=own;var messageTarget='messages.html?user='+encodeURIComponent(target.id);$('profileMessage').href=auth.user()?messageTarget:'login.html?next='+encodeURIComponent(messageTarget);
       $('profileEditor').hidden=!own||params.get('edit')!=='1';
       if(own){$('profileUsernameInput').value=target.username;$('profileDisplayInput').value=target.display_name;$('profileBioInput').value=target.bio;}
       if(auth.user()&&!own){$('followBtn').hidden=false;var following=await window.BlogData.following(target.id);if(token!==generation)return;$('followBtn').textContent=following?'取消关注':'关注';}
       var counts=await data.counts(target.id);if(token!==generation)return;$('profileFollowers').textContent=counts[0]+' 粉丝';$('profileFollowing').textContent=counts[1]+' 关注';
-      if(window.SiteLevels){
-        window.SiteLevels.profileLevel(target,Number(counts[0])||0).then(function(info){
-          if(token!==generation)return;var host=$('profileLevel');if(!host||!window.SiteLevels)return;
-          host.innerHTML=window.SiteLevels.profileCardHTML(info,{compact:true});host.hidden=false;
-        }).catch(function(){/* 等级只是装饰，失败时保持隐藏 */});
-      }
+      followers=Number(counts[0])||0;
+      Profile_RefreshLevel(target,token);
       tab=params.get('tab')||'moment';if(!['moment','article','album','comment','likes','followers','following'].includes(tab))tab='moment';
       await changeTab(tab,true);
       if(token!==generation)return;
@@ -75,5 +93,10 @@
     }catch(e){if(token===generation)status(e.message,true);}finally{$('profileSave').disabled=false;}});
   $('followBtn').addEventListener('click',async function(){var token=generation;if(!auth.user()||!target)return;try{$('followBtn').disabled=true;await window.BlogData.toggleFollow(target.id);if(token===generation)await load();}catch(e){if(token===generation)status(e.message,true);}finally{$('followBtn').disabled=false;}});
   $('profileLogout').addEventListener('click',async function(){clear();await auth.signOut();await load();});
+  document.addEventListener('shiguang-points-change',function(event){
+    if(!target||event.detail?.username&&event.detail.username!==target.username)return;
+    Profile_RefreshFacts(target,generation);
+    Profile_RefreshLevel(target,generation);
+  });
   window.addEventListener('popstate',load);document.addEventListener('blog-auth-change',load);load();
 })();

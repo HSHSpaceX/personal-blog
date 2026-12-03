@@ -16,11 +16,15 @@
       if(c.parent_id)row.appendChild(node('p','回复评论','muted'));
       var actions=node('div',undefined,'comment-foot'),encourage=window.Encouragements?.commentButton(c);
       if(encourage)actions.appendChild(encourage);
+      var points=window.ShiguangPoints?.comment(c);
+      if(points)actions.append(points.button);
       if(auth.user()){var b=node('button','回复','comment-reply-btn');b.type='button';b.addEventListener('click',function(){reply=c.id;status.textContent='正在回复 '+(c.display_name||c.username||'用户');});actions.appendChild(b);
         if(c.author_id===auth.user().id){var link=node('a','编辑我的评论','btn');link.rel='nofollow';link.href='account.html?comment='+encodeURIComponent(c.id)+'#my-comments';link.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true">';link.setAttribute('title','编辑我的评论');link.setAttribute('aria-label','编辑我的评论');actions.appendChild(link);}}
       if(actions.children.length)row.appendChild(actions);
+      if(points)row.append(points.records);
       slot.appendChild(row);
     });
+    window.ShiguangPoints?.loadComments(slot);
     if(!result.data.length)slot.appendChild(node('p','暂无公开评论。'));
     var paging=node('div',undefined,'admin-row');
     [['上一页评论',offset===0,-20],['下一页评论',result.data.length<20,20]].forEach(function(entry){var b=node('button',entry[0],'btn');b.type='button';b.disabled=entry[1];b.addEventListener('click',function(){offset+=entry[2];var request=++generation;page(request).catch(function(e){if(request===generation)status.textContent=e.message;});});paging.appendChild(b);});slot.appendChild(paging);

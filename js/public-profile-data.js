@@ -11,6 +11,14 @@
     if(query.id&&!window.CommunitySchema.uuid(query.id))throw Error('无效用户链接。');
     return value(await db.from('profiles').select(fields).eq(query.username?'username':'id',query.username||query.id).maybeSingle());
   }
+  async function PublicProfile_GetFacts(query){
+    if(query.itemId){
+      if(!window.CommunitySchema.uuid(query.itemId))throw Error('无效内容链接。');
+      return rpc('community_profile_facts',{p_item_id:query.itemId});
+    }
+    if(!/^[a-zA-Z0-9_]{3,30}$/.test(query.username||''))throw Error('无效用户名。');
+    return rpc('community_profile_facts',{p_username:query.username});
+  }
   function page(name,id,offset,type){var args={p_user_id:id,p_limit:20,p_offset:offset};if(type)args.p_type=type;return rpc(name,args);}
   function legacy(type){
     var rows=[];
@@ -28,7 +36,7 @@
     var match=legacy(card.kind).find(function(p){return p.target_id===card.target_id;});
     return match?Object.assign({},match,{liked_at:card.liked_at}):null;
   }
-  window.PublicProfileData={profile:profile,legacy:legacy,resolveLegacy:resolveLegacy,
+  window.PublicProfileData={profile:profile,facts:PublicProfile_GetFacts,legacy:legacy,resolveLegacy:resolveLegacy,
     search:function(query,offset){query=String(query||'').trim();if(Array.from(query).length<2||Array.from(query).length>80)throw Error('用户搜索请输入 2–80 个字符。');return rpc('profile_search',{p_query:query,p_limit:20,p_offset:offset||0}).catch(function(error){if(['PGRST202','42883'].includes(error.code))throw Error('用户搜索暂不可用，请站长完成第二轮数据库升级；其他内容搜索仍可使用。');throw error;});},
     counts:async function(id){return Promise.all([rpc('follower_count',{p_target_id:id}),rpc('following_count',{p_user_id:id})]);},
     followers:function(id,offset){return page('profile_followers',id,offset);},following:function(id,offset){return page('profile_following',id,offset);},

@@ -127,6 +127,14 @@ test('等级卡恢复完整版：钻石 V 卡头 + 要求列表 + 进度条 + �
   assert.match(card, /class="level-ladder"/);
 });
 
+test('拾光分可直升 V4–V7，并保留公开贡献达到的更高等级', () => {
+  const L = levels();
+  assert.deepEqual([0,1,2,3,4,5,100].map(points => L.levelOf({ points }).level), [0,4,5,6,6,7,7]);
+  assert.equal(L.levelOf({ points: 1, article: 80, featured: 15, album: 18 }).level, 7);
+  assert.equal(L.levelOf({ points: 4 }).nextPoints, 5);
+  assert.match(L.profileCardHTML(L.levelOf({ points: 4 })), /再获 1 拾光分也可达到 V7/);
+});
+
 test('满级状态：卡片带 is-max / data-max', () => {
   const L = levels();
   const info = L.levelOf({ article: 80, featured: 15, album: 18, comment: 200 });
@@ -165,13 +173,19 @@ test('批量等级：按文章/精选/画册/评论四类计算，不发粉丝 R
   assert.equal(calls.filter((url) => url.includes('/rpc/follower_count')).length, 0);
 });
 
-test('批量等级：无内容统一 V0，无管理员保底', async () => {
+test('批量等级：无内容时读取公开拾光分并保留 V0 回退', async () => {
   const id = '778ac0a8-0693-4eb1-8b6e-81f1b96f697d';
   const calls = [];
-  const fake = async (url) => {
+  let points = 0;
+  const fake = async (url, options) => {
     calls.push(String(url));
     if (url.includes('/rest/v1/content_items')) return { ok: true, json: async () => [] };
     if (url.includes('/rest/v1/comments')) return { ok: true, json: async () => [] };
+    if (url.endsWith('/rpc/community_point_totals')) {
+      assert.equal(options.method, 'POST');
+      assert.deepEqual(JSON.parse(options.body), { p_user_ids: [id] });
+      return { ok: true, json: async () => [{ user_id: id, points }] };
+    }
     return { ok: true, json: async () => [] };
   };
   const context = { window: {}, URL, AbortSignal, Promise, Number, Math, Error, String, Object, Array };
@@ -181,6 +195,10 @@ test('批量等级：无内容统一 V0，无管理员保底', async () => {
   vm.runInNewContext(read('js/levels.js'), context);
   const map = await context.window.SiteLevels.fetchMany([id]);
   assert.equal(map[id].level, 0);
+  points = 3;
+  const rewarded = await context.window.SiteLevels.fetchMany([id]);
+  assert.equal(rewarded[id].level, 6);
+  assert.equal(rewarded[id].points, 3);
 });
 
 test('评论等级标识：有等级才渲染，带 V 字与等级名', () => {
@@ -231,6 +249,9 @@ test('公开计数只请求已发布/已审核数据，并且不发送任何凭�
     // 内容表只统计已发布版本；评论表只统计已审核（公开）评论。
     if (/\/rest\/v1\/comments/.test(call.url)) {
       assert.match(call.url, /status=eq\.approved/);
+    } else if (call.url.endsWith('/rpc/community_point_totals')) {
+      assert.equal(call.options.method, 'POST');
+      assert.deepEqual(JSON.parse(call.options.body).p_user_ids, ['778ac0a8-0693-4eb1-8b6e-81f1b96f697d']);
     } else {
       assert.match(call.url, /published_revision_id=not\.is\.null/);
     }

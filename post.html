@@ -9,9 +9,10 @@
   <meta property="og:type" content="article">
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612020002">
+  <link rel="stylesheet" href="css/style.css?v=202612030001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
+  <link rel="stylesheet" href="css/points.css?v=202612030001">
   <link rel="stylesheet" href="assets/vendor/katex-0.16.11/katex.min.css">
   <script id="legacy-redirect">
     var legacySlug = new URLSearchParams(location.search).get('slug');
@@ -86,9 +87,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             <span id="postReading"></span>
           </span>
+          <span class="post-byline" id="postAuthor"></span>
         </div>
-        <div class="post-tags" id="postTags"></div>
-        <div id="postAuthor"></div>
+        <div class="post-details">
+          <section class="aside-card post-detail-card post-summary-card" id="postSummaryCard" aria-labelledby="postSummaryHeading" hidden>
+            <h2 id="postSummaryHeading">摘要</h2>
+            <p id="postSummary"></p>
+          </section>
+          <section class="aside-card post-detail-card post-tags-card" id="postTagsCard" aria-labelledby="postTagsHeading" hidden>
+            <h2 id="postTagsHeading">标签</h2>
+            <div class="post-tags" id="postTags"></div>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -106,6 +116,16 @@
             </section>
           </div>
           <aside class="post-aside">
+            <section class="aside-card post-author-card" id="postAuthorCard" aria-labelledby="postAuthorHeading" hidden>
+              <h2 id="postAuthorHeading">作者</h2>
+              <div id="postAuthorIdentity" class="post-author-identity"></div>
+              <div id="postAuthorLevel" class="post-author-level" hidden></div>
+              <p id="postAuthorBio" class="post-author-bio" hidden></p>
+              <dl id="postAuthorFacts" class="post-author-facts" hidden>
+                <div><dt>已发表</dt><dd id="postAuthorCount"></dd></div>
+                <div><dt>最近公开活动</dt><dd id="postAuthorActivity"></dd></div>
+              </dl>
+            </section>
             <div class="aside-card like-box">
               <span class="like-label">觉得这篇有帮助？点个赞</span>
               <button class="like-btn" id="likeBtn" type="button">
@@ -172,15 +192,17 @@
   <script src="js/theme.js?v=202611261400"></script>
   <script src="js/config.js?v=202611261400"></script>
   <script src="js/auth.js?v=202612010001"></script>
-  <script src="js/blog-data.js?v=202612010003"></script>
+  <script src="js/blog-data.js?v=202612030001"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/urls.js?v=202611261400"></script>
   <script src="js/community-schema.js?v=202611300001"></script>
-  <script src="js/community-public.js?v=202611300001"></script>
+  <script src="js/community-public.js?v=202612030001"></script>
   <script src="js/boot.js?v=202612010001"></script>
-  <script src="js/public-cards.js?v=202611261400"></script>
-  <script src="js/encouragements.js?v=202612010002"></script>
-  <script src="js/levels.js?v=202611290004"></script>
-  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=202612010002"></script>
+  <script src="js/public-cards.js?v=202612030001"></script>
+  <script src="js/public-profile-data.js?v=202612030001"></script>
+  <script src="js/encouragements.js?v=202612030001"></script>
+  <script src="js/points.js?v=202612030001"></script>
+  <script src="js/levels.js?v=202612030001"></script>
+  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=202612030001"></script>
 </body>
 </html>

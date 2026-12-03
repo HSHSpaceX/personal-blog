@@ -73,10 +73,15 @@
     var actions=cards.node('div',undefined,'comment-foot');
     var encourage=window.Encouragements?.commentButton(c);
     if(encourage)actions.append(encourage);
+    var points=window.ShiguangPoints?.comment(c);
+    if(points)actions.append(points.button);
     var button=cards.node('button','回复','comment-reply-btn');button.type='button';
     button.onclick=function(){reply=c.id;cancel.hidden=false;status.textContent='回复 @'+(c.display_name||c.username||'读者');if(editor)editor.focus();else input.focus();};
-    actions.append(button);row.append(actions);list.append(row);
+    actions.append(button);row.append(actions);
+    if(points)row.append(points.records);
+    list.append(row);
    });
+   window.ShiguangPoints?.loadComments(list);
    if(!result.data.length)list.append(cards.node('p','还没有评论。','empty-state'));
    if(offset||result.data.length===20){
     [['上一页',offset===0,-20],['下一页',result.data.length<20,20]].forEach(function(entry){

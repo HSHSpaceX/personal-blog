@@ -47,11 +47,12 @@
       var cover = album.photos[0] ? '<img src="' + escapeHtml(album.photos[0].src) + '" alt="'+escapeHtml(album.title)+'" loading="lazy">' : '<div class="album-cover-empty">暂无照片</div>';
       var badge = album.visibility === 'private' ? '<span class="album-badge">仅我可见</span>' : '';
       var encourage = album.visibility==='private' ? null : window.Encouragements?.contentButton('album',album);
+      var points=window.ShiguangPoints?.albumButton(album);
       return '' +
         '<article class="album-card">' +
           '<a class="album-cover-link" href="' + albumURL(album) + '"><div class="album-cover">' + cover + '</div></a>' +
           '<div class="album-card-body">' +
-            '<div class="album-card-title-row"><h3><a href="' + albumURL(album) + '">' + escapeHtml(album.title) + '</a></h3>' + badge + (encourage?.outerHTML||'') + '</div>' +
+            '<div class="album-card-title-row"><h3><a href="' + albumURL(album) + '">' + escapeHtml(album.title) + '</a></h3>' + badge + (encourage?.outerHTML||'') + (points?.outerHTML||'') + '</div>' +
             Gallery_Author(album).outerHTML +
             '<div class="album-card-meta"><span>' + album.photos.length + ' 张照片</span><span>' + escapeHtml(album.created || '') + '</span></div>' +
           '</div>' +
@@ -87,6 +88,7 @@
       $('albumTitle').textContent = '图册不存在或不可见';
       $('albumMeta').replaceChildren();$('albumDescription').hidden=true;
       $('photoGrid').innerHTML = '<p class="empty-state">内容不可用。</p>';
+      window.ShiguangPoints?.showAlbum(null,actions,$('photoGrid'));
       window.CommunityDiscussion?.clear();
       return;
     }
@@ -108,6 +110,7 @@
       '</figure>';
     }).join('');
     if(!album.photos.length)grid.innerHTML='<p class="empty-state">暂无照片。</p>';
+    window.ShiguangPoints?.showAlbum(album,actions,grid);
     window.CommunityDiscussion?.show(album.community?album.id:null,actions);
   }
 

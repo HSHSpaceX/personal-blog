@@ -141,6 +141,7 @@
 
   function Encourage_ShowArticle(post) {
     if(post?.slug===article?.id)return;
+    window.ShiguangPoints?.showArticle(post);
     article=post?{kind:'article',id:post.slug}:null;articleRead++;articleCursor=null;
     $('postActions').hidden=!post;$('postEncouragements').hidden=true;
     $('postEncouragementList').replaceChildren();

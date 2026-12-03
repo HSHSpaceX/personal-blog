@@ -8,6 +8,14 @@
     var img=node('img');img.src=avatar(p.avatar_url);if(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.id||p.author_id||''))img.dataset.avatarId=p.author_id||p.id;else if(valid)img.dataset.avatarUser=username;img.alt=p.username==='hshspacex'&&p.display_name==='HSH(站长)'?'HSH站长头像':(p.display_name||username||'用户')+'的头像';img.width=36;img.height=36;a.appendChild(img);
     a.appendChild(node('span',(p.display_name||username||'已注销用户')+(valid?' / @'+username:'')));return a;
   }
+  function PublicCard_ActivityTime(value){
+    var stamp=typeof value==='string'?Date.parse(value):NaN;
+    if(!Number.isFinite(stamp))return node('span','暂无公开活动');
+    var date=new Date(stamp);
+    var time=node('time',new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'}).format(date));
+    time.dateTime=date.toISOString();
+    return time;
+  }
   function safeLink(path){try{var u=new URL(path,location.href);if(u.origin===location.origin&&['/profile.html','/moments.html','/gallery.html','/about.html'].includes(u.pathname)||u.origin===location.origin&&/^\/posts\/[a-z0-9_-]+\.html$/i.test(u.pathname))return u.href;}catch(e){}return null;}
   function content(card,detail){
     var n=node('article',undefined,'public-content-card'),h=node('h3',card.title||({moment:'动态',album:'图册',article:'文章',comment:'评论'}[card.kind]));n.appendChild(author(card));n.appendChild(h);
@@ -31,7 +39,7 @@
     if(actions.childNodes.length)n.appendChild(actions);
     return n;
   }
-  window.PublicCards={node:node,author:author,content:content,avatar:avatar};
+  window.PublicCards={node:node,author:author,activityTime:PublicCard_ActivityTime,content:content,avatar:avatar};
   // Refresh only public avatars. Never infer an author from their name/role,
   // change content ownership, or send the viewer's private session credentials.
   var avatarCache=new Map(),avatarPending=new Set(),avatarScheduled=false;

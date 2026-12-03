@@ -2,9 +2,7 @@
  * 纯前端实现，只读取已公开的数据（静态内容、公开快照、公开计数），
  * 不写入数据，也不访问私信、私有附件或未审核内容。
  *
- * 等级不按经验值累加，而是直接看质量与数量：精选、文章、画册、动态、评论、粉丝。
- * 升级到某一级只需达到该级门槛的一半及以上（向上取整），不要求全部满足；
- * 但精选仍是核心权重项，光靠数量堆不上高等级。 */
+ * 等级由公开贡献和管理员发放的拾光分共同决定，取两条规则中达成的最高等级。 */
 (function (root) {
   'use strict';
 
@@ -30,6 +28,8 @@
     { level: 6, name: '核心创作者', need: { count: 2, article: 50, featured: 10, album: 12, comment: 120 } },
     { level: 7, name: '拾光殿堂', need: { count: 3, article: 80, featured: 15, album: 18, comment: 200 } }
   ];
+  var POINT_REQUIREMENTS = { 4: 1, 5: 2, 6: 3, 7: 5 };
+  var POINT_BATCH_SIZE = 100;
 
   var UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -74,12 +74,14 @@
     return row ? row.name : '';
   }
 
-  /* 按数量判定等级：取所有「任意 N 项达标」等级中最高的一个。 */
+  /* 取公开贡献和拾光分共同能达到的最高等级。 */
   function levelOf(counts) {
     var source = counts || {};
+    var points = number(source.points);
     var index = 0;
     LEVELS.forEach(function (row, i) {
-      if (meets(source, row.need)) index = i;
+      var requiredPoints = POINT_REQUIREMENTS[row.level];
+      if (meets(source, row.need) || (requiredPoints && points >= requiredPoints)) index = i;
     });
     var current = LEVELS[index];
     var next = LEVELS[index + 1] || null;
@@ -103,8 +105,10 @@
       level: current.level,
       name: current.name,
       counts: source,
+      points: points,
       nextLevel: next ? next.level : null,
       nextName: next ? next.name : null,
+      nextPoints: next ? POINT_REQUIREMENTS[next.level] || null : null,
       nextCount: nextCount,
       requirements: rows,
       metRequired: metRows.length,
@@ -201,6 +205,27 @@
     });
   }
 
+  async function Levels_FetchPoints(settings, ids) {
+    var pointTotals = Object.create(null);
+    if (!root.fetch) return pointTotals;
+    var url = String(settings.SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1/rpc/community_point_totals';
+    for (var offset = 0; offset < ids.length; offset += POINT_BATCH_SIZE) {
+      var batch = ids.slice(offset, offset + POINT_BATCH_SIZE);
+      try {
+        var response = await root.fetch(url, {
+          method: 'POST', headers: headers(settings, { 'Content-Type': 'application/json' }),
+          credentials: 'omit', cache: 'no-store', signal: signal(), body: JSON.stringify({ p_user_ids: batch })
+        });
+        if (!response.ok) continue;
+        var rows = await response.json();
+        if (Array.isArray(rows)) rows.forEach(function (row) {
+          if (row && batch.includes(row.user_id)) pointTotals[row.user_id] = number(row.points);
+        });
+      } catch (error) { /* Contribution-based levels remain available if points cannot be read. */ }
+    }
+    return pointTotals;
+  }
+
   /* 只统计已公开的条目：已发布文章/动态/图册 + 已审核评论。 */
   function fetchStats(id) {
     var settings = config();
@@ -216,9 +241,11 @@
       ['moment', 'content_items', type('moment')],
       ['comment', 'comments', { user_id: 'eq.' + id, status: 'eq.approved' }]
     ];
-    return Promise.all(jobs.map(function (job) {
+    var countJobs = jobs.map(function (job) {
       return restCount(settings, job[1], job[2]).then(function (count) { return [job[0], count]; });
-    })).then(function (rows) {
+    });
+    countJobs.push(Levels_FetchPoints(settings, [id]).then(function (totals) { return ['points', totals[id] || 0]; }));
+    return Promise.all(countJobs).then(function (rows) {
       var counts = emptyCounts('server');
       counts.missing = [];
       var partial = false;
@@ -248,7 +275,7 @@
       author_id: filter, published_revision_id: 'not.is.null'
     });
     var commentRows = restRows(settings, 'comments', 'user_id', { user_id: filter, status: 'eq.approved' });
-    return Promise.all([contentRows, commentRows]).then(function (results) {
+    return Promise.all([contentRows, commentRows, Levels_FetchPoints(settings, unique)]).then(function (results) {
       var counts = {};
       unique.forEach(function (id) { counts[id] = emptyCounts('server'); });
       var ok = true;
@@ -271,6 +298,7 @@
       } else { ok = false; }
       var out = {};
       unique.forEach(function (id) {
+        counts[id].points = results[2][id] || 0;
         counts[id].partial = !ok;
         out[id] = levelOf(counts[id]);
       });
@@ -366,6 +394,7 @@
           REQUIREMENTS.filter(function (item) { return row.need[item.key] !== undefined; })
             .map(function (item) { return item.label + ' ' + row.need[item.key]; }).join(' · ') +
           (rowCount ? '（任意 ' + rowCount + ' 项）' : '') +
+          (POINT_REQUIREMENTS[row.level] ? ' · 或 ' + POINT_REQUIREMENTS[row.level] + ' 拾光分' : '') +
           '</span>' +
           '</li>';
       }).join('') + '</ol></details>';
@@ -382,8 +411,9 @@
         '<span class="level-bar-fill" style="width:' + percent + '%"></span>' +
       '</div>' +
       '<p class="level-hint">' + escape(hint) + '</p>' +
+      (info.nextPoints ? '<p class="level-note">再获 ' + escape(info.nextPoints - info.points) + ' 拾光分也可达到 V' + escape(info.nextLevel) + '。</p>' : '') +
       detail +
-      '<p class="level-note">' + escape(info.partial ? '部分公开数据暂时无法读取，稍后会自动补全。' : '按已发布的文章、画册与已审核评论计算，任意 N 项达标即可升级。') + '</p>' +
+      '<p class="level-note">' + escape(info.partial ? '部分公开数据暂时无法读取。' : '等级取公开贡献与拾光分所达成的最高一级。') + '</p>' +
       '</div>';
   }
 
@@ -405,5 +435,8 @@
     profileCardHTML: profileCardHTML
   };
   root.SiteLevels = api;
+  if (root.document) root.document.addEventListener('shiguang-points-change', function () {
+    decorateComments(root.document);
+  });
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'object' ? window : globalThis);

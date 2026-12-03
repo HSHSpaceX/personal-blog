@@ -136,6 +136,33 @@
       p_target_kind:kind, p_target_id:id, p_amount:amount, p_reason:reason, p_request_id:requestId
     });
   }
+  async function Points_ReadPublic(name,args) {
+    await auth.ready();
+    var client=auth.publicClient?auth.publicClient():db();
+    return value(await client.rpc(name,args));
+  }
+  function Points_TargetPage(kind,id,before) {
+    return Points_ReadPublic('community_target_points',{
+      p_target_kind:kind,p_target_id:id,p_before:before?.created_at||null,p_before_id:before?.id||null
+    });
+  }
+  function Points_CommentPages(ids) {
+    return Points_ReadPublic('community_comment_points',{p_comment_ids:ids});
+  }
+  function Points_SentPage(before) {
+    auth.requireAdmin();
+    return personalRpc('community_points_sent',{p_before:before?.created_at||null,p_before_id:before?.id||null});
+  }
+  function Points_Grant(kind,id,amount,reason,requestId) {
+    auth.requireAdmin();
+    return personalRpc('community_grant_points',{
+      p_target_kind:kind,p_target_id:id,p_amount:amount,p_reason:reason,p_request_id:requestId
+    });
+  }
+  function Points_SearchRecipients(query) {
+    auth.requireAdmin();
+    return Points_ReadPublic('profile_search',{p_query:query,p_limit:12,p_offset:0});
+  }
   async function messageUnreadCount() {
     var values = await Promise.all([notificationCount(false), dmUnreadCount()]);
     return values[0] + values[1];
@@ -227,6 +254,8 @@
   window.BlogData = {reviewCount:Review_Count, errorMessage:Backend_FormatError, listComments: listComments, addComment: addComment, listModeration: listModeration,
     coinBalance:Coin_Balance, coinStatement:Coin_Statement, articleEncouragements:Coin_ListEncouragements, sendEncouragement:Coin_SendEncouragement,
     targetEncouragements:Coin_TargetEncouragements, sendTargetEncouragement:Coin_SendTargetEncouragement,
+    targetPoints:Points_TargetPage, commentPoints:Points_CommentPages, pointsSent:Points_SentPage,
+    grantPoints:Points_Grant, pointsRecipients:Points_SearchRecipients,
     listLatestComments: listLatestComments,
     listNotifications: listNotifications, notificationCount: notificationCount, markNotificationsRead: markNotificationsRead, dmUnreadCount: dmUnreadCount, messageUnreadCount: messageUnreadCount,
     moderateComment: moderateComment, deleteComment: deleteComment, likes: likes, toggleLike: toggleLike,

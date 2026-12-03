@@ -73,7 +73,7 @@ test('account gives admin the same social overview plus review links and purges 
   assert.match(h.elements.accountConnections.textContent,/4 位关注者/);
   assert.equal(h.elements['review-center'].hidden,false);
   assert.equal(h.elements['review-policies'].hidden,false);
-  assert.equal(h.elements.accountAdminNav.children.length,5);
+  assert.equal(h.elements.accountAdminNav.children.length,6);
   assert.equal(h.elements.accountReviewLinks.children[0].href,'account.html#comment-moderation');
   assert.ok(h.elements.accountReviewLinks.children.every(link=>link.rel==='nofollow'));
   h.change('user'); await flush();

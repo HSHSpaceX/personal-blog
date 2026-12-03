@@ -6,7 +6,7 @@
 
 ## A. migration 正式顺序
 
-当前共 31 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
+当前共 32 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
 
 1. 202609300001_invite_auth.sql
 2. 202609300002_private_reactions.sql
@@ -39,6 +39,7 @@
 29. 202611300002_shiguang_coins.sql
 30. 202612010001_encouragement_targets.sql
 31. 202612010002_coin_statement.sql
+32. 202612030001_shiguang_points.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 
@@ -49,6 +50,8 @@
 第 30 项将鼓励扩展到公开图册、动态和已审核评论。原有文章记录保留，公开记录增加赠送者头像。发布前端前先应用迁移并核对三类新对象的收币权限、余额与通知。
 
 第 31 项开放本人拾光币流水和汇总的只读查询。发布前端前验证访客无法调用，切换账号后只能看到当前账号的明细。发放条件与核对方法见 [拾光币发放手册](SHIGUANG_COIN_ISSUANCE.md)。
+
+第 32 项新增管理员拾光分发放、本人发放记录和公开作品上的加分胶囊。个人主页展示拾光分及最近一次公开活动。1、2、3、5 分分别达到 V4、V5、V6、V7，账号取公开贡献与拾光分所达成的最高等级。发布前端前核对管理员校验、操作重试、等级奖励以及私有内容不可读。
 
 第 18 项必须在 202610070004_category_raw_length.sql 之后执行，用于统一富文本编辑器的安全结构化正文 `body.document = { version: 1, blocks: [...] }`。未应用时，新版 Community 富文本保存可能失败；前端错误提示不能代替迁移，也不能通过放松 RLS 修复。
 

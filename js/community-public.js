@@ -6,6 +6,13 @@
  var ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','application/pdf':'pdf','text/plain':'txt'};
  function escape(value){return String(value||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function description(item){var text=String(item.body.summary||item.body.text||item.body.description||item.title).replace(/\s+/g,' ').trim();while(Array.from(text).length<25)text+=' · '+item.title+'，阅读作者分享的社区记录与生活思考。';return Array.from(text).slice(0,155).join('');}
+ function Content_ArticleSummary(post){
+  var body=post.public_item&&post.public_item.body;
+  if(!body)return String(post.excerpt||'').trim();
+  if(body.summary&&body.summary.trim())return body.summary.trim();
+  var chars=Array.from(String(body.text||'').replace(/\s+/g,' ').trim());
+  return chars.length>160?chars.slice(0,160).join('')+'…':chars.join('');
+ }
  function mediaURL(url,item,asset){try{var u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/storage/v1/object/public/published-media/community/'+item.id+'/'+item.revision_id+'/'+asset.id+'.'+ext[asset.mime_type];}catch(e){return false;}}
  function validate(snapshot){
   if(!snapshot||snapshot.version!==1||!Array.isArray(snapshot.items)||Object.keys(snapshot).some(function(k){return !['version','items','deleted'].includes(k);}))throw Error('INVALID_SNAPSHOT');
@@ -43,6 +50,6 @@
  function mergePosts(legacy,data){return Content_MergeLegacy(legacy,posts(data),'slug','article',data);}
  function Content_MergeMoments(legacy,data){return Content_MergeLegacy(legacy,moments(data),'id','moment',data);}
  function Content_MergeAlbums(legacy,data){return Content_MergeLegacy(legacy,albums(data),'id','album',data);}
- var api={validate:validate,escape:escape,description:description,target:target,articleHTML:articleHTML,aiDisclosureHTML:Content_AiDisclosureHTML,bodyHTML:bodyHTML,authorHTML:authorHTML,posts:posts,moments:moments,albums:albums,mergePosts:mergePosts,mergeMoments:Content_MergeMoments,mergeAlbums:Content_MergeAlbums};
+ var api={validate:validate,escape:escape,description:description,target:target,articleHTML:articleHTML,articleSummary:Content_ArticleSummary,aiDisclosureHTML:Content_AiDisclosureHTML,bodyHTML:bodyHTML,authorHTML:authorHTML,posts:posts,moments:moments,albums:albums,mergePosts:mergePosts,mergeMoments:Content_MergeMoments,mergeAlbums:Content_MergeAlbums};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.CommunityPublic=api;
 })(typeof window==='object'?window:globalThis);
