@@ -19,11 +19,12 @@ export async function onRequest({ request, env }) {
     return Sync_Reply(401, { code: 'session_required' });
   }
 
+  // Pages supports manual redirects on older compatibility dates. Never forward either credential to a redirect target.
   try {
     const verified = await fetch(AUTH_CHECK_URL, {
       method: 'POST',
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: authorization, 'Content-Type': 'application/json' },
-      body: '{}', redirect: 'error', signal: AbortSignal.timeout(8_000)
+      body: '{}', redirect: 'manual', signal: AbortSignal.timeout(8_000)
     });
     if (verified.status === 401 || verified.status === 403) return Sync_Reply(401, { code: 'session_required' });
     if (!verified.ok) return Sync_Reply(503, { code: 'authorization_unavailable' });
@@ -38,7 +39,7 @@ export async function onRequest({ request, env }) {
   let dispatch;
   try {
     dispatch = await fetch(DISPATCH_URL, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12_000),
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12_000),
       headers: {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json', 'User-Agent': 'hsh-personal-blog-pages',

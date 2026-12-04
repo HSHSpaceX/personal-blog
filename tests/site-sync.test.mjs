@@ -57,7 +57,7 @@ test('site sync requires a verified administrator and a server-side configuratio
   const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(String(url), authUrl);
     assert.equal(options.method, 'POST');
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     assert.equal(options.headers.Authorization, 'Bearer ' + token);
     assert.equal(options.body, '{}');
     return Response.json(false);
@@ -72,7 +72,11 @@ test('site sync requires a verified administrator and a server-side configuratio
   const unconfigured = await onRequest({ request: request(), env: {} });
   assert.equal(unconfigured.status, 503);
   assert.deepEqual(await unconfigured.json(), { code: 'sync_not_configured' });
-  assert.equal(fetch.mock.callCount(), 3);
+  fetch.mock.mockImplementation(async () => Response.redirect('https://different.invalid', 307));
+  const redirected = await onRequest({ request: request(), env });
+  assert.equal(redirected.status, 503);
+  assert.deepEqual(await redirected.json(), { code: 'authorization_unavailable' });
+  assert.equal(fetch.mock.callCount(), 4);
 });
 
 test('site sync dispatches only the existing main workflow and validates GitHub acceptance', async t => {
@@ -87,7 +91,7 @@ test('site sync dispatches only the existing main workflow and validates GitHub 
     if (String(url) === authUrl) return Response.json(true);
     assert.equal(String(url), dispatchUrl);
     assert.equal(options.method, 'POST');
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     assert.equal(options.headers.Authorization, 'Bearer ' + env.COMMUNITY_SYNC_GITHUB_TOKEN);
     assert.equal(options.headers['X-GitHub-Api-Version'], '2026-03-10');
     assert.deepEqual(JSON.parse(options.body), { ref: 'main' });
@@ -110,11 +114,16 @@ test('site sync dispatches only the existing main workflow and validates GitHub 
   assert.equal(rejected.status, 502);
   assert.deepEqual(await rejected.json(), { code: 'dispatch_rejected' });
 
+  mockGitHub.mock.mockImplementation(async () => Response.redirect('https://different.invalid', 307));
+  const redirected = await onRequest({ request: request(), env });
+  assert.equal(redirected.status, 502);
+  assert.deepEqual(await redirected.json(), { code: 'dispatch_rejected' });
+
   mockGitHub.mock.mockImplementation(async () => { throw new Error(env.COMMUNITY_SYNC_GITHUB_TOKEN); });
   const timeout = await onRequest({ request: request(), env });
   assert.equal(timeout.status, 502);
   assert.deepEqual(await timeout.json(), { code: 'dispatch_unconfirmed' });
-  assert.equal(mockGitHub.mock.callCount(), 4);
+  assert.equal(mockGitHub.mock.callCount(), 5);
 });
 
 test('site settings button submits once and clears a late result on administrator demotion', {
