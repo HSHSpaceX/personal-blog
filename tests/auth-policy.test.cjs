@@ -190,9 +190,9 @@ test('logout, clear, demotion and account change purge every retired PAT input',
  assert.doesNotMatch(read('js/admin.js'),/var token\s*=/);
 });
 
-function authHarness({configured=true, initial=null, role='user', hash='', search='', missing=true, getUserGate=null, hidden=false} = {}) {
+function authHarness({configured=true, initial=null, role='user', hash='', search='', missing=true, getUserGate=null, roleGate=null, roleError=false, visitFailures=0, hidden=false, prerendering=false} = {}) {
   let current=initial, listener, failSignOut=false, getUserCount=0, now=Date.parse('2026-12-03T08:00:00Z');
-  const notifications=[], replacements=[], calls=[], visits=[], visitEvents=[], documentEvents={}, windowEvents={};
+  const notifications=[], replacements=[], calls=[], visits=[], visitEvents=[], visitRetryTimers=[], documentEvents={}, windowEvents={};
   const location={hash,search,replace:(value)=>replacements.push(value)};
   const client={auth:{
     getUser:async()=>{getUserCount++; if (getUserGate) await getUserGate; return {data:{user:current},error:!current && missing ? {name:'AuthSessionMissingError'} : null};},
@@ -201,14 +201,17 @@ function authHarness({configured=true, initial=null, role='user', hash='', searc
     signOut:async()=>({data:{},error:failSignOut ? Error('network failure') : null}),
     resetPasswordForEmail:async(email,options)=>{calls.push(options);return {data:{},error:null};},
     updateUser:async()=>({data:{},error:null})
-  },from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{role},error:null})}),
-  rpc:async (...args)=>{visits.push(args);return {data:null,error:null};}};
+  },from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>{
+    if(roleGate)await roleGate;
+    if(roleError)throw Error('role unavailable');
+    return {data:{role},error:null};
+  }}),rpc:async (...args)=>{visits.push(args);return {data:null,error:visits.length<=visitFailures?Error('visit temporarily unavailable'):null};}};
   const context={window:{BlogConfig:{SITE_BASE_URL:'https://hsh-personal-blog.pages.dev/',SUPABASE_URL:configured?'https://example.supabase.co':'',SUPABASE_PUBLISHABLE_KEY:configured?'public-test-key':''},supabase:{createClient:()=>client},addEventListener:(name,fn)=>{windowEvents[name]=fn;}},
-    location,URL,URLSearchParams,setTimeout,console:{warn(){}},localStorage:{removeItem(){}},Date:{now:()=>now},CustomEvent:class {constructor(name,options){this.name=name;this.detail=options.detail;}},
-    document:{get visibilityState(){return hidden?'hidden':'visible';},addEventListener:(name,fn)=>{documentEvents[name]=fn;},dispatchEvent:(event)=>{(event.name==='blog-visit-recorded'?visitEvents:notifications).push(event.detail);}}};
+    location,URL,URLSearchParams,setTimeout:(fn,delay)=>delay>0?visitRetryTimers.push(fn):setTimeout(fn,delay),console:{warn(){}},localStorage:{removeItem(){}},Date:{now:()=>now},CustomEvent:class {constructor(name,options){this.name=name;this.detail=options.detail;}},
+    document:{get visibilityState(){return hidden?'hidden':'visible';},get prerendering(){return prerendering;},addEventListener:(name,fn)=>{documentEvents[name]=fn;},dispatchEvent:(event)=>{(event.name==='blog-visit-recorded'?visitEvents:notifications).push(event.detail);}}};
   vm.runInNewContext(read('js/auth.js'), context);
-  return {auth:context.window.BlogAuth, notifications, replacements,calls,visits,visitEvents,setUser:(value)=>{current=value;},failLogout:()=>{failSignOut=true;},event:(name)=>listener(name), getUserCount:()=>getUserCount,
-    setHidden:(value)=>{hidden=value;return documentEvents.visibilitychange();},advanceMinute:()=>{now+=60000;},restorePage:()=>windowEvents.pageshow({persisted:true})};
+  return {auth:context.window.BlogAuth, notifications, replacements,calls,visits,visitEvents,visitRetryTimers,setUser:(value)=>{current=value;},failLogout:()=>{failSignOut=true;},event:(name)=>listener(name), getUserCount:()=>getUserCount,
+    setHidden:(value)=>{hidden=value;return documentEvents.visibilitychange();},activatePage:()=>{prerendering=false;return documentEvents.prerenderingchange();},advanceMinute:()=>{now+=60000;},restorePage:()=>windowEvents.pageshow({persisted:true})};
 }
 
 test('Auth safely handles missing config/session, checks DB role, and clears identity before failed signout', async () => {
@@ -257,6 +260,46 @@ test('visit tracking records verified visible visits without sending a URL or ac
   account.advanceMinute();
   await account.setHidden(false);
   assert.equal(account.visits.length,2);
+});
+
+test('a non-admin visit is recorded before the role read finishes and retries one transient failure', async () => {
+  let releaseRole;
+  const roleGate=new Promise(resolve=>{releaseRole=resolve;});
+  const h=authHarness({initial:{id:'reader'},roleGate,roleError:true,visitFailures:1});
+  const ready=h.auth.ready();
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(h.auth.user(),null,'private UIs still wait for role verification');
+  assert.deepEqual(h.visits,[['community_record_site_visit']]);
+  assert.equal(h.visitEvents.length,0);
+  assert.equal(h.visitRetryTimers.length,1);
+  h.visitRetryTimers.shift()();
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(h.visitEvents[0].userId,'reader');
+  releaseRole();
+  await ready;
+  assert.equal(h.auth.role(),'user');
+  assert.equal(h.visits.length,2);
+  assert.equal(h.visitRetryTimers.length,0);
+});
+
+test('prerendered and superseded visits never record under an unverified or logged-out session', async () => {
+  const h=authHarness({initial:{id:'reader'},prerendering:true,visitFailures:2});
+  await h.auth.ready();
+  assert.equal(h.visits.length,0);
+  await h.activatePage();
+  assert.equal(h.visits.length,1);
+  h.visitRetryTimers.shift()();
+  await new Promise(resolve=>setTimeout(resolve,5));
+  assert.equal(h.visits.length,2);
+  assert.equal(h.visitRetryTimers.length,0,'a single visible visit cannot retry indefinitely');
+
+  const logout=authHarness({initial:{id:'other_reader'},visitFailures:1});
+  await logout.auth.ready();
+  await logout.auth.signOut();
+  logout.visitRetryTimers.shift()();
+  await logout.setHidden(false);
+  assert.equal(logout.visits.length,1);
+  assert.equal(logout.visitEvents.length,0);
 });
 
 

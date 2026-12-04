@@ -7,8 +7,8 @@
   <title>消息中心 - 拾光手记</title>
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612030002">
-  <link rel="stylesheet" href="css/community.css?v=202612020001">
+  <link rel="stylesheet" href="css/style.css?v=202612040001">
+  <link rel="stylesheet" href="css/community.css?v=202612040001">
   <link rel="stylesheet" href="css/admin.css?v=202612020001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="stylesheet" href="css/workspace.css?v=202612020001">
@@ -26,8 +26,8 @@
       <h1>消息中心</h1>
       <p id="messagesStatus" class="status-line" role="status" aria-live="polite"></p>
       <nav class="message-tabs" aria-label="消息分类">
-        <button id="notificationTab" class="btn" type="button" aria-pressed="true">通知 <span id="notificationUnread">0</span></button>
-        <button id="dmTab" class="btn" type="button" aria-pressed="false">私信 <span id="dmUnread">0</span></button>
+        <button id="notificationTab" class="btn" type="button" aria-pressed="true" aria-controls="notificationsPanel">通知 <span id="notificationUnread">0</span></button>
+        <button id="dmTab" class="btn" type="button" aria-pressed="false" aria-controls="dmPanel">私信 <span id="dmUnread">0</span></button>
       </nav>
       <div id="messagePanels" hidden>
         <section id="notificationsPanel" aria-label="个人通知">
@@ -38,18 +38,26 @@
         <section id="dmPanel" aria-label="一对一私信" hidden>
           <div class="dm-layout">
             <section class="dm-conversations" aria-label="会话列表">
-              <h2>会话</h2><button id="dmThreadsRefresh" class="btn" type="button">刷新会话</button><div id="dmThreads"></div>
-              <div class="admin-row"><button id="dmThreadsPrev" class="btn" type="button" disabled>上一页会话</button><button id="dmThreadsNext" class="btn" type="button" disabled>下一页会话</button></div>
+              <div class="dm-toolbar"><h2 id="dmConversationsHeading" tabindex="-1">会话</h2><button id="dmThreadsRefresh" class="btn" type="button" aria-label="刷新会话">刷新</button></div>
+              <div id="dmThreads" aria-label="会话列表"></div>
+              <div class="dm-pager" id="dmThreadPager" hidden><button id="dmThreadsPrev" class="btn" type="button" disabled aria-label="上一页会话">上一页</button><button id="dmThreadsNext" class="btn" type="button" disabled aria-label="下一页会话">下一页</button></div>
             </section>
-            <section id="dmChat" class="dm-chat" aria-label="聊天窗口" hidden>
-              <button id="dmBack" class="btn" type="button">返回会话列表</button><h2 id="dmPeer"></h2><p id="dmChatStatus" class="status-line" role="status" aria-live="polite"></p>
-              <div class="admin-row"><button id="dmOlder" class="btn" type="button" disabled>加载更早消息</button><button id="dmChatRefresh" class="btn" type="button">刷新聊天</button></div>
-              <div id="dmHistory" aria-label="消息历史" tabindex="0"></div><button id="dmNewMessages" class="btn" type="button" hidden>查看新消息 ↓</button>
+            <div id="dmPlaceholder" class="dm-placeholder"><p>选择一个会话，查看私信。</p></div>
+            <section id="dmChat" class="dm-chat" aria-labelledby="dmPeer" hidden>
+              <div class="dm-toolbar dm-chat-header"><button id="dmBack" class="btn" type="button" aria-label="返回会话列表">← 会话</button><h2 id="dmPeer" tabindex="-1">私信</h2><button id="dmChatRefresh" class="btn" type="button" aria-label="刷新聊天">刷新</button></div>
+              <div class="dm-history-panel">
+                <div class="dm-history-actions"><button id="dmOlder" class="btn" type="button" disabled>加载更早消息</button></div>
+                <div id="dmHistory" aria-label="消息历史" tabindex="0"></div><button id="dmNewMessages" class="btn" type="button" hidden>查看新消息 ↓</button>
+              </div>
               <form id="dmComposer">
-                <label for="dmBody">消息（最多 4000 字）</label><textarea id="dmBody" maxlength="8000" rows="4"></textarea>
-                <label for="dmImages">图片（JPG/PNG/WebP，单张最多 8 MiB，每条最多 4 张）</label><input id="dmImages" type="file" multiple accept="image/jpeg,image/png,image/webp">
-                <div id="dmAttachments"></div><button id="dmSend" class="btn primary" type="submit">发送私信</button>
+                <label for="dmBody">消息</label><textarea id="dmBody" maxlength="8000" rows="3" placeholder="输入私信，最多 4000 字"></textarea>
+                <div id="dmAttachments"></div>
+                <div class="dm-composer-actions">
+                  <div class="dm-file-control"><input id="dmImages" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="添加图片（JPG、PNG 或 WebP，单张最多 8 MiB，每条最多 4 张）"><label class="btn" for="dmImages" aria-hidden="true">添加图片</label></div>
+                  <button id="dmSend" class="btn primary" type="submit">发送私信</button>
+                </div>
               </form>
+              <p id="dmChatStatus" class="status-line" role="status" aria-live="polite"></p>
             </section>
           </div>
           <details class="dm-unsent"><summary>未发送图片与上传清理</summary>
@@ -61,17 +69,17 @@
           </details>
         </section>
       </div>
-      <div class="admin-row"><a class="btn" href="account.html" rel="nofollow">账号中心</a><a class="btn" href="profile.html" rel="nofollow">我的主页</a></div>
+      <div class="message-home-link"><a class="btn" href="profile.html" rel="nofollow">我的主页</a></div>
     </section>
   </main>
   <dialog id="dmImagePreview" class="resource-picker"><button id="dmImageClose" class="btn" type="button">关闭图片</button><div id="dmImagePreviewBody"></div></dialog>
   <script src="js/theme.js?v=1"></script>
   <script src="js/config.js?v=3"></script>
-  <script src="js/auth.js?v=202612030002"></script>
+  <script src="js/auth.js?v=202612040001"></script>
   <script src="js/blog-data.js?v=202612030001"></script>
   <script src="js/public-cards.js?v=202612030002"></script>
   <script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/message-data.js?v=13"></script>
-  <script src="js/messages.js?v=202612030001"></script>
+  <script src="js/messages.js?v=202612040001"></script>
   <script src="js/workspace-embed.js?v=1"></script>
 </body>
 </html>

@@ -19,6 +19,8 @@ test('profile visit time starts empty on upgrade and follows only monotonic auth
  const db=await createDatabase({through:previous});
  try{
   await seedActors(db);
+  await db.exec('alter table auth.users add column last_sign_in_at timestamptz');
+  await db.query("update auth.users set last_sign_in_at=now()-interval '2 hours' where id in ($1,$2)",[user,other]);
   await db.query('update public.profiles set username=$2 where id=$1',[user,author]);
   const revision=await result(db,user,"community_create_draft('article','visit-fixture','公开文章',$1)",[{text:'测试正文'}]);
   const item=(await db.query('select item_id from public.content_revisions where id=$1',[revision])).rows[0].item_id;
@@ -42,6 +44,9 @@ test('profile visit time starts empty on upgrade and follows only monotonic auth
   await assert.rejects(run(db,user,'select community_record_site_visit($1::uuid)',[other]),/does not exist/);
 
   const otherName=(await db.query('select username from public.profiles where id=$1',[other])).rows[0].username;
+  const otherBefore=await facts(db,otherName);
+  assert.equal(otherBefore.published_count,0);
+  assert.equal(otherBefore.last_visit_at,null);
   await record(db,user);
   await record(db,user);
   const after=await facts(db,author);
@@ -63,10 +68,14 @@ test('profile visit time starts empty on upgrade and follows only monotonic auth
   assert.equal((await facts(db,author)).last_visit_at,future);
   await db.query("update public.community_site_visits set visited_at=date_trunc('minute',now(),'UTC')-interval '2 minutes' where user_id=$1",[user]);
   await record(db,user);
-  assert.ok(Date.parse((await facts(db,author)).last_visit_at)>=last);
+  const refreshed=(await facts(db,author)).last_visit_at;
+  assert.ok(Date.parse(refreshed)>=last);
 
   await record(db,other);
-  assert.ok((await facts(db,otherName)).last_visit_at);
+  const otherAfter=await facts(db,otherName);
+  assert.equal(otherAfter.published_count,0);
+  assert.ok(otherAfter.last_visit_at);
+  assert.equal((await facts(db,author)).last_visit_at,refreshed);
   await db.query('delete from auth.users where id=$1',[other]);
   assert.equal(await facts(db,otherName),null);
   assert.equal((await db.query('select count(*) n from public.community_site_visits')).rows[0].n,1);

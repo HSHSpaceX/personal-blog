@@ -44,6 +44,24 @@ test('profile DOM: public points and activity time update after an award',option
   assert.equal(h.$('profileActivity').querySelector('time').dateTime,'2026-10-07T03:40:00.000Z');
  }finally{h.d.window.close();}
 });
+test('profile DOM: a guest returning to the page sees the non-admin account’s latest recorded visit',options,async()=>{
+ const h=await profileHarness();
+ try{
+  let lastVisit=null;
+  h.w.PublicProfileData.facts=async query=>{
+   assert.equal(query.username,'other_user');
+   return {username:'other_user',points:3,last_visit_at:lastVisit};
+  };
+  Object.defineProperty(h.w.document,'visibilityState',{value:'visible'});
+  h.w.dispatchEvent(new h.w.PageTransitionEvent('pageshow',{persisted:true}));
+  await flush();
+  assert.match(h.$('profileActivity').textContent,/暂无访问记录/);
+  lastVisit='2026-12-04T03:00:00Z';
+  h.w.document.dispatchEvent(new h.w.Event('visibilitychange'));
+  await flush();
+  assert.equal(h.$('profileActivity').querySelector('time').dateTime,'2026-12-04T03:00:00.000Z');
+ }finally{h.d.window.close();}
+});
 test('profile DOM: user and admin share follow/message/own-edit behavior and logout clears editing fields',options,async()=>{
  for(const role of ['user','admin']){const h=await profileHarness(role);try{assert.equal(h.$('followBtn').hidden,false);assert.equal(h.$('profileMessage').hidden,false);assert.match(h.$('profileMessage').href,/messages.html\?user=/);assert.equal(h.w.document.querySelector('a[href="admin.html"]'),null);await h.click('followBtn');assert.ok(h.calls.some(c=>c[0]==='follow'));
  await h.click('profileFollowers');const b=h.$('profileCards').querySelector('button');assert.equal(b.textContent,'关注');b.click();await flush();assert.equal(b.textContent,'取消关注');}finally{h.d.window.close();}

@@ -19,6 +19,9 @@
       $('profileFacts').hidden=false;
     }).catch(function(){ /* Public profile facts can be temporarily unavailable. */ });
   }
+  function Profile_RefreshVisibleFacts(){
+    if(target&&document.visibilityState==='visible')Profile_RefreshFacts(target,generation);
+  }
   function Profile_RefreshLevel(profile,token){
     if(!window.SiteLevels)return;
     var request=++levelGeneration;
@@ -101,5 +104,7 @@
   document.addEventListener('blog-visit-recorded',function(event){
     if(target?.id===event.detail?.userId)Profile_RefreshFacts(target,generation);
   });
+  document.addEventListener('visibilitychange',Profile_RefreshVisibleFacts);
+  window.addEventListener('pageshow',function(event){if(event.persisted)Profile_RefreshVisibleFacts();});
   window.addEventListener('popstate',load);document.addEventListener('blog-auth-change',load);load();
 })();

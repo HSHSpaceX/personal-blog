@@ -9,7 +9,7 @@
   <meta property="og:type" content="article">
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612030002">
+  <link rel="stylesheet" href="css/style.css?v=202612040001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
   <link rel="stylesheet" href="css/points.css?v=202612030001">
@@ -133,9 +133,10 @@
                 <span id="likeCount">…</span>
               </button>
             </div>
-            <div class="aside-card">
-              <span class="toc-title">目录</span>
-              <nav id="toc" class="toc"></nav>
+            <div class="aside-card post-toc-card">
+              <span class="toc-title" id="postTocHeading">目录</span>
+              <p class="post-toc-scroll-hint" id="postTocScrollHint" hidden>滚动目录查看更多章节</p>
+              <nav id="toc" class="toc" aria-labelledby="postTocHeading"></nav>
               <div class="post-action-buttons" id="postActions" hidden>
                 <button class="glass-action" type="button" id="postShare"><span class="share-icon" aria-hidden="true"></span> 分享</button>
                 <button class="glass-action glass-action-coin" type="button" id="postEncourage" data-encourage-kind="article" aria-haspopup="dialog"><span class="coin-icon" aria-hidden="true"></span> 鼓励</button>
@@ -191,7 +192,7 @@
   <script src="assets/vendor/katex-0.16.11/auto-render.min.js"></script>
   <script src="js/theme.js?v=202611261400"></script>
   <script src="js/config.js?v=202611261400"></script>
-  <script src="js/auth.js?v=202612030002"></script>
+  <script src="js/auth.js?v=202612040001"></script>
   <script src="js/blog-data.js?v=202612030001"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/urls.js?v=202611261400"></script>
@@ -203,6 +204,6 @@
   <script src="js/encouragements.js?v=202612030001"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/levels.js?v=202612030001"></script>
-  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=202612030002"></script>
+  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=202612040001"></script>
 </body>
 </html>

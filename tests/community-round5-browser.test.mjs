@@ -27,7 +27,7 @@ test('Round 5 actual Chrome 375px: Community/static/legacy authors, article text
  const scripts={
  'auth.js':`window.BlogAuth={ready:async()=>{},configured:()=>false,user:()=>({id:'${ids.author}'}),isAdmin:()=>false,requireUser(){return this.user();},requireAdmin(){throw Error('Admin required');},signOut:async()=>{},client:()=>({rpc:async()=>({data:[{id:'40000009-0000-4000-8000-000000000009',username:'member_user',display_name:'投稿作者',content:${JSON.stringify(attack+'x'.repeat(600))},created_at:'2026-10-07',author_id:'${ids.author}'}]})})};`,
  'blog-data.js':`window.__social=[];window.BlogData={getProfile:async()=>({username:'member_user',display_name:'投稿作者'}),likes:async(type,ids)=>Object.fromEntries(ids.map(id=>[id,{count:1,liked:false}])),toggleLike:async(type,id)=>{window.__social.push(['like',type,id]);return true;},addComment:async(slug,body,parent)=>window.__social.push(['comment',slug,body,parent]),listComments:async()=>[],listLatestComments:async()=>[],listModeration:async()=>[],notificationCount:async()=>0,dmUnreadCount:async()=>0,messageUnreadCount:async()=>0};`,
- 'public-profile-data.js':`window.PublicProfileData={facts:async query=>{window.__factsQuery=query;return {username:'member_user',display_name:'投稿作者',bio:'简介中的 <示例> 文字',points:2,level:5,published_count:8,last_visit_at:'2026-10-07T03:40:00.000Z'};}};`
+ 'public-profile-data.js':`window.PublicProfileData={facts:async query=>{window.__factsQuery=query;return {username:'member_user',display_name:'投稿作者',bio:'简介中的 <示例> 文字',points:2,level:5,published_count:8,last_visit_at:window.__updatedVisit||'2026-10-07T03:40:00.000Z'};}};`
  };
  await page.route('**/*',async route=>{const url=new URL(route.request().url()),script=scripts[url.pathname.split('/').at(-1)];if(script){await route.fulfill({contentType:'text/javascript',body:script});return;}if(url.hostname==='fixture.supabase.invalid'){await route.fulfill({contentType:'image/jpeg',body:await readFile(directory+'/assets/avatar-default.jpg')});return;}if(url.hostname!=='127.0.0.1'){await route.abort();return;}await route.continue();});
  for(const route of ['index.html','archive.html?category='+encodeURIComponent('测试分类'),'timeline.html']){await page.goto(base+'/'+route);await page.waitForFunction(()=>document.body.textContent.includes('投稿作者'),null,{timeout:5000}).catch(async e=>{throw Error(route+': '+JSON.stringify(errors)+' '+await page.evaluate(()=>JSON.stringify({items:window.COMMUNITY_PUBLIC&&window.COMMUNITY_PUBLIC.items.length,text:document.body.textContent.slice(-200)})));});await safeMobile(page,route);assert.ok(await page.locator('a[href="posts/community-first-article.html"]').count());}
@@ -39,21 +39,59 @@ test('Round 5 actual Chrome 375px: Community/static/legacy authors, article text
  assert.equal(await page.locator('#postAuthorLevel [data-level="5"]').count(),1);
  assert.equal(await page.locator('#postAuthorCount').textContent(),'8 项内容');
  assert.equal(await page.locator('#postAuthorActivity time').getAttribute('datetime'),'2026-10-07T03:40:00.000Z');
+ await page.evaluate(()=>{
+  window.__updatedVisit='2026-12-04T03:00:00.000Z';
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await page.locator('#postAuthorActivity time[datetime="2026-12-04T03:00:00.000Z"]').waitFor();
  assert.equal(await page.locator('#postAuthorCard + .like-box').count(),1);
  assert.equal(await page.locator('.post-meta .reading-time + #postAuthor').count(),1);
  assert.equal(await page.locator('#postSummary').textContent(),completeSummary);
  assert.equal(await page.locator('#postTagsCard .tag-chip').textContent(),'测试标签');
  await safeMobile(page,'article author card');
  await page.setViewportSize({width:1280,height:1440});
- await page.waitForFunction(()=>getComputedStyle(document.querySelector('.post-aside')).position==='sticky');
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('.post-toc-card')).position==='sticky');
+ assert.equal(await page.locator('#postTocScrollHint').isVisible(),false);
+ assert.ok((await page.locator('.post-aside').boundingBox()).width>264);
  await page.setViewportSize({width:1280,height:430});
- await page.waitForFunction(()=>getComputedStyle(document.querySelector('.post-aside')).position==='static');
+ await page.locator('#postTocScrollHint').waitFor();
+ const tocRegion=page.locator('#toc');
+ const tocCard=page.locator('.post-toc-card');
+ await tocCard.evaluate(card=>{
+  const gap=parseFloat(getComputedStyle(card.parentElement).rowGap);
+  const top=parseFloat(getComputedStyle(card).top);
+  const likeBottom=card.previousElementSibling.getBoundingClientRect().bottom;
+  window.scrollTo({top:scrollY+likeBottom+gap-top+10,behavior:'instant'});
+ });
+ const sideLayout=await tocCard.evaluate(card=>{
+  const header=document.querySelector('.site-header');
+  const rect=card.getBoundingClientRect();
+  const rail=card.closest('.post-aside').getBoundingClientRect();
+  return {top:rect.top,bottom:rect.bottom,header:header.getBoundingClientRect().bottom,railBottom:rail.bottom,position:getComputedStyle(card).position};
+ });
+ assert.ok(sideLayout.top>=sideLayout.header && sideLayout.bottom<=430,'The TOC card follows the page below the header: '+JSON.stringify(sideLayout));
+ const share=await page.locator('#postShare').boundingBox();
+ assert.ok(share.y>=sideLayout.top&&share.y+share.height<=sideLayout.bottom,'Sharing remains visible below a long TOC.');
+ assert.equal(await tocRegion.getAttribute('tabindex'),'0');
+ assert.equal(await tocRegion.getAttribute('aria-describedby'),'postTocScrollHint');
+ assert.ok(await tocRegion.evaluate(toc=>toc.scrollHeight>toc.clientHeight));
  const lastTocLink=page.locator('#toc .toc-link').last();
- await lastTocLink.evaluate(link=>window.scrollTo({top:scrollY+link.getBoundingClientRect().bottom-innerHeight+12,behavior:'instant'}));
- const lastTocBox=await lastTocLink.boundingBox();
- assert.ok(lastTocBox.y>=0&&lastTocBox.y+lastTocBox.height<=430,'The final sidebar link stays reachable by scrolling the page.');
+ await lastTocLink.focus();
+ const focusLayout=await lastTocLink.evaluate(link=>{
+  const toc=link.closest('#toc');
+  return {innerScroll:toc.scrollTop,linkBottom:link.getBoundingClientRect().bottom,navBottom:toc.getBoundingClientRect().bottom};
+ });
+ assert.ok(focusLayout.innerScroll>0&&focusLayout.linkBottom<=focusLayout.navBottom+1,'Tabbing reveals links inside the scrolling TOC.');
+ await lastTocLink.press('Enter');
+ await page.waitForFunction(()=>location.hash==='#sec-17'&&document.getElementById('sec-17').getBoundingClientRect().top>=document.querySelector('.site-header').getBoundingClientRect().bottom);
+ for(const [width,height] of [[844,390],[667,375]]){
+  await page.setViewportSize({width,height});
+  await page.locator('#postTocScrollHint').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Landscape has no horizontal overflow.');
+ }
  await page.setViewportSize({width:375,height:812});
- assert.equal(await page.locator('.post-aside').evaluate(aside=>getComputedStyle(aside).position),'static');
+ assert.notEqual(await tocCard.evaluate(card=>getComputedStyle(card).position),'sticky');
+ await page.locator('#postTocScrollHint').waitFor({state:'hidden'});
  await safeMobile(page,'article sidebar on mobile');
  await page.locator('#commentContent').fill('new approved-target comment');await page.locator('#commentForm button[type=submit]').click();await page.waitForFunction(()=>window.__social.some(c=>c[0]==='comment'));assert.equal((await page.evaluate(()=>window.__social.find(c=>c[0]==='comment')))[1],'community-'+ids.article);
  await page.goto(base+'/moments.html#community-'+ids.moment);await page.waitForSelector('#community-'+ids.moment);await safeMobile(page,'moment');assert.match(await page.locator('#community-'+ids.moment+' .moment-name').textContent(),/member_user/);assert.match(await page.locator('.moment-name').last().textContent(),/hshspacex/);await page.locator('#community-'+ids.moment+' [data-like]').click();assert.equal((await page.evaluate(()=>window.__social[0]))[1],'content');await page.locator('#community-'+ids.moment+' [data-comments]').click();await page.waitForSelector('#comments-'+ids.moment+' textarea');await safeMobile(page,'moment comments');

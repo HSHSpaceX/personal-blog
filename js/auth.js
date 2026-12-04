@@ -9,6 +9,7 @@
   var refreshing = null;
   var revision = 0;
   var signedOut = false;
+  var verifiedVisitor = null;
   var visitAttempt = null;
   var incomingAuthType = new URLSearchParams(location.hash.slice(1)).get('type');
   try { localStorage.removeItem('blog-auth'); } catch (e) { /* old local-only login */ }
@@ -27,19 +28,31 @@
   }
   function requireUser() { if (!user) throw new Error('请先登录。'); return user; }
 
-  async function Auth_RecordSiteVisit() {
-    if (!user || !client || document.visibilityState === 'hidden' || document.prerendering) return;
+  function Auth_ClearSiteVisitor() {
+    verifiedVisitor = null;
+    visitAttempt = null;
+  }
+
+  async function Auth_RecordSiteVisit(retrying) {
+    if (!verifiedVisitor || !client || document.visibilityState === 'hidden' || document.prerendering) return;
     var minute = Math.floor(Date.now() / 60000);
-    if (visitAttempt?.userId === user.id && visitAttempt.minute === minute) return;
-    var attempt = { userId: user.id, minute: minute };
+    if (visitAttempt?.userId === verifiedVisitor && visitAttempt.minute === minute) return;
+    var attempt = { userId: verifiedVisitor, minute: minute };
     visitAttempt = attempt;
     try {
       check(await client.rpc('community_record_site_visit'));
-      if (visitAttempt === attempt && user?.id === attempt.userId) {
+      if (visitAttempt === attempt && verifiedVisitor === attempt.userId) {
         document.dispatchEvent(new CustomEvent('blog-visit-recorded', { detail: { userId: attempt.userId } }));
       }
     } catch (error) {
-      if (visitAttempt === attempt) visitAttempt = null;
+      if (visitAttempt !== attempt) return;
+      if (retrying === true) { visitAttempt = null; return; }
+      // A failed request may have reached the server. Recording is idempotent within the minute.
+      setTimeout(function () {
+        if (visitAttempt !== attempt || verifiedVisitor !== attempt.userId) return;
+        visitAttempt = null;
+        Auth_RecordSiteVisit(true);
+      }, 1500);
     }
   }
 
@@ -50,27 +63,33 @@
     return refreshing;
   }
   async function refreshIdentity() {
-    if (!client || signedOut) { user = null; role = 'guest'; notify(); return; }
+    if (!client || signedOut) { user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); return; }
     var attempt = ++revision;
-    var result = await client.auth.getUser();
+    var result;
+    try { result = await client.auth.getUser(); }
+    catch (error) { result = { error: error }; }
+    if (attempt !== revision || signedOut) return;
     // A configured public page has no session until an invited user logs in.
     if (result.error && result.error.name !== 'AuthSessionMissingError') {
-      if (attempt === revision) { user = null; role = 'guest'; notify(); }
+      user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify();
       throw result.error;
     }
     var nextUser = result.error ? null : result.data.user;
-    var nextRole = 'guest';
-    if (nextUser) {
-      var row = await client.from('user_roles').select('role').eq('user_id', nextUser.id).maybeSingle();
-      nextRole = !row.error && row.data && row.data.role === 'admin' ? 'admin' : 'user';
-    }
-    if (attempt !== revision || signedOut) return;
-    var visitorChanged = nextUser?.id !== user?.id;
-    user = nextUser; role = nextRole;
-    if (visitorChanged) {
+    var visitor = nextUser?.id || null;
+    if (visitor !== verifiedVisitor) {
+      verifiedVisitor = visitor;
       visitAttempt = null;
       Auth_RecordSiteVisit();
     }
+    var nextRole = nextUser ? 'user' : 'guest';
+    if (nextUser) {
+      try {
+        var row = await client.from('user_roles').select('role').eq('user_id', nextUser.id).maybeSingle();
+        if (!row.error && row.data?.role === 'admin') nextRole = 'admin';
+      } catch (error) { /* Keep a verified identity and fail closed for admin access. */ }
+    }
+    if (attempt !== revision || signedOut) return;
+    user = nextUser; role = nextRole;
     notify();
   }
   function ready() {
@@ -92,7 +111,7 @@
           auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });
         client.auth.onAuthStateChange(function (event) {
-          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; visitAttempt = null; notify(); }
+          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); }
           setTimeout(function () { refresh().catch(function () { /* refresh already clears invalid identity */ }); }, 0);
         });
       }
@@ -102,7 +121,7 @@
         location.replace(new URL('login.html?reset=1', config.SITE_BASE_URL).href);
       }
       return client;
-    })().catch(function (error) { loading = null; user = null; role = 'guest'; notify(); throw error; });
+    })().catch(function (error) { loading = null; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); throw error; });
     return loading;
   }
   window.BlogAuth = {
@@ -112,13 +131,14 @@
     requireAdmin: function () { requireUser(); if (role !== 'admin') throw new Error('仅管理员可执行此操作。'); },
     signIn: async function (email, password) { await ready(); check(await requireClient().auth.signInWithPassword({ email: email, password: password })); signedOut = false; await refresh(); },
     signOut: async function () {
-      signedOut = true; revision++; user = null; role = 'guest'; visitAttempt = null; notify();
+      signedOut = true; revision++; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify();
       if (client) check(await client.auth.signOut({ scope: 'local' }));
     },
     resetPassword: async function (email) { await ready(); check(await requireClient().auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html?reset=1', config.SITE_BASE_URL).href })); },
     updatePassword: async function (password) { await ready(); check(await requireClient().auth.updateUser({ password: password })); }
   };
   document.addEventListener('visibilitychange', Auth_RecordSiteVisit);
+  document.addEventListener('prerenderingchange', Auth_RecordSiteVisit);
   window.addEventListener('pageshow', function (event) { if (event.persisted) Auth_RecordSiteVisit(); });
   ready().catch(function (error) { console.warn('Auth unavailable:', error.message); });
 })();

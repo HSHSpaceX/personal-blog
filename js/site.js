@@ -533,21 +533,40 @@
     if(tagsCard)tagsCard.hidden=!tags.length;
   }
 
-  function Post_SetupAside(aside) {
+  function Post_SetupAside() {
     var header=document.querySelector('.site-header');
-    if(!aside||!header)return;
+    var card=document.querySelector('.post-toc-card');
+    if(!card||!header)return;
+    var layout=card.closest('.post-layout');
+    var toc=card.querySelector('#toc');
+    var hint=card.querySelector('#postTocScrollHint');
+    var wide=window.matchMedia('(min-width: 721px), (min-width: 640px) and (orientation: landscape)');
     function Post_UpdateAsidePosition() {
       var gap=16;
       var top=(parseFloat(getComputedStyle(header).top)||0)+header.offsetHeight+gap;
-      var height=aside.offsetHeight;
-      var fits=height>0&&top+height+gap<=document.documentElement.clientHeight;
-      aside.classList.toggle('is-sticky',fits);
-      if(fits)aside.style.setProperty('--post-aside-top',top+'px');
+      var room=document.documentElement.clientHeight-top-gap;
+      var listHeight=toc.scrollHeight;
+      var fixedHeight=card.offsetHeight-toc.offsetHeight-hint.offsetHeight;
+      var needsScroll=room<fixedHeight+listHeight;
+      // Reserve the fixed controls and enough space to read at least two normal rows.
+      var sticky=wide.matches&&!toc.hidden&&(!needsScroll||room>=fixedHeight+64+24);
+      layout.style.setProperty('--post-reading-inset',top+'px');
+      card.style.setProperty('--post-toc-height',Math.max(0,room)+'px');
+      card.classList.toggle('is-sticky',sticky);
+      hint.hidden=!sticky||!needsScroll;
+      if(hint.hidden){
+        toc.removeAttribute('tabindex');
+        toc.removeAttribute('aria-describedby');
+      }else{
+        toc.tabIndex=0;
+        toc.setAttribute('aria-describedby',hint.id);
+      }
     }
     if(window.ResizeObserver){
-      var observer=new ResizeObserver(Post_UpdateAsidePosition);
+      var observer=new ResizeObserver(function(){requestAnimationFrame(Post_UpdateAsidePosition);});
       observer.observe(header);
-      observer.observe(aside);
+      observer.observe(card);
+      observer.observe(toc);
     }
     window.addEventListener('resize',Post_UpdateAsidePosition);
     Post_UpdateAsidePosition();
@@ -556,8 +575,6 @@
   function renderPost() {
     var titleEl = document.getElementById('postTitle');
     if (!titleEl) return;
-    var asideEl = document.querySelector('.post-aside');
-    Post_SetupAside(asideEl);
 
     var params = new URLSearchParams(window.location.search);
     // Cloudflare Pages redirects .html URLs to extensionless routes.
@@ -566,14 +583,23 @@
     var post = posts.filter(function (item) { return item.slug === slug; })[0];
     var section = document.getElementById('commentsSection');
     var authorCard = document.getElementById('postAuthorCard');
-    if(authorCard)document.addEventListener('shiguang-points-change',function(event){
-      if(!event.detail?.username||event.detail.username===authorCard.dataset.authorUsername)Post_RefreshAuthorCard(authorCard);
-    });
-    if(authorCard)document.addEventListener('blog-visit-recorded',function(){Post_RefreshAuthorCard(authorCard);});
+    if(authorCard){
+      function Post_RefreshVisibleAuthorCard(){
+        if(document.visibilityState==='visible')Post_RefreshAuthorCard(authorCard);
+      }
+      document.addEventListener('shiguang-points-change',function(event){
+        if(!event.detail?.username||event.detail.username===authorCard.dataset.authorUsername)Post_RefreshAuthorCard(authorCard);
+      });
+      document.addEventListener('blog-visit-recorded',function(){Post_RefreshAuthorCard(authorCard);});
+      document.addEventListener('visibilitychange',Post_RefreshVisibleAuthorCard);
+      window.addEventListener('pageshow',function(event){if(event.persisted)Post_RefreshVisibleAuthorCard();});
+    }
     // Generated posts already contain the article and thread key when the snapshot is unavailable.
     if (section && section.dataset.slug && window.CommunityPublic && !window.COMMUNITY_PUBLIC) {
       if (staticMatch && window.Encouragements) window.Encouragements.showArticle({slug:slug,title:titleEl.textContent});
       Post_RefreshAuthorCard(authorCard);
+      buildToc();
+      Post_SetupAside();
       return;
     }
     if (window.Encouragements) window.Encouragements.showArticle(post);
@@ -590,6 +616,7 @@
       var contentEl = document.getElementById('postContent');
       if (contentEl) contentEl.innerHTML = '<p>文章可能已被移动或删除，请返回归档页继续浏览。</p>';
       if (section) { section.dataset.slug = ''; section.hidden = true; }
+      var asideEl = document.querySelector('.post-aside');
       if (asideEl) asideEl.hidden = true;
       return;
     }
@@ -637,6 +664,7 @@
     enhanceCodeBlocks(document.getElementById('postContent'));
     SiteLightbox.watch(document.getElementById('postContent'));
     buildToc();
+    Post_SetupAside();
     initLikes(post.community ? post.item_id : post.slug, post.community ? 'content' : 'post');
     if (section) section.dataset.slug = post.community ? 'community-'+post.item_id : post.slug;
 

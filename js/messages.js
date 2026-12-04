@@ -4,7 +4,9 @@
   var $=function(id){return document.getElementById(id);};
   var generation=0,identity=null,notificationSerial=0,threadsSerial=0,threadSerial=0,historySerial=0,assetSerial=0,countSerial=0;
   var notificationOffset=0,threadsOffset=0,assetOffset=0,orphanOffset=0,selectedThread=null;
+  var threadListKey=null;
   var history=new Map(),attachments=[],imageTimers=[],uploading=0,sending=false,oldest=null,peerRead=0,sendRetry=null;
+  var messageTime=new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short'});
   window.BlogTheme.setup();
   function node(tag,text,cls){return cards.node(tag,text,cls);}
   function active(token){return token===generation&&auth.user()&&auth.user().id===identity;}
@@ -21,10 +23,13 @@
     threadSerial++;historySerial++;selectedThread=null;history.clear();oldest=null;attachments=[];uploading=0;sending=false;peerRead=0;sendRetry=null;$('dmPanel').classList.remove('chat-open');if($('dmImagePreview')){if($('dmImagePreview').open)$('dmImagePreview').close();$('dmImagePreviewBody').replaceChildren();}
     clearImages();['dmHistory','dmPeer','dmChatStatus','dmAttachments'].forEach(function(id){$(id).replaceChildren();});
     $('dmBody').value='';$('dmImages').value='';$('dmSend').disabled=false;$('dmChat').hidden=true;$('dmComposer').hidden=false;
+    $('dmPlaceholder').hidden=false;$('dmNewMessages').hidden=true;$('dmOlder').disabled=true;
+    Messages_UpdateSelectedThread();
   }
   function clear(){
     generation++;notificationSerial++;threadsSerial++;assetSerial++;countSerial++;identity=null;clearChat();
     notificationOffset=threadsOffset=assetOffset=orphanOffset=0;
+    threadListKey=null;$('dmThreadPager').hidden=true;
     ['messagesList','dmThreads','dmUnsent','dmOrphans','messagesStatus','notificationPage'].forEach(function(id){$(id).replaceChildren();});
     $('notificationUnread').textContent='0';$('dmUnread').textContent='0';$('messagePanels').hidden=true;
   }
@@ -86,13 +91,57 @@
     if(!rows.length)$('messagesList').appendChild(node('p','还没有通知。'));
     $('notificationPrev').disabled=notificationOffset===0;$('notificationNext').disabled=rows.length<20;$('notificationPage').textContent='第 '+(notificationOffset/20+1)+' 页';
   }
-  async function threads(token){
-    var serial=++threadsSerial;$('dmThreads').replaceChildren();var rows=await data.threads(threadsOffset);if(!active(token)||serial!==threadsSerial)return;
-    rows.forEach(function(t){var row=node('article',undefined,'dm-thread'+(selectedThread===t.id?' active':''));if(selectedThread===t.id)row.setAttribute('aria-current','true');row.appendChild(cards.author(t));row.appendChild(node('p',(t.last_message_at||'').slice(0,16).replace('T',' ')||'尚无消息','muted'));
-      row.appendChild(node('p',t.unread_count+' 条未读'));button(row,'打开会话',function(){return openThread(t.id);});$('dmThreads').appendChild(row);
+  function Messages_Time(value,fallback){
+    var timestamp=Date.parse(value);
+    if(!Number.isFinite(timestamp))return node('span',fallback);
+    var date=new Date(timestamp),time=node('time',messageTime.format(date));
+    time.dateTime=date.toISOString();return time;
+  }
+  function Messages_UpdateSelectedThread(){
+    $('dmThreads').querySelectorAll('button[data-thread]').forEach(function(row){
+      if(row.dataset.thread===selectedThread)row.setAttribute('aria-current','true');
+      else row.removeAttribute('aria-current');
     });
-    if(!rows.length)$('dmThreads').appendChild(node('p','还没有会话。从对方主页点击“私信”开始。'));
-    $('dmThreadsPrev').disabled=threadsOffset===0;$('dmThreadsNext').disabled=rows.length<20;
+  }
+  function Messages_ThreadRow(thread){
+    var row=node('div'),control=node('button',undefined,'dm-thread');
+    control.type='button';control.dataset.thread=thread.id;
+    var avatar=node('img');avatar.src=cards.avatar(thread.avatar_url);avatar.alt='';
+    if(data.uuid(thread.peer_id))avatar.dataset.avatarId=thread.peer_id;
+    else if(/^[a-zA-Z0-9_]{3,30}$/.test(thread.username||''))avatar.dataset.avatarUser=thread.username;
+    var info=node('span',undefined,'dm-thread-info');
+    var name=thread.display_name||thread.username||'已注销用户';
+    var last=Messages_Time(thread.last_message_at,'尚无消息');last.className='dm-thread-meta';
+    info.append(node('strong',name,'dm-thread-name'),last);
+    control.append(avatar,info);
+    var unread=Number(thread.unread_count)||0;
+    if(unread>0){
+      var badge=node('span',unread>99?'99+':String(unread),'dm-unread');
+      badge.setAttribute('aria-label',unread+' 条未读');control.appendChild(badge);
+    }
+    control.addEventListener('click',function(){openThread(thread.id,false,true);});
+    row.appendChild(control);return row;
+  }
+  async function threads(token){
+    var serial=++threadsSerial,offset=threadsOffset,list=$('dmThreads');
+    var rows=await data.threads(offset);
+    if(!active(token)||serial!==threadsSerial)return;
+    var key=JSON.stringify([offset,rows]);
+    if(key!==threadListKey){
+      var focused=list.contains(document.activeElement)?document.activeElement.dataset.thread:null;
+      var scrollTop=list.scrollTop;
+      list.replaceChildren(...rows.map(Messages_ThreadRow));
+      if(!rows.length)list.appendChild(node('p','还没有会话。从对方主页点击「私信」开始。','dm-empty'));
+      threadListKey=key;
+      list.scrollTop=scrollTop;
+      if(focused){
+        var replacement=Array.from(list.querySelectorAll('button[data-thread]')).find(function(control){return control.dataset.thread===focused;});
+        (replacement||$('dmConversationsHeading')).focus({preventScroll:true});
+      }
+    }
+    Messages_UpdateSelectedThread();
+    $('dmThreadsPrev').disabled=offset===0;$('dmThreadsNext').disabled=rows.length<20;
+    $('dmThreadPager').hidden=$('dmThreadsPrev').disabled&&$('dmThreadsNext').disabled;
   }
   async function image(parent,asset,token,serial){
     var caption=node('span','图片加载中…','muted');parent.appendChild(caption);
@@ -105,20 +154,41 @@
     clearImages();$('dmHistory').replaceChildren();
     Array.from(history.values()).sort(function(a,b){return Number(a.message_no)-Number(b.message_no);}).forEach(function(m){
       var own=m.sender_id===identity,row=node('article',undefined,'dm-message '+(own?'dm-mine':'dm-theirs'));
-      row.appendChild(node('p',(own?'我':'对方')+' · '+m.created_at.slice(0,16).replace('T',' ')+(own?(Number(m.message_no)<=peerRead?' · 已读':' · 已发送'):''),'muted'));if(m.body)row.appendChild(node('p',m.body,'public-text'));
-      (m.assets||[]).forEach(function(a){var slot=node('div',undefined,'dm-image-slot');row.appendChild(slot);image(slot,a,token,serial);});$('dmHistory').appendChild(row);
-    });if(!history.size)$('dmHistory').appendChild(node('p','会话尚无消息。'));
+      row.setAttribute('aria-label',own?'我发送的消息':'对方发送的消息');
+      if(m.body)row.appendChild(node('p',m.body,'dm-message-body'));
+      (m.assets||[]).forEach(function(a){var slot=node('div',undefined,'dm-image-slot');row.appendChild(slot);image(slot,a,token,serial);});
+      var meta=node('footer',undefined,'dm-message-meta');meta.appendChild(Messages_Time(m.created_at,''));
+      if(own)meta.appendChild(node('span',Number(m.message_no)<=peerRead?'已读':'已发送'));
+      row.appendChild(meta);$('dmHistory').appendChild(row);
+    });if(!history.size)$('dmHistory').appendChild(node('p','会话尚无消息。','dm-empty'));
+  }
+  function Messages_ShowLatest(){
+    var scroll=$('dmHistory');scroll.scrollTop=scroll.scrollHeight;$('dmNewMessages').hidden=true;
   }
   async function loadHistory(token,serial,older){
     var request=++historySerial,id=selectedThread,scroll=$('dmHistory'),top=scroll.scrollTop,height=scroll.scrollHeight,nearBottom=height-top-scroll.clientHeight<100,previous=Array.from(history.values()).map(function(m){return m.id;}).join(','),read=peerRead;
-    var olderDisabled=$('dmOlder').disabled;$('dmOlder').disabled=true;var rows=await data.messages(id,older?oldest:null),info=await data.threadInfo(id);
+    var loadEarlier=$('dmOlder'),olderDisabled=loadEarlier.disabled,rows,info;
+    loadEarlier.disabled=true;
+    try{rows=await data.messages(id,older?oldest:null);info=await data.threadInfo(id);}
+    catch(error){if(chatActive(token,serial)&&request===historySerial)loadEarlier.disabled=olderDisabled;throw error;}
     if(!chatActive(token,serial)||request!==historySerial)return;
     rows.forEach(function(row){history.set(row.id,row);});if(rows.length)oldest=Math.min(oldest||Infinity,Number(rows.at(-1).message_no));
-    peerRead=Number(info.peer_read_no)||0;var next=Array.from(history.values()).map(function(m){return m.id;}).join(',');if(previous!==next||read!==peerRead){renderHistory(token,serial);if(older)scroll.scrollTop=top+scroll.scrollHeight-height;else if(nearBottom||!previous)scroll.scrollTop=scroll.scrollHeight;else $('dmNewMessages').hidden=false;}$('dmOlder').disabled=older||!previous?rows.length<20:olderDisabled;
+    peerRead=Number(info.peer_read_no)||0;
+    var next=Array.from(history.values()).map(function(m){return m.id;}).join(',');
+    if(previous!==next||read!==peerRead||!scroll.hasChildNodes()){
+      renderHistory(token,serial);
+      if(older)scroll.scrollTop=top+scroll.scrollHeight-height;
+      else if(nearBottom||!previous)Messages_ShowLatest();
+      else{scroll.scrollTop=top;if(previous!==next)$('dmNewMessages').hidden=false;}
+    }
+    loadEarlier.disabled=older||!previous?rows.length<20:olderDisabled;
     if(!older&&rows.length){await data.markRead(id,Number(rows[0].message_no));if(chatActive(token,serial)){await counts(token);await threads(token);}}
   }
-  async function openThread(id,restoring){
-    clearChat();var token=generation,serial=threadSerial;selectedThread=id;$('dmChat').hidden=false;$('dmPanel').classList.add('chat-open');status('正在读取会话…',true);
+  async function openThread(id,restoring,focusChat){
+    if(selectedThread===id&&!$('dmComposer').hidden){if(focusChat)$('dmPeer').focus();return;}
+    clearChat();var token=generation,serial=threadSerial;selectedThread=id;$('dmChat').hidden=false;$('dmPlaceholder').hidden=true;$('dmPanel').classList.add('chat-open');status('正在读取会话…',true);
+    $('dmPeer').textContent='私信';Messages_UpdateSelectedThread();
+    if(focusChat)$('dmPeer').focus({preventScroll:true});
     try{var info=await data.threadInfo(id);if(!chatActive(token,serial))return;$('dmPeer').replaceChildren(cards.author(info.peer));
       var url=new URL(location.href);url.searchParams.delete('user');url.searchParams.set('thread',id);url.searchParams.set('tab','dm');if(location.href!==url.href)window.history[restoring?'replaceState':'pushState']({},'',url);
       await loadHistory(token,serial,false);if(chatActive(token,serial))status('',true);
@@ -151,7 +221,7 @@
       identity=auth.user().id;$('messagePanels').hidden=false;var params=new URLSearchParams(location.search),dm=params.get('tab')==='dm'||params.has('thread')||params.has('user');
       await selectTab(dm?'dm':'notifications',token,true);if(!active(token))return;
       if(params.has('user')){var tid=await data.getThread(params.get('user'));if(!active(token))return;await openThread(tid,true);}else if(params.has('thread'))await openThread(params.get('thread'),true);
-      if(active(token)){await counts(token);status('只有会话双方可以读取私信。');}
+      if(active(token))await counts(token);
     }catch(e){if(token===generation)status(e.message);}
   }
   [['notificationTab',function(t){return selectTab('notifications',t);}],['dmTab',function(t){return selectTab('dm',t);}],['notificationRefresh',notifications],
@@ -174,13 +244,22 @@
     event.preventDefault();var token=generation,serial=threadSerial,id=selectedThread;if(!active(token)||!id||uploading||sending)return;
     var body=$('dmBody').value,ids=attachments.map(function(a){return a.id;});if(Array.from(body).length>4000||(!body.trim()&&!ids.length)){status('请输入 1–4000 字或选择图片。',true);return;}
     var payload=JSON.stringify([id,body,ids]);if(!sendRetry||sendRetry.payload!==payload)sendRetry={payload:payload,nonce:crypto.randomUUID()};
-    sending=true;renderAttachments();try{await data.send(id,body,ids,sendRetry.nonce);if(chatActive(token,serial)){$('dmBody').value='';attachments=[];sendRetry=null;renderAttachments();await loadHistory(token,serial,false);$('dmHistory').scrollTop=$('dmHistory').scrollHeight;status('已发送。',true);}}
+    sending=true;renderAttachments();try{await data.send(id,body,ids,sendRetry.nonce);if(chatActive(token,serial)){$('dmBody').value='';attachments=[];sendRetry=null;renderAttachments();await loadHistory(token,serial,false);if(chatActive(token,serial)){Messages_ShowLatest();status('已发送。',true);}}}
     catch(e){if(chatActive(token,serial))status('发送未确认：'+e.message+'。可点击发送重试，同一请求不会重复发送。',true);}finally{if(chatActive(token,serial)){sending=false;renderAttachments();}}
   });
   document.addEventListener('blog-auth-change',load);
-  if($('dmBack'))$('dmBack').addEventListener('click',function(){clearChat();var url=new URL(location.href);url.searchParams.delete('thread');window.history.pushState({},'',url);threads(generation).catch(function(e){status(e.message);});});
+  $('dmBack').addEventListener('click',function(){
+    var previous=selectedThread;
+    clearChat();var url=new URL(location.href);url.searchParams.delete('thread');window.history.pushState({},'',url);
+    var row=Array.from($('dmThreads').querySelectorAll('button[data-thread]')).find(function(control){return control.dataset.thread===previous;});
+    (row||$('dmConversationsHeading')).focus({preventScroll:true});
+    var token=generation;threads(token).catch(function(e){if(active(token))status(e.message);});
+  });
   if($('dmImageClose'))$('dmImageClose').addEventListener('click',function(){$('dmImagePreview').close();$('dmImagePreviewBody').replaceChildren();});
-  if($('dmNewMessages'))$('dmNewMessages').addEventListener('click',function(){$('dmHistory').scrollTop=$('dmHistory').scrollHeight;this.hidden=true;});
+  $('dmNewMessages').addEventListener('click',Messages_ShowLatest);
+  $('dmHistory').addEventListener('scroll',function(){
+    if(this.scrollHeight-this.clientHeight-this.scrollTop<24)$('dmNewMessages').hidden=true;
+  });
   window.addEventListener('popstate',load);
   var polling=false;setInterval(async function(){var token=generation;if(!active(token)||document.hidden||polling)return;polling=true;try{await counts(token);if(active(token)&&!$('dmPanel').hidden){if(selectedThread)await loadHistory(token,threadSerial,false);else await threads(token);}}catch(e){if(active(token))status(e.message);}finally{polling=false;}},8000);
   window.MessageCenter={clear:clear,refresh:load,action:action};load();
