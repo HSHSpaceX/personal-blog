@@ -6,6 +6,8 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {r2FromEnv} from './r2-storage.mjs';
+import {cloudinaryConfigFromEnv,createCloudinary} from './cloudinary-storage.mjs';
 const require=createRequire(import.meta.url), publicData=require('../js/community-public.js'),schema=require('../js/community-schema.js');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const UUID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -85,7 +87,7 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
    if(site){const stored=JSON.parse(await readFile(path.join(directory,'data/site-settings-public.json'),'utf8'));if(JSON.stringify(stored)!==JSON.stringify(site))fail('FINALIZE_FAILED');}
    if(verify)return {changed:false,snapshot:saved};
    // Cleanup AFTER Git push; never remove private originals or dm-media.
-   const desired=new Set(saved.items.flatMap(i=>i.assets.map(a=>new URL(a.url).pathname.split('/published-media/')[1])));
+   const desired=new Set(saved.items.flatMap(i=>i.assets.map(a=>{const pathname=new URL(a.url).pathname;const at=pathname.indexOf('/community/');return at<0?null:pathname.slice(at+1);})).filter(Boolean));
    for(const name of await adapter.listPublic())if(name.startsWith('community/')&&!desired.has(name))await adapter.removePublic(name);
    for(const i of saved.items)if(await adapter.result(i.id,i.revision_id,'published',commitSHA,null)===false)fail('FINALIZE_FAILED');
    if(site&&adapter.siteResult)await adapter.siteResult(site.id,commitSHA);
@@ -104,6 +106,9 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
   const dest=path.join(directory,'data/community-public.json');
   let previous='';try{previous=await readFile(dest,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
   const prevItems=new Map();try{for(const it of (JSON.parse(previous).items||[]))prevItems.set(it.id,it);}catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError))throw error;}
+  /* 上一份快照里已指向当前后端的副本视为已存在：跳过重复传输（每 5 分钟的定时任务不必反复重传全部图片）。
+     快照写入一定发生在上传成功之后，因此跳过不会造成缺文件；切换后端时 URL 不同，自然全量重传。 */
+  const prevAssetURLs=new Map();for(const it of prevItems.values())for(const a of (it.assets||[])){try{const pathname=new URL(a.url).pathname;const at=pathname.indexOf('/community/');if(at>=0)prevAssetURLs.set(pathname.slice(at+1),a.url);}catch(error){/* 忽略坏 URL，按缺失处理 */}}
   const shanghaiToday=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10)+'T00:00:00+08:00';
   for(const item of snapshot.items){
    if(item.updated_at)continue;
@@ -114,7 +119,7 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
   if(snapshot.items.some(function(i){return 'updated_at' in i;}))publicData.validate(snapshot);
   await adapter.legacy(legacy);
   for(const i of snapshot.items)await adapter.result(i.id,i.revision_id,'pending',null,null);
-  for(const m of media)await adapter.uploadPublic(m.name,m.bytes,m.mime);
+  for(const m of media)if(prevAssetURLs.get(m.name)!==adapter.publicURL(m.name))await adapter.uploadPublic(m.name,m.bytes,m.mime);
   const text=stableJSON(snapshot);
   if(previous!==text){await writeFile(dest+'.tmp',text);await rename(dest+'.tmp',dest);}
   if(site){
@@ -140,5 +145,12 @@ export function serviceAdapter({url,key,fetchImpl=fetch}){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  // Never consume production credentials from feature/PR/local execution.
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REF!=='refs/heads/main'||!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME)){console.error('Publisher requires main schedule/workflow_dispatch. Fixtures use injected adapters.');process.exitCode=1;}
- else try{var missing=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].filter(name=>!process.env[name]?.trim());if(missing.length){console.error('Publisher configuration missing: '+missing.join(', ')+'. Check Actions repository secrets or the job environment. No public files were changed.');fail('EXPORT_FAILED');}const finalize=process.argv.includes('--finalize'),verify=process.argv.includes('--verify');await reconcile({adapter:serviceAdapter({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY}),finalize,verify,commitSHA:finalize?execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim():null});console.log(finalize?'Publication finalized.':'Public snapshot reconciled.');}catch(e){console.error('Publication failed:',e instanceof PublicationError?e.code:'EXPORT_FAILED');process.exitCode=1;}
+ else try{var missing=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].filter(name=>!process.env[name]?.trim());if(missing.length){console.error('Publisher configuration missing: '+missing.join(', ')+'. Check Actions repository secrets or the job environment. No public files were changed.');fail('EXPORT_FAILED');}const finalize=process.argv.includes('--finalize'),verify=process.argv.includes('--verify');const adapter=serviceAdapter({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY});
+ /* 公开副本后端优先级：Cloudinary（免费层、无需银行卡）> R2 > Supabase published-media。
+    私有原件始终留在 Supabase，此开关只影响批准后的公开副本。 */
+var backendLabel='Supabase published-media';
+try{const cloudinaryConfig=cloudinaryConfigFromEnv();if(cloudinaryConfig){const cloudinary=createCloudinary(cloudinaryConfig);backendLabel='Cloudinary '+cloudinary.cloudName;const WELL_FORMED=/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/;adapter.publicURL=(p)=>cloudinary.publicURL(p);adapter.uploadPublic=(p,b,mime)=>cloudinary.upload(p,b,mime);adapter.listPublic=async()=>(await cloudinary.listResources('image')).concat(await cloudinary.listResources('video')).filter((n)=>WELL_FORMED.test(n));adapter.removePublic=(p)=>{if(!WELL_FORMED.test(p))fail('STORAGE_FAILED');return cloudinary.destroy(p);};}}catch(error){backendLabel='Supabase published-media';console.error('Cloudinary 后端配置无效，回退 Supabase published-media：'+error.message);}
+if(backendLabel==='Supabase published-media')try{const r2=r2FromEnv();if(r2){const base=String(process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\/+$/,'');const parsed=new URL(base);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error('R2_PUBLIC_BASE_URL 无效');backendLabel='R2 '+base;adapter.publicURL=(p)=>base+'/'+p;adapter.uploadPublic=(p,b,mime)=>r2.put(p,b,mime);adapter.listPublic=()=>r2.list('community/');adapter.removePublic=(p)=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');return r2.remove(p);};}}catch(error){console.error('R2 后端配置无效，回退 Supabase published-media：'+error.message);}
+console.log('Public media backend: '+backendLabel);
+await reconcile({adapter,finalize,verify,commitSHA:finalize?execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim():null});console.log(finalize?'Publication finalized.':'Public snapshot reconciled.');}catch(e){console.error('Publication failed:',e instanceof PublicationError?e.code:'EXPORT_FAILED');process.exitCode=1;}
 }
