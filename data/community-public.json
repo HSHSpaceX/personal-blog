@@ -614,7 +614,7 @@
     },
     {
       "id": "6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8",
-      "revision_id": "b7046800-a2e9-48a2-9067-22b55e86518c",
+      "revision_id": "39921c30-5779-4517-a5f0-fa0c3c4e89fa",
       "content_type": "album",
       "slug": "c-cb5d9cfe-b8fc-4a37-9de5-9d5b32d7fc8f",
       "title": "朱雀三号",
@@ -639,10 +639,6 @@
           {
             "caption": "直播画面",
             "asset_id": "d04eaa8b-cf81-41d3-bf85-e44f4af52e81"
-          },
-          {
-            "caption": "厂房运输",
-            "asset_id": "0cdd9950-fe9b-4d87-84b2-767a605ab914"
           }
         ],
         "description": "记录朱雀三号的成功归来"
@@ -655,44 +651,38 @@
       },
       "assets": [
         {
-          "id": "0cdd9950-fe9b-4d87-84b2-767a605ab914",
-          "mime_type": "image/jpeg",
-          "name": "IMG_1813.jpeg",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/0cdd9950-fe9b-4d87-84b2-767a605ab914.jpg"
-        },
-        {
           "id": "14c4ceba-b769-4596-9c8e-56b582d1a153",
           "mime_type": "image/jpeg",
           "name": "IMG_1801.jpeg",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/14c4ceba-b769-4596-9c8e-56b582d1a153.jpg"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/14c4ceba-b769-4596-9c8e-56b582d1a153.jpg"
         },
         {
           "id": "41799c31-46a8-4d9c-9bdb-584005ced991",
           "mime_type": "image/png",
           "name": "IMG_1800.png",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/41799c31-46a8-4d9c-9bdb-584005ced991.png"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/41799c31-46a8-4d9c-9bdb-584005ced991.png"
         },
         {
           "id": "48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0",
           "mime_type": "image/png",
           "name": "IMG_1807.png",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png"
         },
         {
           "id": "99aaf40b-26a7-4650-9176-5a9bfb0c2d74",
           "mime_type": "image/jpeg",
           "name": "IMG_1806.jpeg",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/99aaf40b-26a7-4650-9176-5a9bfb0c2d74.jpg"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/99aaf40b-26a7-4650-9176-5a9bfb0c2d74.jpg"
         },
         {
           "id": "d04eaa8b-cf81-41d3-bf85-e44f4af52e81",
           "mime_type": "image/jpeg",
           "name": "IMG_1805.jpeg",
-          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/b7046800-a2e9-48a2-9067-22b55e86518c/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg"
+          "url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg"
         }
       ],
       "featured": false,
-      "updated_at": "2026-12-02T22:39:49.614613+00:00"
+      "updated_at": "2026-12-05T13:04:12.201718+00:00"
     },
     {
       "id": "870c7c97-6bd0-4515-b4fc-070034a34d38",
