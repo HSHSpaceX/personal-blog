@@ -171,3 +171,14 @@ RC A–O 记录完成且负责人确认后才审查现有 PR #4；检查 migrati
 本机 fixture、PGlite、Chromium 及 CI 原生 PostgreSQL不能替代真实部署。独立 Supabase/Cloudflare RC 要验证邀请/邮件回跳、两个普通账号和两个管理员、RLS 与签名 HTTP、90 MiB TUS 中断恢复、三种审核/周期并发、精选通知、历史导入、资源删除保护、私信双人权限/已读/失败重试，其他用户与非参与管理员均不能读取私信。消息仅在站内刷新/轮询，无离站推送承诺。
 
 Cloudflare Preview 使用 RC 公共配置，production branch=main；核对最新候选 SHA、实际部署 URL、Auth redirect allowlist、noindex/sitemap/canonical、缓存更新和静态发布实际延迟。PR #4 保持 open，确认以上记录后由用户决定正式合并与部署。
+
+
+## F. 公开媒体后端（Cloudinary / R2 / Supabase published-media）
+
+Publisher 的「公开副本」后端由 GitHub Actions Secrets 选择，私有原件始终留在 Supabase `community-assets`，本机制不影响审核、发布契约与迁移链：
+
+1. 配置 `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` / `CLOUDINARY_UPLOAD_PRESET` 四项 → Cloudinary（免费层、无需银行卡；上传走未签名 upload preset，删除/列表走管理 API 签名）。
+2. 否则配置 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_PUBLIC_BASE_URL` / `R2_BUCKET` → Cloudflare R2。
+3. 否则 → Supabase `published-media`（原有行为）。
+
+运行日志会打印 `Public media backend: …`。切换后端后的首次同步全量上传并重写快照中的公开 URL；后续同步对「上一份快照 URL 已指向当前后端」的副本跳过重传。验证与清理工具：`One-off storage tools` 工作流（`probe-cloudinary` / `probe-r2` / `purge-legacy`）；`purge-legacy` 为破坏性操作（清空 Supabase published-media 旧公开副本），必须输入 `PURGE` 确认，且只能在新后端已验证上线后执行。
