@@ -25,20 +25,22 @@ export function createCloudinary(config) {
   if (!cloudName || !apiKey || !apiSecret || !uploadPreset) throw new Error('Cloudinary 配置不完整');
   const base = 'https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloudName);
 
-  /* 管理 API（destroy/resources）按 Cloudinary 规范用 POST + urlencoded 表单；JSON 体会被忽略。 */
-  async function admin(path, params) {
+  /* 管理 API 端点：destroy 走 POST /<resource_type>/destroy（表单）；resources 走 GET /resources/<type>（查询串）。
+     签名算法相同：参数（含 timestamp）排序后 k=v&… 拼接 + api_secret，SHA-1。 */
+  async function adminCall(path, params, useQuery) {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = cloudinarySignature({ ...params, timestamp }, apiSecret);
-    const form = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) form.append(key, value);
-    form.append('api_key', apiKey);
-    form.append('timestamp', timestamp);
-    form.append('signature', signature);
-    const response = await fetch(base + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString()
-    });
+    const all = { ...params, api_key: apiKey, timestamp, signature };
+    let response;
+    if (useQuery) {
+      const qs = new URLSearchParams();
+      for (const [key, value] of Object.entries(all)) qs.append(key, value);
+      response = await fetch(base + path + '?' + qs.toString(), { method: 'GET' });
+    } else {
+      const form = new URLSearchParams();
+      for (const [key, value] of Object.entries(all)) form.append(key, value);
+      response = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form.toString() });
+    }
     if (!response.ok) {
       const detail = (await response.text().catch(() => '')).slice(0, 200);
       throw new Error('Cloudinary ' + path + ' 失败：HTTP ' + response.status + ' ' + detail);
@@ -68,9 +70,8 @@ export function createCloudinary(config) {
     },
     async destroy(name) {
       const resourceType = resourceTypeFor(name);
-      const params = { public_id: String(name).replace(/\.[^.]+$/, '') };
-      if (resourceType !== 'image') params.resource_type = resourceType;
-      await admin('/destroy', params);
+      const publicId = String(name).replace(/\.[^.]+$/, '');
+      await adminCall('/' + resourceType + '/destroy', { public_id: publicId }, false);
     },
     /* 分页列出某资源类型的全部 public_id（清理用；数量级几百，够用）。 */
     async listResources(resourceType) {
@@ -79,7 +80,7 @@ export function createCloudinary(config) {
       for (;;) {
         const params = { max_results: '100' };
         if (cursor) params.next_cursor = cursor;
-        const page = await admin('/resources/' + resourceType, params);
+        const page = await adminCall('/resources/' + resourceType, params, true);
         for (const resource of page.resources || []) ids.push(resource.public_id + '.' + (resource.format || ''));
         if (!page.next_cursor) break;
         cursor = page.next_cursor;
