@@ -39,7 +39,7 @@ test('upload posts multipart to the type-routed endpoint with preset/public_id/o
     assert.ok(form instanceof FormData);
     assert.equal(form.get('upload_preset'), 'PRESET');
     assert.equal(form.get('public_id'), 'community/x/y/z');
-    assert.equal(form.get('overwrite'), 'true');
+    assert.equal(form.get('overwrite'), null, 'unsigned uploads must not send overwrite');
   } finally { restore(); }
 });
 
