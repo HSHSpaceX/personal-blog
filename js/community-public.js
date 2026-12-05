@@ -18,7 +18,7 @@
   }
   return String(body.text||'').trim().split(/\r?\n\s*\r?\n/,1)[0].trim();
  }
- function mediaURL(url,item,asset){try{var u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/storage/v1/object/public/published-media/community/'+item.id+'/'+item.revision_id+'/'+asset.id+'.'+ext[asset.mime_type];}catch(e){return false;}}
+ function mediaURL(url,item,asset){try{var u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)return false;var tail=item.id+'/'+item.revision_id+'/'+asset.id+'.'+ext[asset.mime_type];if(u.pathname==='/storage/v1/object/public/published-media/community/'+tail||u.pathname==='/community/'+tail)return true;var m=/^\/([^\/]+)\/(image|video|raw)\/upload\/(v\d+\/)?community\/([^]+)$/.exec(u.pathname);return !!m&&m[4]===tail;}catch(e){return false;}}
  function validate(snapshot){
   if(!snapshot||snapshot.version!==1||!Array.isArray(snapshot.items)||Object.keys(snapshot).some(function(k){return !['version','items','deleted'].includes(k);}))throw Error('INVALID_SNAPSHOT');
   // Tombstones cover every soft-deleted content type (community_deleted_export emits the item's content_type).
