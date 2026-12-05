@@ -61,6 +61,12 @@
     var actor=Community_CaptureActor(),db=await client();Community_CheckActor(actor);
     await window.BackendCapabilities.requireUpgrade();Community_CheckActor(actor);
     if (!schema.mime[file.type] || file.size < 1 || file.size > 90*1024*1024) throw Error('支持 JPG/PNG/WebP/MP4/PDF/TXT，文件须为 1 字节至 90 MiB。');
+    /* 上传前客户端压缩大图（JPG/PNG → WebP），显著降低存储占用；失败则原样上传。 */
+    if (window.ImageCompress) {
+      try { var compressed = await window.ImageCompress.compress(file); if (compressed && compressed !== file) file = compressed; }
+      catch (error) { /* 压缩异常不阻塞上传 */ }
+      Community_CheckActor(actor);
+    }
     var path = actor.id + '/' + crypto.randomUUID() + '.' + schema.mime[file.type];
     if(file.size>6*1024*1024)await window.CommunityUpload.upload(file,{url:window.BlogConfig.SUPABASE_URL,anonKey:window.BlogConfig.SUPABASE_PUBLISHABLE_KEY,path:path,session:async function(){return value(await db.auth.getSession()).session;},checkIdentity:function(){Community_CheckActor(actor);}});
     else value(await db.storage.from('community-assets').upload(path,file,{contentType:file.type,upsert:false}));
