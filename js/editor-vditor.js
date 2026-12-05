@@ -183,6 +183,35 @@
       }
       lastDocument = document;
       vditor.setValue(toMarkdown(document), true);
+      paintAssets(document);
+    }
+
+    /* 重新打开草稿时把已保存的资源块重新画回可见图片：逐个签名后原位替换占位符。
+     * 签名失败时保留 [[asset:id]] 占位——保存仍按占位符还原资源块，图片位置不丢。 */
+    function paintAssets(document) {
+      if (!ready || !vditor || !root.CommunityData || typeof root.CommunityData.signedAsset !== 'function') return;
+      var queue = (document.blocks || []).filter(function (block) { return block.type === 'asset'; });
+      if (!queue.length) return;
+      function next() {
+        if (!queue.length) return;
+        var block = queue.shift(), token = '[[asset:' + block.asset_id + ']]';
+        root.CommunityData.signedAsset(block.asset_id).then(function (signed) {
+          if (!ready || !vditor) return;
+          if (!signed || !signed.url) { next(); return; }
+          var name = String((signed.asset && signed.asset.original_name) || '附件').replace(/[[\]()\r\n]/g, ' ').trim() || '附件';
+          var url = String(signed.url).replace(/"/g, '%22').replace(/\s/g, '%20');
+          assetUrls[url] = block.asset_id;
+          try {
+            var value = vditor.getValue();
+            if (value.indexOf(token) < 0) { next(); return; }
+            /* 同一资源可能被引用多次：全部占位符都换成图片。 */
+            var image = '![' + name + '](' + url + ' "asset:' + block.asset_id + '")';
+            vditor.setValue(value.split(token).join(image), false);
+          } catch (error) { /* 绘制失败保留占位符，不影响保存 */ }
+          next();
+        }).catch(next);
+      }
+      next();
     }
 
     root.EditorEngine.load().then(function (Vditor) {
@@ -281,7 +310,9 @@
       removeAsset: function (id) {
         if (failed) { converter.removeAsset(id); return; }
         if (!ready || !vditor) return;
-        var value = vditor.getValue().split('\n').filter(function (line) { return line.indexOf('[[asset:' + id + ']]') < 0; }).join('\n');
+        /* 占位符与已签名的图片 markdown 两种形态都要能移除。 */
+        var token = '[[asset:' + id + ']]', marker = '"asset:' + id + '"';
+        var value = vditor.getValue().split('\n').filter(function (line) { return line.indexOf(token) < 0 && line.indexOf(marker) < 0; }).join('\n');
         vditor.setValue(value, false);
       }
     };
