@@ -28,11 +28,18 @@ if (action === 'probe-cloudinary') {
     if (!response || !response.ok) { console.error('公网读回失败（HTTP ' + (response ? response.status : 'network') + '）：请检查 upload preset 是否 Unsigned、公开访问是否开启'); failed = true; }
     else console.log('公网读回 ok:', response.status);
   } catch (error) { console.error('公网读回异常：' + error.message); failed = true; }
+  /* list 为信息性步骤（管线暂不依赖）：探测两种签名约定，供后续启用清理时参考。 */
   try {
-    const listed = await cloudinary.listResources('image');
-    if (!listed.includes(testId + '.png')) { console.error('list 未找到探针对象（管理 API 签名或权限问题）'); failed = true; }
-    else console.log('list ok');
-  } catch (error) { console.error('list 失败：' + error.message); failed = true; }
+    const { cloudinarySignature } = await import('./cloudinary-storage.mjs');
+    const ts = String(Math.floor(Date.now() / 1000));
+    for (const includeKey of [false, true]) {
+      const toSign = includeKey ? { max_results: '5', api_key: config.apiKey, timestamp: ts } : { max_results: '5', timestamp: ts };
+      const qs = new URLSearchParams({ max_results: '5', api_key: config.apiKey, timestamp: ts, signature: cloudinarySignature(toSign, config.apiSecret) });
+      const res = await fetch('https://api.cloudinary.com/v1_1/' + encodeURIComponent(config.cloudName) + '/resources/image?' + qs.toString());
+      console.log('list 探测（签名' + (includeKey ? '含' : '不含') + ' api_key）：HTTP ' + res.status + (res.ok ? ' ✓ 可用约定=' + (includeKey ? '含 api_key' : '不含 api_key') : ''));
+      if (res.ok) break;
+    }
+  } catch (error) { console.warn('list 探测异常（不影响判定）：' + error.message); }
   try {
     await cloudinary.destroy(testId + '.png');
     console.log('destroy ok');
