@@ -181,4 +181,4 @@ Publisher 的「公开副本」后端由 GitHub Actions Secrets 选择，私有�
 2. 否则配置 `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_PUBLIC_BASE_URL` / `R2_BUCKET` → Cloudflare R2。
 3. 否则 → Supabase `published-media`（原有行为）。
 
-运行日志会打印 `Public media backend: …`。切换后端后的首次同步全量上传并重写快照中的公开 URL；后续同步对「上一份快照 URL 已指向当前后端」的副本跳过重传。验证与清理工具：`One-off storage tools` 工作流（`probe-cloudinary` / `probe-r2` / `purge-legacy`）；`purge-legacy` 为破坏性操作（清空 Supabase published-media 旧公开副本），必须输入 `PURGE` 确认，且只能在新后端已验证上线后执行。
+运行日志会打印 `Public media backend: …`。切换后端后的首次同步全量上传并重写快照中的公开 URL；后续同步对「上一份快照 URL 已指向当前后端」的副本跳过重传。Cloudinary 后端暂不自动清理旧副本（管理 API 列表签名约定确认后再接入）；键不可变且上传前已压缩，孤儿副本在免费额度内可忽略。验证与清理工具：`One-off storage tools` 工作流（`probe-cloudinary` / `probe-r2` / `purge-legacy`）；`purge-legacy` 为破坏性操作（清空 Supabase published-media 旧公开副本），必须输入 `PURGE` 确认，且只能在新后端已验证上线后执行。
