@@ -48,7 +48,8 @@ export function createCloudinary(config) {
       form.append('file', new Blob([bytes], { type: mime || 'application/octet-stream' }), 'asset');
       form.append('upload_preset', uploadPreset);
       form.append('public_id', String(name).replace(/\.[^.]+$/, ''));
-      form.append('overwrite', 'true');
+      /* 注意：unsigned 上传不允许 overwrite 参数（Cloudinary API 限制）。
+         去重逻辑已避免无谓重传；无版本号 URL 始终解析到最新版本，重传不破坏链接。 */
       const response = await fetch(base + '/' + resourceType + '/upload', { method: 'POST', body: form });
       if (!response.ok) {
         const detail = (await response.text().catch(() => '')).slice(0, 200);
