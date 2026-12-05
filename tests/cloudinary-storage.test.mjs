@@ -47,18 +47,17 @@ test('destroy signs public_id + timestamp and routes non-image resource types', 
   const { calls, restore } = stubFetch(() => new Response(JSON.stringify({ result: 'ok' }), { status: 200 }));
   try {
     await client().destroy('community/x/y/z.png');
-    assert.equal(calls[0].url, 'https://api.cloudinary.com/v1_1/demo-cloud/destroy');
+    assert.equal(calls[0].url, 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy');
     assert.equal(calls[0].init.method, 'POST');
     assert.match(String(calls[0].init.headers['Content-Type']), /x-www-form-urlencoded/);
     const body = Object.fromEntries(new URLSearchParams(calls[0].init.body));
     assert.equal(body.public_id, 'community/x/y/z');
     assert.equal(body.api_key, 'AK');
-    assert.equal(body.resource_type, undefined);
     assert.equal(body.signature, sha1('public_id=community/x/y/z&timestamp=' + body.timestamp + 'SEC'));
     await client().destroy('community/x/y/z.mp4');
+    assert.equal(calls[1].url, 'https://api.cloudinary.com/v1_1/demo-cloud/video/destroy');
     const videoBody = Object.fromEntries(new URLSearchParams(calls[1].init.body));
-    assert.equal(videoBody.resource_type, 'video');
-    assert.equal(videoBody.signature, sha1('public_id=community/x/y/z&resource_type=video&timestamp=' + videoBody.timestamp + 'SEC'));
+    assert.equal(videoBody.signature, sha1('public_id=community/x/y/z&timestamp=' + videoBody.timestamp + 'SEC'));
   } finally { restore(); }
 });
 
@@ -73,9 +72,10 @@ test('listResources follows next_cursor and appends formats', async () => {
   try {
     const names = await client().listResources('video');
     assert.deepEqual(names, ['community/a/b/c.png', 'community/d/e/f.mp4']);
-    assert.match(calls[0].url, /\/resources\/video$/);
-    const firstBody = Object.fromEntries(new URLSearchParams(calls[0].init.body));
-    const secondBody = Object.fromEntries(new URLSearchParams(calls[1].init.body));
+    assert.equal(calls[0].init.method, 'GET');
+    assert.match(calls[0].url, /\/resources\/video\?/);
+    const firstBody = Object.fromEntries(new URLSearchParams(calls[0].url.split('?')[1]));
+    const secondBody = Object.fromEntries(new URLSearchParams(calls[1].url.split('?')[1]));
     assert.equal(firstBody.max_results, '100');
     assert.equal(secondBody.next_cursor, 'CUR1');
     assert.equal(firstBody.signature, sha1('max_results=100&timestamp=' + firstBody.timestamp + 'SEC'));
