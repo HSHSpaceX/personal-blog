@@ -43,10 +43,10 @@ jobs:
           # array: the grep|head pipeline below overwrites it, so reading it there
           # would exit with grep's status (0 whenever a failure line was found) and
           # hand back a false-green badge for a red suite.
-          node --test tests/*.test.cjs tests/*.test.mjs 2>&1 | tee /tmp/test-output.txt
+          node --test --test-reporter=tap tests/*.test.cjs tests/*.test.mjs 2>&1 | tee /tmp/test-output.txt
           test_status=${PIPESTATUS[0]}
-          if [ -s /tmp/test-output.txt ]; then
-            grep -E '^\s*✖|^\s*✘|fail [0-9]+' /tmp/test-output.txt | head -50 | while IFS= read -r line; do
+          if ((test_status != 0)); then
+            grep -E '^not ok [0-9]+|^# fail [1-9][0-9]*$' /tmp/test-output.txt | head -50 | while IFS= read -r line; do
               echo "::error file=tests::${line}"
             done
           fi

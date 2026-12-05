@@ -2,6 +2,7 @@
   'use strict';
 
   var albums = window.SITE_ALBUMS || [];
+  var albumDateFormat = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
   var currentAlbumId = new URLSearchParams(window.location.search).get('community') || new URLSearchParams(window.location.search).get('album');
   function allAlbums(){return window.CommunityPublic?window.CommunityPublic.mergeAlbums(albums):albums;}
   function albumURL(a){return 'gallery.html?'+(a.community?'community=':'album=')+encodeURIComponent(a.id);}
@@ -33,7 +34,23 @@
   function visibleAlbums() {
     return allAlbums().filter(function (album) {
       return album.visibility !== 'private' || isAuthed();
+    }).sort(function (a,b) {
+      return (Date.parse(Gallery_DateValue(b))||0)-(Date.parse(Gallery_DateValue(a))||0);
     });
+  }
+
+  function Gallery_DateValue(album) {
+    return album.updated_at||album.published_at||album.created;
+  }
+
+  function Gallery_Time(album) {
+    var date=Gallery_DateValue(album);
+    var stamp=Date.parse(date);
+    if(!Number.isFinite(stamp))return null;
+    var time=document.createElement('time');
+    time.dateTime=date;
+    time.textContent=(album.updated_at?'更新于 ':album.visibility==='private'?'创建于 ':'发布于 ')+albumDateFormat.format(stamp);
+    return time;
   }
 
   function renderGrid() {
@@ -46,6 +63,7 @@
     grid.innerHTML = list.map(function (album) {
       var cover = album.photos[0] ? '<img src="' + escapeHtml(album.photos[0].src) + '" alt="'+escapeHtml(album.title)+'" loading="lazy">' : '<div class="album-cover-empty">暂无照片</div>';
       var badge = album.visibility === 'private' ? '<span class="album-badge">仅我可见</span>' : '';
+      var time = Gallery_Time(album);
       var encourage = album.visibility==='private' ? null : window.Encouragements?.contentButton('album',album);
       var points=window.ShiguangPoints?.albumButton(album);
       return '' +
@@ -54,7 +72,7 @@
           '<div class="album-card-body">' +
             '<div class="album-card-title-row"><h3><a href="' + albumURL(album) + '">' + escapeHtml(album.title) + '</a></h3>' + badge + (encourage?.outerHTML||'') + (points?.outerHTML||'') + '</div>' +
             Gallery_Author(album).outerHTML +
-            '<div class="album-card-meta"><span>' + album.photos.length + ' 张照片</span><span>' + escapeHtml(album.created || '') + '</span></div>' +
+            '<div class="album-card-meta"><span>' + album.photos.length + ' 张照片</span>' + (time?.outerHTML||'') + '</div>' +
           '</div>' +
         '</article>';
     }).join('');
@@ -68,9 +86,9 @@
   }
 
   function Gallery_Metadata(album) {
-    var meta=$('albumMeta'),time=document.createElement('time'),count=document.createElement('span');
+    var meta=$('albumMeta'),time=Gallery_Time(album),count=document.createElement('span');
     meta.replaceChildren(Gallery_Author(album));
-    if(album.created){time.dateTime=album.created;time.textContent=album.created;meta.append(time);}
+    if(time)meta.append(time);
     count.textContent=album.photos.length+' 张照片';meta.append(count);
     if(album.visibility==='private')meta.append('仅我可见');
     var description=$('albumDescription');description.hidden=!album.description&&!album.public_item?.body.document;

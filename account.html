@@ -183,10 +183,11 @@
       <section class="admin-card wide" id="featured-management" data-workspace-panel data-admin-panel="true" hidden><h2>精选管理</h2><p>仅管理员能对已发布文章设置精选；更改后由静态发布器同步。</p><button class="btn" id="featuredRefresh" type="button">刷新文章</button><div id="featuredManagementList" class="admin-list"></div><button class="btn" id="featuredManagementPrev" type="button">上一页</button><button class="btn" id="featuredManagementNext" type="button">下一页</button></section>
       <section class="admin-card wide" id="points" data-workspace-panel data-admin-panel="true" hidden></section>
       <section class="admin-card wide" id="trash" data-workspace-panel hidden><h2>回收站</h2><p>被拒绝的版本和资源保留；恢复必须由管理员确认，然后作者重新编辑投稿。拒绝修改不影响此前公开版本。</p><button class="btn" id="trashRefresh" type="button">刷新回收站</button><div id="trashList"></div><button class="btn" id="trashPrev" type="button">上一页</button><button class="btn" id="trashNext" type="button">下一页</button></section>
-      <section class="admin-card wide" id="site-settings" data-workspace-panel data-admin-panel="true" hidden><h2>站点页面设置</h2><p>管理员通过网站账号保存安全文案；由服务器发布器写入静态仓库，等待 Pages 部署。</p><div id="siteSettingsFields"></div><button class="btn" id="siteSettingsSave" type="button">保存并加入发布队列</button><p id="siteSettingsState"></p>
+      <section class="admin-card wide" id="site-settings" data-workspace-panel data-admin-panel="true" hidden><h2>站点页面设置</h2><p>直接发布、审核通过和提交删除申请后，站点会自动请求同步。删除仍需审核通过才会下架。</p><div id="siteSettingsFields"></div><button class="btn" id="siteSettingsSave" type="button">保存并加入发布队列</button><p id="siteSettingsState"></p>
         <div class="admin-row">
-          <button class="btn" id="siteSyncTrigger" type="button" disabled>立即触发同步</button>
+          <button class="btn" id="siteSyncTrigger" type="button" aria-describedby="siteSyncStatus" disabled>立即触发同步</button>
           <a class="btn" id="siteSyncRuns" href="https://github.com/HSHSpaceX/personal-blog/actions/workflows/sync-community-public.yml" target="_blank" rel="noopener" hidden>查看同步工作流</a>
+          <a class="btn" id="siteSyncCanonical" href="https://hsh-personal-blog.pages.dev/account#site-settings" hidden>前往正式站点</a>
           <span id="siteSyncStatus" role="status" aria-live="polite"></span>
         </div>
       </section>
@@ -202,13 +203,13 @@
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/categories.js"></script>
   <script src="js/community-schema.js?v=202611300001"></script>
-  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/community-data.js?v=202611300001"></script>
+  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/community-data.js?v=202612050001"></script>
   <script src="js/public-cards.js?v=202612030002"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202612020002"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/workspace.js?v=202612020001"></script><script src="js/content-cards.js?v=202611261400"></script>
   <script src="js/resource-manager.js?v=202611261400"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202612020002"></script>
   <script src="js/asset-center.js?v=202611261400"></script><script src="js/comment-edit-data.js?v=202611261400"></script><script src="js/account-comments.js?v=202612010001"></script>
   <script src="js/account-coins.js?v=202612010003"></script>
   <script src="js/points.js?v=202612030001"></script>
-  <script src="js/site-sync.js?v=202612040001"></script>
-  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202612010001"></script><script src="js/account.js?v=202612030001"></script>
+  <script src="js/site-sync.js?v=202612050001"></script>
+  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202612050001"></script><script src="js/account.js?v=202612030001"></script>
 </body>
 </html>

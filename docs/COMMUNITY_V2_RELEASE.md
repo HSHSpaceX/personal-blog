@@ -6,7 +6,7 @@
 
 ## A. migration 正式顺序
 
-当前共 33 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
+当前共 34 个 migration。先备份数据库/Storage 配置，核对 schema_migrations 已执行记录；已有 migration 不重写、不重复执行。新测试/RC 项目按下列顺序完整执行；生产库只执行尚未应用的 migration，不能重新运行已经执行过的历史 migration。
 
 1. 202609300001_invite_auth.sql
 2. 202609300002_private_reactions.sql
@@ -41,6 +41,7 @@
 31. 202612010002_coin_statement.sql
 32. 202612030001_shiguang_points.sql
 33. 202612030002_site_visits.sql
+34. 202612050001_sync_requests.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 

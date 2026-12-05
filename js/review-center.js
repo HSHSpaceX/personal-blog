@@ -47,6 +47,7 @@
    else{
     await window.BackendCapabilities.requireUpgrade();if(!Review_Active(t))return;
     await Review_RPC('community_review_entry',{p_kind:row.kind,p_id:row.id,p_decision:choice,p_reason:reason,p_expected:row.kind==='comment'?row.body.text:null});
+    if(row.kind==='content'&&choice==='approved'&&Review_Active(t))data.requestAutomaticSync?.();
    }
    if(!Review_Active(t))return;
    var refreshed=Review_Load(),refreshGeneration=generation;

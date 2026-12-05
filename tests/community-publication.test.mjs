@@ -25,6 +25,33 @@ test('service adapter accepts successful void RPC responses without parsing an e
 });
 export async function fixtureSite(){const directory=await mkdtemp(path.join(tmpdir(),'community-publication-'));await Fixture_CopySite(root,directory);await writeFile(directory+'/data/community-public.json',JSON.stringify({version:1,items:[]},null,2)+'\n');return directory;}
 function generate(dir){execFileSync(process.execPath,['scripts/generate-site.mjs'],{cwd:dir,stdio:'pipe'});}
+test('album dates keep the initial publication and update only when sync receives a new approved revision',async()=>{
+ const f=fixture(),dir=await fixtureSite();
+ try{
+  const first=f.rows.find(row=>row.id===ids.album);
+  f.rows=[first];
+  const initial=await reconcile({adapter:f.adapter,directory:dir});
+  assert.equal(publicData.albums(initial.snapshot)[0].updated_at,undefined);
+  const edited={...first,revision_id:ids.pending,title:'更新后的图册'};
+  f.revisions.push({...edited,status:'pending'});
+  assert.equal((await reconcile({adapter:f.adapter,directory:dir})).changed,false);
+  f.rows=[edited];
+  const updated=await reconcile({adapter:f.adapter,directory:dir});
+  const album=publicData.albums(updated.snapshot)[0];
+  assert.equal(album.title,edited.title);
+  assert.equal(album.published_at,first.published_at);
+  assert.match(album.updated_at,/^\d{4}-\d{2}-\d{2}T00:00:00\+08:00$/);
+  const unchanged=await reconcile({adapter:f.adapter,directory:dir});
+  assert.equal(unchanged.changed,false);
+  assert.equal(publicData.albums(unchanged.snapshot)[0].updated_at,album.updated_at);
+  const album_edited_at='2026-10-08T18:25:00.000Z';
+  f.rows=[{...edited,album_edited_at}];
+  const exact=await reconcile({adapter:f.adapter,directory:dir});
+  assert.equal(publicData.albums(exact.snapshot)[0].updated_at,album_edited_at);
+  assert.equal((await reconcile({adapter:f.adapter,directory:dir,verify:true})).changed,false);
+  assert.equal((await reconcile({adapter:f.adapter,directory:dir})).changed,false);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
 test('publisher full desired state: current pointer only, referenced media only, stable identity, idempotence, replacement/deletion and cleanup',async()=>{
  const f=fixture(),dir=await fixtureSite();try{
   f.rows[0].body.contains_ai_generated_content=true;

@@ -105,16 +105,18 @@ test('compact album, moment and comment buttons share the article icons and use 
     const comment='10000001-0000-4000-8000-000000000003',reader='10000001-0000-4000-8000-000000000004';
     const revision='10000002-0000-4000-8000-000000000001',photo='10000002-0000-4000-8000-000000000002';
     const published_at='2026-11-29T08:00:00Z';
+    const updated_at='2026-12-02T16:05:00Z';
     const author={username:'travel_reader',display_name:'旅行读者',avatar_url:'/assets/icon.jpg'};
     const assetUrl=`https://fixture.supabase.invalid/storage/v1/object/public/published-media/community/${album}/${revision}/${photo}.jpg`;
     const items=[
-      {id:album,revision_id:revision,slug:'travel',content_type:'album',title:'山路与冬日光线',published_at,author,
+      {id:album,revision_id:revision,slug:'travel',content_type:'album',title:'山路与冬日光线',published_at,updated_at,author,
         body:{description:'出发那天，山间的光刚好穿过云层。',photos:[{asset_id:photo,caption:'山间的漫游'}]},
         assets:[{id:photo,mime_type:'image/jpeg',name:'旅行照片',url:assetUrl}]},
       {id:moment,revision_id:revision,slug:'update',content_type:'moment',title:'最新动态',published_at,author,
         body:{text:'今天适合看看照片。'},assets:[]}
     ];
     await page.route('**/js/community-published.js*',route=>route.fulfill({contentType:'text/javascript',body:'window.COMMUNITY_PUBLIC='+JSON.stringify({version:1,items})}));
+    await page.route('**/js/albums.js*',route=>route.fulfill({contentType:'text/javascript',body:'window.SITE_ALBUMS=[{id:"static",title:"静态图册",created:"2026-12-02",visibility:"public",photos:[]}]'}));
     await page.route('https://fixture.supabase.invalid/**',async route=>route.fulfill({contentType:'image/jpeg',body:await readFile(new URL('../assets/covers/cover-travel.jpg',import.meta.url))}));
     await page.addInitScript(({comment,reader})=>{
       Object.defineProperty(navigator,'share',{value:undefined});
@@ -177,10 +179,16 @@ test('compact album, moment and comment buttons share the article icons and use 
     }
 
     await page.goto(base+'/gallery.html');
-    await give(page.locator('.album-card [data-encourage-kind="album"]'),'album','item:'+album,'照片的光线很舒服');
+    const albumCard=page.locator('.album-card').first();
+    await albumCard.getByRole('heading',{name:'山路与冬日光线'}).waitFor();
+    assert.equal(await albumCard.locator('time').textContent(),'更新于 2026-12-03');
+    assert.equal(await page.locator('.album-card').last().locator('time').textContent(),'发布于 2026-12-02');
+    await give(albumCard.locator('[data-encourage-kind="album"]'),'album','item:'+album,'照片的光线很舒服');
     assert.match(page.url(),/gallery\.html$/);
-    await page.locator('.album-cover-link').click();
+    await albumCard.locator('.album-cover-link').click();
     await page.getByRole('heading',{level:1,name:'山路与冬日光线'}).waitFor();
+    assert.equal(await page.locator('#albumMeta time').getAttribute('datetime'),updated_at);
+    assert.equal(await page.locator('#albumMeta time').textContent(),'更新于 2026-12-03');
     assert.equal(await page.locator('.gallery-index-head').isHidden(),true);
     assert.equal(await shareMask(page.locator('#albumActions .share-icon')),mask);
     await page.getByRole('button',{name:'分享这本图册'}).click();

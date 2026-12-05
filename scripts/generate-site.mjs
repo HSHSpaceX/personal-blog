@@ -54,7 +54,9 @@ for (const post of posts) {
 const postUrl = (post) => url(`posts/${post.slug}`);
 const postPath = (post) => `posts/${post.slug}.html`;
 const postsDate = gitDate('js/posts.js');
-const communityDate = (type) => newer(...snapshot.items.filter(i => !type || i.content_type===type).map(i => i.published_at.slice(0,10)));
+const albumDateFormat = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+const communityDate = (type) => newer(...snapshot.items.filter(i => !type || i.content_type===type)
+  .map(i => i.content_type==='album' ? albumDateFormat.format(new Date(i.updated_at || i.published_at)) : i.published_at.slice(0,10)));
 const articleDate = newer(postsDate,communityDate('article'));
 
 function pageMeta(source, { title, description, address, image, type = 'website' }) {

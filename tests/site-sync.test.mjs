@@ -10,11 +10,13 @@ const route = '/api/community-sync';
 const token = 'header.payload.signature';
 const env = { COMMUNITY_SYNC_GITHUB_TOKEN: 'server-fixture-only' };
 const authUrl = `${SUPABASE_URL}/rest/v1/rpc/is_admin`;
+const claimUrl = `${SUPABASE_URL}/rest/v1/rpc/community_claim_sync_request`;
 const dispatchUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/sync-community-public.yml/dispatches`;
 
-function Sync_Request({ method = 'POST', requestOrigin = origin, siteOrigin = origin, authorization, body } = {}) {
+function Sync_Request({ method = 'POST', requestOrigin = origin, siteOrigin = origin, authorization, automatic, body } = {}) {
   const headers = { Origin: requestOrigin };
   if (authorization) headers.Authorization = authorization;
+  if (automatic) headers['X-Community-Sync'] = 'automatic';
   return new Request(siteOrigin + route, { method, headers, body });
 }
 
@@ -30,6 +32,32 @@ test('Pages routes only sync API traffic to the Worker and keeps the button in t
   assert.match(panel, /<button[^>]*\bid="siteSyncTrigger"[^>]*\bdisabled/);
   assert.match(account, /<script src="js\/site-sync\.js(?:\?[^"<>]+)?"><\/script>/);
   assert.match(workflow, /^  workflow_dispatch:\s*$/m);
+});
+
+test('automatic sync dispatches only a real unclaimed mutation of the authenticated actor', async t => {
+  const request=()=>Sync_Request({authorization:'Bearer '+token,automatic:true});
+  let pending=true;
+  const fetch=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    if(String(url)===claimUrl){
+      assert.equal(options.headers.Authorization,'Bearer '+token);
+      assert.equal(options.body,'{}');
+      const claim=pending;pending=false;return Response.json(claim);
+    }
+    assert.equal(String(url),dispatchUrl);
+    assert.equal(options.headers.Authorization,'Bearer '+env.COMMUNITY_SYNC_GITHUB_TOKEN);
+    return Response.json({workflow_run_id:321});
+  });
+  const guest=await onRequest({request:Sync_Request({automatic:true}),env});
+  assert.equal(guest.status,401);
+  const unconfigured=await onRequest({request:request(),env:{}});
+  assert.equal(unconfigured.status,503);
+  assert.equal(fetch.mock.callCount(),0);
+  const committed=await onRequest({request:request(),env});
+  assert.equal(committed.status,202);
+  assert.equal((await committed.json()).runId,'321');
+  const replay=await onRequest({request:request(),env});
+  assert.equal(replay.status,204);
+  assert.deepEqual(fetch.mock.calls.map(call=>String(call.arguments[0])),[claimUrl,dispatchUrl,claimUrl]);
 });
 
 test('site sync route accepts only a same-origin authenticated POST before calling Supabase', async t => {
@@ -160,6 +188,8 @@ test('site settings button submits once and clears a late result on administrato
     admin = true;
     document.dispatchEvent(new window.Event('blog-auth-change'));
     button.click();
+    assert.match(button.textContent,/正在触发同步/);
+    assert.equal(button.getAttribute('aria-busy'),'true');
     button.click();
     await setImmediate();
     assert.equal(calls.length, 1);
@@ -170,6 +200,7 @@ test('site settings button submits once and clears a late result on administrato
     assert.equal(link.hidden, false);
     assert.equal(link.href, `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/actions/runs/123`);
     assert.match(status.textContent, /GitHub 已接受/);
+    assert.equal(button.textContent,'立即触发同步');
 
     button.click();
     await setImmediate();
@@ -183,4 +214,66 @@ test('site settings button submits once and clears a late result on administrato
   } finally {
     dom.window.close();
   }
+});
+
+test('the mirror shows the canonical account link without reading credentials', {
+  skip: !process.env.COMMUNITY_DOM_MODULE
+}, async () => {
+  const {JSDOM}=await import(process.env.COMMUNITY_DOM_MODULE);
+  const [html,source]=await Promise.all(['account.html','js/site-sync.js'].map(path=>readFile(new URL('../'+path,import.meta.url),'utf8')));
+  const dom=new JSDOM(html,{url:'https://hshspacex.github.io/personal-blog/account.html#site-settings',runScripts:'outside-only'});
+  try{
+    const {window}=dom;
+    window.BlogAuth={client:()=>assert.fail('the mirror must not acquire a session')};
+    window.eval(source);
+    assert.equal(window.document.getElementById('siteSyncTrigger').disabled,true);
+    const link=window.document.getElementById('siteSyncCanonical');
+    assert.equal(link.hidden,false);
+    assert.equal(link.href,origin+'/account#site-settings');
+  }finally{dom.window.close();}
+});
+
+test('browser requests automatic sync only after committed public mutations, keeping the save result', {
+  skip: !process.env.COMMUNITY_DOM_MODULE
+}, async () => {
+  const {JSDOM}=await import(process.env.COMMUNITY_DOM_MODULE);
+  const source=await readFile(new URL('../js/community-data.js',import.meta.url),'utf8');
+  const dom=new JSDOM('',{url:origin+'/account',runScripts:'outside-only'});
+  try{
+    const {window}=dom,actor={id:'authenticated-actor'},calls=[];
+    let result={data:'revision-or-request-id'},sessionActor=actor;
+    const client={rpc:async name=>{calls.push(name);return result;},auth:{getSession:async()=>({data:{session:{user:sessionActor,access_token:token}}})}};
+    window.BlogAuth={user:()=>actor,requireUser:()=>actor,ready:async()=>{},requireAdmin(){},client:()=>client};
+    window.CommunitySchema={validate(){}};
+    window.BlogConfig={SITE_BASE_URL};
+    window.BackendCapabilities={requireUpgrade:async()=>{}};
+    window.fetch=async (url,options)=>{
+      calls.push(url);
+      assert.equal(options.keepalive,true);
+      assert.equal(options.headers['X-Community-Sync'],'automatic');
+      assert.equal(options.headers.Authorization,'Bearer '+token);
+      return new Response(null,{status:204});
+    };
+    window.eval(source);
+    const data=window.CommunityData;
+    assert.equal(await data.requestDeletion('item','reason'),'revision-or-request-id');
+    await setImmediate();
+    assert.deepEqual(calls.splice(0),['community_request_deletion',route]);
+    await data.submit('revision');
+    await data.reviewDeletion('request','approved');
+    await setImmediate();
+    assert.deepEqual(calls.splice(0),['community_submit_revision',route,'community_review_deletion',route]);
+    await data.review('revision','returned','reason');
+    await data.create('album','album','Album',{});
+    await setImmediate();
+    assert.deepEqual(calls.splice(0),['community_review_revision','community_create_draft']);
+    result={error:{message:'write failed'}};
+    await assert.rejects(data.submit('revision'),/write failed/);
+    await setImmediate();
+    assert.deepEqual(calls.splice(0),['community_submit_revision']);
+    result={data:null};sessionActor={id:'different-actor'};
+    await data.submit('revision');
+    await setImmediate();
+    assert.deepEqual(calls,['community_submit_revision']);
+  }finally{dom.window.close();}
 });

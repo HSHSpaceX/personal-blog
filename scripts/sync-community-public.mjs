@@ -40,6 +40,7 @@ export async function desiredSnapshot(rows,adapter){
    author:{username:row.author?.username,display_name:row.author?.display_name||'',avatar_url:row.author?.avatar_url||''},assets:[]};
   if('featured' in row)item.featured=row.featured;
   if(row.legacy)item.legacy=row.legacy;
+  if(row.content_type==='album'&&'album_edited_at' in row)item.updated_at=row.album_edited_at;
   // Avatar URLs must be durable HTTPS/local profile values, never a signed URL.
   if(/[?&](token|signature)=/i.test(item.author.avatar_url)||/\/object\/sign\/|\/(community-assets|dm-media)\//.test(item.author.avatar_url))item.author.avatar_url='';
   for(const a of [...row.assets].sort((a,b)=>a.id.localeCompare(b.id))){
@@ -79,7 +80,8 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
    if(deleted&&JSON.stringify(saved.deleted||[])!==JSON.stringify(deleted))fail('FINALIZE_FAILED');
    const current=new Map(rows.map(r=>[r.id,r.revision_id]));
    if(saved.items.length!==rows.length||saved.items.some(i=>current.get(i.id)!==i.revision_id))fail('FINALIZE_FAILED');
-   for(const i of saved.items){const row=rows.find(r=>r.id===i.id);if(JSON.stringify(i.body)!==JSON.stringify(row.body)||!!i.featured!==!!row.featured||JSON.stringify(i.legacy)!==JSON.stringify(row.legacy)||i.title!==row.title||i.slug!==row.slug||i.assets.length!==row.assets.length||i.assets.some(a=>!row.assets.some(r=>r.id===a.id&&r.mime_type===a.mime_type&&r.original_name===a.name)))fail('FINALIZE_FAILED');}
+   for(const i of saved.items){const row=rows.find(r=>r.id===i.id);if(JSON.stringify(i.body)!==JSON.stringify(row.body)||!!i.featured!==!!row.featured||JSON.stringify(i.legacy)!==JSON.stringify(row.legacy)||i.title!==row.title||i.slug!==row.slug||i.assets.length!==row.assets.length||i.assets.some(a=>!row.assets.some(r=>r.id===a.id&&r.mime_type===a.mime_type&&r.original_name===a.name)))fail('FINALIZE_FAILED');
+    if(row.content_type==='album'&&'album_edited_at' in row&&i.updated_at!==row.album_edited_at)fail('FINALIZE_FAILED');}
    if(site){const stored=JSON.parse(await readFile(path.join(directory,'data/site-settings-public.json'),'utf8'));if(JSON.stringify(stored)!==JSON.stringify(site))fail('FINALIZE_FAILED');}
    if(verify)return {changed:false,snapshot:saved};
    // Cleanup AFTER Git push; never remove private originals or dm-media.
@@ -97,14 +99,14 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
   for(const file of ['moments','albums'])vm.runInNewContext(await readFile(path.join(directory,'js/'+file+'.js'),'utf8'),context,{timeout:1000});
   for(const i of snapshot.items.filter(i=>i.legacy)){const original=(i.content_type==='article'?legacyPosts:i.content_type==='moment'?context.window.BLOG_MOMENTS:context.window.SITE_ALBUMS).find(p=>(i.content_type==='article'?p.slug:p.id)===i.legacy.target_id);
    if(!original||original.visibility==='private'||createHash('sha256').update(JSON.stringify(original)).digest('hex')!==i.legacy.source_sha256)fail('INVALID_SNAPSHOT');}
-  // Article edit tracking: when a published revision changes since the last sync,
-  // stamp updated_at = today (Asia/Shanghai) so the article/lastmod date reflects the edit day.
-  // Unchanged items carry their previous updated_at; brand-new items keep none (fall back to published_at).
+  // Keep a precise album edit timestamp from the exporter. Older exports use
+  // the first sync day in Shanghai for an approved replacement revision.
   const dest=path.join(directory,'data/community-public.json');
   let previous='';try{previous=await readFile(dest,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
   const prevItems=new Map();try{for(const it of (JSON.parse(previous).items||[]))prevItems.set(it.id,it);}catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError))throw error;}
   const shanghaiToday=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10)+'T00:00:00+08:00';
   for(const item of snapshot.items){
+   if(item.updated_at)continue;
    const prev=prevItems.get(item.id);
    if(prev&&prev.revision_id===item.revision_id){if(prev.updated_at)item.updated_at=prev.updated_at;}
    else if(prev&&prev.revision_id!==item.revision_id){item.updated_at=shanghaiToday;}

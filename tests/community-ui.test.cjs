@@ -126,6 +126,7 @@ test('public menu creates admin links only after role verification and removes t
 test('personal notifications ignore an old inbox response after logout', async () => {
   let user={id:'admin-one'}, resolveRows;
   const elements=Object.fromEntries([...read('messages.html').matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,element()]));
+  elements.dmThreads.querySelectorAll=()=>[];
   const list=elements.messagesList,status=elements.messagesStatus,events={},redirects=[];
   const context={window:{addEventListener(){},BlogTheme:{setup(){}},BlogAuth:{ready:async()=>{},user:()=>user},BlogData:{
     listNotifications:()=>new Promise(resolve=>{resolveRows=resolve;}),notificationCount:async()=>0,markNotificationsRead:async()=>assert.fail('stale inbox must not be marked read')}},
@@ -134,9 +135,12 @@ test('personal notifications ignore an old inbox response after logout', async (
     location:{search:'',replace:href=>redirects.push(href)}};
   context.window.MessageData={unread:async()=>0};context.window.PublicCards={node:()=>element()};
   vm.runInNewContext(read('js/messages.js'),context); await flush();
+  assert.equal(typeof resolveRows,'function');
+  assert.equal(elements.messagePanels.hidden,false);
   user=null; events['blog-auth-change'](); await flush();
   resolveRows([{title:'Private old notification',read:false}]); await flush();
-  assert.equal(list.innerHTML,undefined);
+  assert.deepEqual(list.children,[]);
+  assert.equal(elements.messagePanels.hidden,true);
   assert.deepEqual(redirects,['login.html?next=messages.html']);
   assert.doesNotMatch(status.textContent,/Private old notification/);
 });

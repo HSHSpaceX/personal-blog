@@ -5,10 +5,17 @@
   var button = document.getElementById('siteSyncTrigger');
   var status = document.getElementById('siteSyncStatus');
   var link = document.getElementById('siteSyncRuns');
-  if (!auth || !button || !status || !link) return;
+  var canonicalLink = document.getElementById('siteSyncCanonical');
+  if (!auth || !button || !status || !link || !canonicalLink) return;
+  if (location.origin !== new URL(canonicalLink.href).origin) {
+    status.textContent = '站内同步请从正式站点发起。';
+    canonicalLink.hidden = false;
+    return;
+  }
 
   var workflowUrl = link.href;
   var runsUrl = workflowUrl.slice(0, workflowUrl.indexOf('/workflows/')) + '/runs/';
+  var idleLabel = button.textContent;
   var pending = false;
   var generation = 0;
   var administrator = SiteSync_AdminId();
@@ -26,12 +33,19 @@
     return auth.isAdmin() ? auth.user()?.id : undefined;
   }
 
+  function SiteSync_SetPending(value) {
+    pending = value;
+    button.disabled = value || !SiteSync_AdminId();
+    button.textContent = value ? '正在触发同步…' : idleLabel;
+    button.setAttribute('aria-busy', String(value));
+  }
+
   function SiteSync_UpdateAccount() {
     var next = SiteSync_AdminId();
     if (next !== administrator) {
       administrator = next;
       generation++;
-      pending = false;
+      SiteSync_SetPending(false);
       status.textContent = '';
       link.href = workflowUrl;
       link.hidden = true;
@@ -43,8 +57,7 @@
     if (!SiteSync_AdminId() || pending) return;
     var request = ++generation;
     var current = function () { return request === generation && !!SiteSync_AdminId(); };
-    pending = true;
-    button.disabled = true;
+    SiteSync_SetPending(true);
     status.textContent = '正在请求同步…';
     link.hidden = true;
     link.href = workflowUrl;
@@ -58,7 +71,7 @@
         return;
       }
       var response = await window.fetch('/api/community-sync', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token }, redirect: 'error'
+        method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token }, redirect: 'error', signal: AbortSignal.timeout(25000)
       });
       if (!current()) return;
       var result = await response.json().catch(function () { return {}; });
@@ -71,7 +84,7 @@
       var runId = result.runId;
       if (typeof runId === 'string' && /^[1-9][0-9]{0,19}$/.test(runId)) link.href = runsUrl + runId;
       link.hidden = false;
-      status.textContent = 'GitHub 已接受同步请求，发布进度可在工作流中查看。';
+      status.textContent = 'GitHub 已接受同步请求。任务可能排队，发布进度可在工作流中查看。';
     } catch (error) {
       if (current()) {
         status.textContent = errors.dispatch_unconfirmed;
@@ -79,8 +92,7 @@
       }
     } finally {
       if (current()) {
-        pending = false;
-        button.disabled = false;
+        SiteSync_SetPending(false);
       }
     }
   }
