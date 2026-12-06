@@ -1,7 +1,5 @@
 /* 管理员账号中心「网站存储」页：
-   - 默认渲染 CI 每数小时生成的 data/storage-usage.json（含进度条可视化 + 自动建议）。
-   - 「刷新」按钮尝试经 /api/storage-usage（Cloudflare Function）直查 Supabase 得到实时数据；
-     未在 Cloudflare 配置密钥或调用失败时，自动回退到已提交报告并提示。
+   渲染 CI 定期生成的 data/storage-usage.json（含进度条可视化 + 自动建议）；「刷新」按钮重新拉取最新报告。
    纯函数（computeSuggestions/fmtBytes/pct/barPercent）可离线单测；浏览器里自动初始化。 */
 (function () {
   'use strict';
@@ -92,17 +90,18 @@
       });
     }
     var upd = $('storageUpdated');
-    if (upd) upd.textContent = (usage.live ? '实时数据 · ' : '报告生成于 ') + (usage.generated_at ? new Date(usage.generated_at).toLocaleString('zh-CN') : '');
+    if (upd) upd.textContent = '报告生成于 ' + (usage.generated_at ? new Date(usage.generated_at).toLocaleString('zh-CN') : '');
   }
 
   function setStatus(text, kind) { var s = $('storageStatus'); if (s) { s.textContent = text || ''; s.className = 'status-line' + (kind ? ' ' + kind : ''); } }
 
-  /* 已提交报告（CI 生成，静态、无需登录）。 */
-  async function loadCommitted() {
+  /* 拉取并渲染 CI 生成的报告（静态、无需登录）。 */
+  async function load() {
     try {
       var res = await fetch('data/storage-usage.json?ts=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       render(await res.json());
+      setStatus('');
       return true;
     } catch (error) {
       setStatus('存储报告暂不可用：' + error.message + '（报告由 CI 定期生成，稍后重试）', 'err');
@@ -110,43 +109,17 @@
     }
   }
 
-  /* 实时查询（Cloudflare Function 直查 Supabase）。需要管理员会话；失败回退已提交报告。 */
-  async function loadLive() {
-    var auth = window.BlogAuth;
-    if (!auth || !auth.user() || !auth.isAdmin()) { setStatus('请管理员登录后刷新实时数据。', 'err'); return loadCommitted(); }
-    setStatus('正在查询实时存储…');
-    try {
-      var sessionResult = await auth.client().auth.getSession();
-      var session = sessionResult && sessionResult.data ? sessionResult.data.session : null;
-      if (!session || !session.access_token) { setStatus('登录已过期，请重新登录后刷新。', 'err'); return loadCommitted(); }
-      var res = await fetch('/api/storage-usage', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token }, redirect: 'error', signal: AbortSignal.timeout(25000)
-      });
-      if (res.ok) {
-        var usage = await res.json();
-        if (usage && Array.isArray(usage.projects) && usage.projects.length) { render(usage); setStatus(''); return; }
-      }
-      var body = await res.json().catch(function () { return {}; });
-      if (body && body.code === 'storage_not_configured') { setStatus('实时刷新尚未在 Cloudflare 配置密钥，当前显示最近一次 CI 报告。', 'err'); }
-      else if (body && body.code === 'admin_required') { setStatus('此账号没有查看存储的权限。', 'err'); }
-      else { setStatus('实时刷新失败（' + (body && body.code ? body.code : 'HTTP ' + res.status) + '），显示最近一次 CI 报告。', 'err'); }
-    } catch (error) {
-      setStatus('实时刷新未完成（' + error.message + '），显示最近一次 CI 报告。', 'err');
-    }
-    return loadCommitted();
-  }
-
   function init() {
     if (!$('storage')) return;
     var btn = $('storageRefresh');
-    if (btn) btn.addEventListener('click', function () { btn.disabled = true; loadLive().finally(function () { btn.disabled = false; }); });
-    loadCommitted();
+    if (btn) btn.addEventListener('click', function () { btn.disabled = true; load().finally(function () { btn.disabled = false; }); });
+    load();
   }
 
   if (typeof module === 'object' && module.exports) {
     module.exports = { computeSuggestions: computeSuggestions, fmtBytes: fmtBytes, pct: pct, barPercent: barPercent, render: render };
   } else if (typeof document !== 'undefined') {
-    window.StorageUsage = { load: loadCommitted, loadLive: loadLive, render: render, computeSuggestions: computeSuggestions };
+    window.StorageUsage = { load: load, render: render, computeSuggestions: computeSuggestions };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
   }
