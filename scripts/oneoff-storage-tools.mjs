@@ -146,7 +146,7 @@ if (action === 'purge-unreferenced') {
   for (const f of toDelete) console.log('  删 ' + f.state + ' ' + f.size + ' B ' + f.mime + ' ' + f.name);
   for (let i = 0; i < toDelete.length; i += 100) {
     const res = await fetch(url + '/storage/v1/object/community-assets', { method: 'DELETE', headers: hdr, body: JSON.stringify({ prefixes: toDelete.slice(i, i + 100).map(f => f.name) }) });
-    if (!res.ok) throw new Error('DELETE community-assets HTTP ' + res.status);
+    if (!res.ok) throw new Error('DELETE community-assets HTTP ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 300));
   }
   console.log('purge-unreferenced 完成：共删除', toDelete.length, '个对象（user_assets 行已由 ON DELETE CASCADE 清除）。');
   process.exit(0);
