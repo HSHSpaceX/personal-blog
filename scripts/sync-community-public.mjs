@@ -165,8 +165,8 @@ export function selectPublicBackend(adapter,env=process.env){
    adapter.listPublic=async()=>{const all=[];for(const proj of projects){try{for(const name of await proj.listPublic())all.push(name);}catch(error){console.error('媒体项目列表读取失败：'+error.message);}}return all;};
    /* 清理时从每个媒体项目删除同一键（Supabase 对不存在的对象也返回成功，幂等安全）。 */
    adapter.removePublic=(p)=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');return Promise.all(projects.map(proj=>proj.removePublic(p).catch(()=>{})));};
-   /* 保活：逐个 touch，防止免费项目 7 天无活动被暂停。失败不阻断同步。 */
-   adapter.keepAlive=async()=>{for(const proj of projects){try{await proj.touch();}catch(error){console.error('媒体项目保活失败：'+error.message);}}};
+   /* 保活：逐个 touch，防止免费项目 7 天无活动被暂停。失败不阻断同步，但记录具体主机便于定位。 */
+   adapter.keepAlive=async()=>{for(let i=0;i<projects.length;i++){try{await projects[i].touch();}catch(error){console.error('媒体项目保活失败（'+hosts[i]+'）：'+error.message);}}};
    return projects.length===1?'Supabase media project '+hosts[0]:'Supabase media pool x'+projects.length+' ('+hosts.join(', ')+')';
   }
  }catch(error){console.error('媒体项目配置无效，回退默认后端：'+error.message);}
