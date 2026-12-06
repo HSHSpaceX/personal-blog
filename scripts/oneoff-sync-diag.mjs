@@ -56,4 +56,10 @@ if (austria) {
     console.log('  content_revisions[0].revision_no =', cr && cr[0] ? cr[0].revision_no : '(空)', '← 应为 40');
     console.log('  完整返回:', JSON.stringify(embedData[0]).slice(0, 300));
   } else console.log(JSON.stringify(embedData).slice(0, 300));
+  // 完整 listItems 嵌入结构（两个 content_revisions 嵌入 + 各自排序/限制 + pending 过滤），看 content_revisions[0] 是否变 #39
+  const fullRes = await fetch(url + '/rest/v1/content_items?select=slug,content_revisions!content_revisions_item_id_fkey(revision_no,status),pending_revisions:content_revisions!content_revisions_item_id_fkey(id)&content_revisions.order=revision_no.desc&content_revisions.limit=1&pending_revisions.status=eq.pending&pending_revisions.limit=1&slug=eq.post-austria-history', { headers: H });
+  const fullData = await fullRes.json().catch(() => null);
+  console.log('\n=== 完整嵌入结构（双 content_revisions 嵌入）HTTP ' + fullRes.status + ' ===');
+  console.log('  content_revisions[0].revision_no =', Array.isArray(fullData) && fullData[0] && fullData[0].content_revisions && fullData[0].content_revisions[0] ? fullData[0].content_revisions[0].revision_no : '(无)', '← 若为 39 则双嵌入交互是 bug');
+  console.log('  完整返回:', JSON.stringify(fullData).slice(0, 300));
 }
