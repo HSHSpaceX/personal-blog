@@ -16,21 +16,23 @@ const latestRev = new Map();
 for (const r of revs) if (!latestRev.has(r.item_id)) latestRev.set(r.item_id, r); // revs 已按 revision_no 降序，每 item 首个即最新
 const short = (x) => x ? String(x).slice(0, 8) : 'null';
 console.log('items=' + items.length + ' states=' + states.length + ' revisions=' + revs.length);
-console.log('类型 | slug | published_rev | 状态 | desired | 状态pub_rev | 最新rev(号:状态) | 标记');
+console.log('类型 | slug | item.pub_rev | 状态 | 状态pub_rev | 最新rev(号:id:状态) | 卡片应显示 | 标记');
 let mismatch = 0;
 for (const it of items) {
   if (it.deleted_at) continue;
   const st = stateByItem.get(it.id);
   const lr = latestRev.get(it.id);
   const latestApproved = lr && lr.status === 'approved';
-  const statePublished = st && st.status === 'published';
-  const pubMatchesItem = st && st.published_revision_id === it.published_revision_id;
-  const flag = (latestApproved && !statePublished) ? '  <<< 卡住(已批准未发布)' : (!pubMatchesItem && statePublished ? '  <<< 状态rev与item不符' : '');
+  // content-cards 判定：最新 revision 为 approved 时，仅当 状态.published_revision_id===最新rev.id 才显示 synced/public；
+  // 否则显示「已批准，等待同步」（即用户看到的"未同步"）。
+  const cardsSynced = st && st.status === 'published' && st.published_revision_id === (lr && lr.id);
+  const cardsState = !lr ? 'draft' : (latestApproved ? (cardsSynced ? 'synced/public' : 'approved(等待同步!)') : lr.status);
+  const flag = (latestApproved && !cardsSynced) ? '  <<< 最新rev已批准但不是已发布rev → 卡片卡在"等待同步"' : '';
   if (flag) mismatch++;
-  console.log([it.content_type, it.slug, short(it.published_revision_id), st ? st.status : '无状态行', short(st && st.desired_revision_id), short(st && st.published_revision_id), lr ? (lr.revision_no + ':' + lr.status) : '无', flag].join(' | '));
-  if (st && st.last_error) console.log('    last_error=' + st.last_error + ' last_attempt=' + (st.last_attempt_at || ''));
+  console.log([it.content_type, it.slug, short(it.published_revision_id), st ? st.status : '无', short(st && st.published_revision_id), lr ? (lr.revision_no + ':' + short(lr.id) + ':' + lr.status) : '无', cardsState, flag].join(' | '));
+  if (st && st.last_attempt_at) console.log('    最近同步尝试=' + st.last_attempt_at);
 }
-console.log('卡住/不符项: ' + mismatch);
+console.log('卡片会卡在"等待同步"的项: ' + mismatch);
 // 自动同步认领表（迁移 202612050001_sync_requests）：查不到说明该迁移未应用到生产库，自动同步会静默失效。
 try {
   const reqs = await q('community_sync_requests', 'user_id,requested_at');
