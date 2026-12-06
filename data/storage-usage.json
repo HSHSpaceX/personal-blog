@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T06:46:54.708Z",
+  "generated_at": "2026-12-06T07:39:20.996Z",
   "storage_limit_bytes": 1073741824,
   "projects": [
     {
@@ -70,47 +70,29 @@
     {
       "ref": "tbxutzkjiaqairsixtkg",
       "role": "media",
-      "total_bytes": 18113652,
-      "object_count": 18,
+      "total_bytes": 1028184,
+      "object_count": 2,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 18113652,
-          "objects": 18,
+          "bytes": 1028184,
+          "objects": 2,
           "unknown_size": 0
         }
       ],
       "largest": [
         {
           "bucket": "published-media",
-          "name": "community/870c7c97-6bd0-4515-b4fc-070034a34d38/c98b65d3-2622-4997-9bf4-f77431fe9630/c8ef1bae-39a3-471b-a92b-2be7f61d69d6.mp4",
-          "bytes": 5255155,
-          "mimetype": "video/mp4"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/1d08dce4-9325-4640-ad70-91fb0bb8dd5b.jpg",
-          "bytes": 3742421,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/159eb38e-70e4-46f6-b382-bc26badda43f.jpg",
-          "bytes": 3483795,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/2f73b7cb-d060-4b36-be88-b6ebfa46a216/c98124b2-e2cc-4ebc-b250-cd7474d79f11/c924cc70-ec5a-412b-81d9-46144df6db1e.png",
-          "bytes": 1864644,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
           "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/41799c31-46a8-4d9c-9bdb-584005ced991.png",
           "bytes": 695221,
           "mimetype": "image/png"
+        },
+        {
+          "bucket": "published-media",
+          "name": "community/4afeeb23-373c-45a0-9928-8bccd44adc4f/6091b798-3835-4002-9136-b1054a451677/e3ad89d3-bbad-4108-95f2-1e2c50b95b7e.jpg",
+          "bytes": 332963,
+          "mimetype": "image/jpeg"
         }
       ]
     },
@@ -210,7 +192,7 @@
     }
   ],
   "totals": {
-    "bytes": 60336781,
+    "bytes": 43251313,
     "limit": 4294967296,
     "pct": 1
   }
