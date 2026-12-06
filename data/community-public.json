@@ -620,7 +620,7 @@
     },
     {
       "id": "6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8",
-      "revision_id": "39921c30-5779-4517-a5f0-fa0c3c4e89fa",
+      "revision_id": "04f147dd-42b1-428f-a00f-28367f96f8b9",
       "content_type": "album",
       "slug": "c-cb5d9cfe-b8fc-4a37-9de5-9d5b32d7fc8f",
       "title": "朱雀三号",
@@ -645,6 +645,10 @@
           {
             "caption": "直播画面",
             "asset_id": "d04eaa8b-cf81-41d3-bf85-e44f4af52e81"
+          },
+          {
+            "caption": "Y1",
+            "asset_id": "16970edb-a258-4914-ad3d-68079335a9e1"
           }
         ],
         "description": "记录朱雀三号的成功归来"
@@ -660,35 +664,41 @@
           "id": "14c4ceba-b769-4596-9c8e-56b582d1a153",
           "mime_type": "image/jpeg",
           "name": "IMG_1801.jpeg",
-          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/14c4ceba-b769-4596-9c8e-56b582d1a153.jpg"
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/14c4ceba-b769-4596-9c8e-56b582d1a153.jpg"
+        },
+        {
+          "id": "16970edb-a258-4914-ad3d-68079335a9e1",
+          "mime_type": "image/jpeg",
+          "name": "IMG_1288.jpg",
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/16970edb-a258-4914-ad3d-68079335a9e1.jpg"
         },
         {
           "id": "41799c31-46a8-4d9c-9bdb-584005ced991",
           "mime_type": "image/png",
           "name": "IMG_1800.png",
-          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/41799c31-46a8-4d9c-9bdb-584005ced991.png"
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/41799c31-46a8-4d9c-9bdb-584005ced991.png"
         },
         {
           "id": "48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0",
           "mime_type": "image/png",
           "name": "IMG_1807.png",
-          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png"
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png"
         },
         {
           "id": "99aaf40b-26a7-4650-9176-5a9bfb0c2d74",
           "mime_type": "image/jpeg",
           "name": "IMG_1806.jpeg",
-          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/99aaf40b-26a7-4650-9176-5a9bfb0c2d74.jpg"
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/99aaf40b-26a7-4650-9176-5a9bfb0c2d74.jpg"
         },
         {
           "id": "d04eaa8b-cf81-41d3-bf85-e44f4af52e81",
           "mime_type": "image/jpeg",
           "name": "IMG_1805.jpeg",
-          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg"
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg"
         }
       ],
       "featured": false,
-      "updated_at": "2026-12-05T13:04:12.201718+00:00"
+      "updated_at": "2026-12-06T23:35:02.284179+00:00"
     },
     {
       "id": "870c7c97-6bd0-4515-b4fc-070034a34d38",
