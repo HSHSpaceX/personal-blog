@@ -47,9 +47,13 @@ if (austria) {
   const recent = await q('content_revisions', 'id,revision_no,status,created_at,submitted_at,resolved_at', 'item_id=eq.' + austria.id + '&order=revision_no.desc&limit=6');
   console.log('\n=== post-austria-history 最近 6 个 revision（号:id:状态:创建:解决） ===');
   for (const r of recent) console.log('  #' + r.revision_no + ' ' + String(r.id).slice(0, 8) + ' ' + r.status + ' 创建=' + (r.created_at || '') + ' 解决=' + (r.resolved_at || '-'));
-  // 用服务端嵌入查询模拟 listItems 的 content_revisions 嵌入（按 revision_no 降序），看返回的第一个是不是 #40
-  const embedRes = await fetch(url + '/rest/v1/content_items?select=slug,content_revisions!content_revisions_item_id_fkey(revision_no,status)&slug=eq.post-austria-history&content_revisions.revision_no=desc', { headers: H });
-  const embedText = await embedRes.text();
-  console.log('\n=== 嵌入查询（revision_no desc）HTTP ' + embedRes.status + ' ===');
-  console.log(embedText.slice(0, 400));
+  // 用 supabase-js 生成的真实嵌入查询语法（content_revisions.order / .limit）复现 listItems 的取值
+  const embedRes = await fetch(url + '/rest/v1/content_items?select=slug,content_revisions!content_revisions_item_id_fkey(revision_no,status)&content_revisions.order=revision_no.desc&content_revisions.limit=1&slug=eq.post-austria-history', { headers: H });
+  const embedData = await embedRes.json().catch(() => null);
+  console.log('\n=== 嵌入查询（content_revisions.order=revision_no.desc & limit=1）HTTP ' + embedRes.status + ' ===');
+  if (Array.isArray(embedData) && embedData[0]) {
+    const cr = embedData[0].content_revisions;
+    console.log('  content_revisions[0].revision_no =', cr && cr[0] ? cr[0].revision_no : '(空)', '← 应为 40');
+    console.log('  完整返回:', JSON.stringify(embedData[0]).slice(0, 300));
+  } else console.log(JSON.stringify(embedData).slice(0, 300));
 }
