@@ -4,6 +4,7 @@
  *   purge-legacy      清空 Supabase published-media 桶的旧公开副本（公开后端切换并验证后执行，回收空间）。
  *   purge-orphans     清理媒体项目中「同键存在于多个项目」的孤儿副本（分库/churn 残留）：以快照里每个资源的规范 host 为准，
  *                     某媒体项目上键的规范 host 指向别处即删除；快照未引用的键不动（由 Publisher 常规清理负责）。
+ *   audit             只读审计 community-assets：按 MIME 分解、列出所有视频及其是否被修订引用、孤儿对象、最大文件。
  * purge-legacy / purge-orphans 是破坏性操作：必须分别显式输入 CONFIRM=PURGE / CONFIRM=ORPHANS。 */
 import { randomUUID } from 'node:crypto';
 import { r2FromEnv } from './r2-storage.mjs';
@@ -11,9 +12,50 @@ import { cloudinaryConfigFromEnv, createCloudinary } from './cloudinary-storage.
 
 const action = (process.env.ACTION || '').trim();
 const confirm = (process.env.CONFIRM || '').trim();
-if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy / purge-orphans'); process.exit(2); }
+if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans', 'audit'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy / purge-orphans / audit'); process.exit(2); }
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+if (action === 'audit') {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url?.trim() || !key?.trim()) { console.error('缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(2); }
+  const hdr = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Accept: 'application/json' };
+  const files = [];
+  async function walk(prefix) {
+    for (let offset = 0; ; offset += 100) {
+      const res = await fetch(url + '/storage/v1/object/list/community-assets', { method: 'POST', headers: hdr, body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: 'name', order: 'asc' } }) });
+      if (!res.ok) throw new Error('list community-assets HTTP ' + res.status);
+      const page = await res.json();
+      for (const o of page) { const name = (prefix ? prefix + '/' : '') + o.name; if (!o.id) await walk(name); else files.push({ name, size: Number(o.metadata && o.metadata.size) || 0, mime: (o.metadata && o.metadata.mimetype) || '' }); }
+      if (page.length < 100) break;
+    }
+  }
+  await walk('');
+  const uaRes = await fetch(url + '/rest/v1/user_assets?select=id,object_path', { headers: hdr });
+  const userAssets = uaRes.ok ? await uaRes.json() : [];
+  const raRes = await fetch(url + '/rest/v1/revision_assets?select=asset_id', { headers: hdr });
+  const refIds = new Set(raRes.ok ? (await raRes.json()).map(r => r.asset_id) : []);
+  const refByPath = new Map();
+  for (const a of userAssets) refByPath.set(a.object_path, refIds.has(a.id));
+  const ref = (f) => refByPath.has(f.name) ? refByPath.get(f.name) : null;
+  const byMime = {};
+  for (const f of files) { const cls = f.mime.startsWith('video') ? 'video' : f.mime.startsWith('image') ? 'image' : (f.mime || 'other'); (byMime[cls] = byMime[cls] || { n: 0, bytes: 0 }).n++; byMime[cls].bytes += f.size; }
+  console.log('=== community-assets 分解 ===');
+  console.log('总对象:', files.length, ' 总字节:', files.reduce((s, f) => s + f.size, 0));
+  for (const cls in byMime) console.log('  ' + cls + ': ' + byMime[cls].n + ' 个 / ' + byMime[cls].bytes + ' B');
+  console.log('=== 视频明细（ref=是否被任一修订引用）===');
+  const videos = files.filter(f => f.mime.startsWith('video'));
+  if (!videos.length) console.log('  （无视频）');
+  for (const v of videos.sort((a, b) => b.size - a.size)) console.log('  ' + v.size + ' B  ref=' + ref(v) + '  ' + v.name);
+  const orphans = files.filter(f => ref(f) === false);
+  const unregistered = files.filter(f => ref(f) === null);
+  console.log('=== 孤儿（已登记但无修订引用）===', orphans.length, '个 /', orphans.reduce((s, f) => s + f.size, 0), 'B');
+  for (const o of orphans.sort((a, b) => b.size - a.size)) console.log('  ' + o.size + ' B  ' + o.mime + '  ref=false  ' + o.name);
+  console.log('=== 未登记对象（不在 user_assets）===', unregistered.length, '个 /', unregistered.reduce((s, f) => s + f.size, 0), 'B');
+  console.log('=== 最大 10 个 ===');
+  for (const f of files.slice().sort((a, b) => b.size - a.size).slice(0, 10)) console.log('  ' + f.size + ' B  ' + f.mime + '  ref=' + ref(f) + '  ' + f.name);
+  process.exit(0);
+}
 
 if (action === 'probe-cloudinary') {
   const config = cloudinaryConfigFromEnv();
