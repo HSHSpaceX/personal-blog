@@ -140,18 +140,34 @@ export function serviceAdapter({url,key,fetchImpl=fetch}){
  publicURL:p=>new URL('/storage/v1/object/public/published-media/'+segment(p),origin).href,
  uploadPublic:async(p,b,mime)=>{await request('/storage/v1/object/published-media/'+segment(p),{method:'POST',headers:{'Content-Type':mime,'x-upsert':'true'},body:b});},
  listPublic:async()=>{const all=[];async function walk(prefix){for(let offset=0;;offset+=100){const page=await (await request('/storage/v1/object/list/published-media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:100,offset,sortBy:{column:'name',order:'asc'}})})).json();for(const o of page){const name=(prefix?prefix+'/':'')+o.name;if(!o.id)await walk(name);else all.push(name);}if(page.length<100)break;}}await walk('community');return all;},
- removePublic:async p=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');await request('/storage/v1/object/published-media',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[p]})});}};
+ removePublic:async p=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');await request('/storage/v1/object/published-media',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[p]})});},
+ /* 保活：一次最小的 Storage 列表请求即计入 Supabase 活动，防止免费项目 7 天无活动被暂停。 */
+ touch:async()=>{await request('/storage/v1/object/list/published-media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'community',limit:1,offset:0})});}};
 }
 /* 按优先级选择并接线「公开副本」后端：媒体项目 > Cloudinary > R2 > 主 Supabase。
    私有原件始终留在主项目，此开关只影响批准后的公开副本；任一后端配置出错则落到下一个。
    返回用于日志的后端标签。导出以便离线测试（接线过程无网络调用）。 */
 export function selectPublicBackend(adapter,env=process.env){
  try{
-  const mediaUrl=String(env.MEDIA_SUPABASE_URL||'').trim(),mediaKey=String(env.MEDIA_SUPABASE_SERVICE_ROLE_KEY||'').trim();
-  if(mediaUrl&&mediaKey){
-   const media=serviceAdapter({url:mediaUrl,key:mediaKey});
-   adapter.publicURL=media.publicURL;adapter.uploadPublic=media.uploadPublic;adapter.listPublic=media.listPublic;adapter.removePublic=media.removePublic;
-   return 'Supabase media project '+new URL(mediaUrl).host;
+  /* 收集所有已配置的媒体项目（顺序 #1、#2、#3）；配置不全或 URL 非法的跳过。 */
+  const projects=[],hosts=[];
+  for(const suffix of ['','_2','_3']){
+   const url=String(env['MEDIA_SUPABASE_URL'+suffix]||'').trim(),key=String(env['MEDIA_SUPABASE_SERVICE_ROLE_KEY'+suffix]||'').trim();
+   if(!url||!key)continue;
+   try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)continue;projects.push(serviceAdapter({url,key}));hosts.push(parsed.host);}catch(error){console.error('媒体项目配置无效，已跳过：'+error.message);}
+  }
+  if(projects.length){
+   /* 按资源 UUID（FNV-1a）为每个资源固定分配一个项目：新内容自动分摊到媒体池。
+      去重逻辑比较 publicURL，因此已就位的资源会被跳过，只传输新增/变更的部分。 */
+   const projectFor=(name)=>{const m=/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/([0-9a-f-]{36})\./.exec(name);const seed=m?m[1]:String(name);let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);}return projects[Math.abs(h)%projects.length];};
+   adapter.publicURL=(p)=>projectFor(p).publicURL(p);
+   adapter.uploadPublic=(p,b,mime)=>projectFor(p).uploadPublic(p,b,mime);
+   adapter.listPublic=async()=>{const all=[];for(const proj of projects){try{for(const name of await proj.listPublic())all.push(name);}catch(error){console.error('媒体项目列表读取失败：'+error.message);}}return all;};
+   /* 清理时从每个媒体项目删除同一键（Supabase 对不存在的对象也返回成功，幂等安全）。 */
+   adapter.removePublic=(p)=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');return Promise.all(projects.map(proj=>proj.removePublic(p).catch(()=>{})));};
+   /* 保活：逐个 touch，防止免费项目 7 天无活动被暂停。失败不阻断同步。 */
+   adapter.keepAlive=async()=>{for(const proj of projects){try{await proj.touch();}catch(error){console.error('媒体项目保活失败：'+error.message);}}};
+   return projects.length===1?'Supabase media project '+hosts[0]:'Supabase media pool x'+projects.length+' ('+hosts.join(', ')+')';
   }
  }catch(error){console.error('媒体项目配置无效，回退默认后端：'+error.message);}
  try{
@@ -186,5 +202,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  else try{var missing=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].filter(name=>!process.env[name]?.trim());if(missing.length){console.error('Publisher configuration missing: '+missing.join(', ')+'. Check Actions repository secrets or the job environment. No public files were changed.');fail('EXPORT_FAILED');}const finalize=process.argv.includes('--finalize'),verify=process.argv.includes('--verify');const adapter=serviceAdapter({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY});
 const backendLabel=selectPublicBackend(adapter);
 console.log('Public media backend: '+backendLabel);
+if(adapter.keepAlive)await adapter.keepAlive();
 await reconcile({adapter,finalize,verify,commitSHA:finalize?execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim():null});console.log(finalize?'Publication finalized.':'Public snapshot reconciled.');}catch(e){console.error('Publication failed:',e instanceof PublicationError?e.code:'EXPORT_FAILED');process.exitCode=1;}
 }
