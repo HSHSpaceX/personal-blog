@@ -68,3 +68,55 @@ test('R2 with an invalid public base falls back to main Supabase', () => {
   assert.equal(selectPublicBackend(a, { R2_ACCOUNT_ID: 'acct', R2_ACCESS_KEY_ID: 'k', R2_SECRET_ACCESS_KEY: 's', R2_BUCKET: 'b', R2_PUBLIC_BASE_URL: 'ftp://nope' }), 'Supabase published-media');
   assert.equal(a.publicURL('x'), 'sentinel-main');
 });
+
+/* ---- multi-project media pool ---- */
+const keyFor = (n) => 'community/10000001-0000-4000-8000-000000000001/20000001-0000-4000-8000-000000000001/30000001-0000-4000-8000-' + n.toString(16).padStart(12, '0') + '.png';
+const hostOf = (a, key) => new URL(a.publicURL(key)).host;
+const POOL = {
+  MEDIA_SUPABASE_URL: 'https://m1.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY: 'k1',
+  MEDIA_SUPABASE_URL_2: 'https://m2.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY_2: 'k2',
+  MEDIA_SUPABASE_URL_3: 'https://m3.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY_3: 'k3'
+};
+
+test('three media projects form a pool with a descriptive label', () => {
+  const a = sentinel();
+  assert.equal(selectPublicBackend(a, POOL), 'Supabase media pool x3 (m1.supabase.co, m2.supabase.co, m3.supabase.co)');
+});
+
+test('asset assignment is deterministic and stays within configured hosts', () => {
+  const a = sentinel();
+  selectPublicBackend(a, POOL);
+  const hosts = new Set(['m1.supabase.co', 'm2.supabase.co', 'm3.supabase.co']);
+  for (let i = 0; i < 200; i++) {
+    const key = keyFor(i);
+    const host = hostOf(a, key);
+    assert.ok(hosts.has(host), 'host in pool: ' + host);
+    assert.equal(hostOf(a, key), host, 'deterministic for ' + key);
+  }
+});
+
+test('the pool actually spreads assets across more than one project', () => {
+  const a = sentinel();
+  selectPublicBackend(a, POOL);
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) seen.add(hostOf(a, keyFor(i * 7 + 1)));
+  assert.ok(seen.size >= 2, 'expected spread across >=2 hosts, got ' + [...seen].join(','));
+});
+
+test('pool wires keepAlive/listPublic/removePublic and validates cleanup keys', () => {
+  const a = sentinel();
+  selectPublicBackend(a, POOL);
+  assert.equal(typeof a.keepAlive, 'function');
+  assert.equal(typeof a.listPublic, 'function');
+  assert.equal(typeof a.removePublic, 'function');
+  assert.throws(() => a.removePublic('not-a-valid-key'), /STORAGE_FAILED/);
+});
+
+test('an incomplete media slot is skipped while complete ones still pool', () => {
+  const a = sentinel();
+  const label = selectPublicBackend(a, {
+    MEDIA_SUPABASE_URL: 'https://m1.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY: 'k1',
+    MEDIA_SUPABASE_URL_2: 'https://m2.supabase.co' /* key missing -> skipped */
+  });
+  assert.equal(label, 'Supabase media project m1.supabase.co');
+});
