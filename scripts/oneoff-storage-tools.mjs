@@ -5,14 +5,16 @@
  *   purge-orphans     清理媒体项目中「同键存在于多个项目」的孤儿副本（分库/churn 残留）：以快照里每个资源的规范 host 为准，
  *                     某媒体项目上键的规范 host 指向别处即删除；快照未引用的键不动（由 Publisher 常规清理负责）。
  *   audit             只读审计 community-assets：按 MIME 分解、列出所有视频及其是否被修订引用、孤儿对象、最大文件。
- * purge-legacy / purge-orphans 是破坏性操作：必须分别显式输入 CONFIRM=PURGE / CONFIRM=ORPHANS。 */
+ *   purge-unreferenced 清理 community-assets 中「未登记」与「已登记但零修订引用」的对象（删除存储对象，user_assets 行由
+ *                     ON DELETE CASCADE 自动清除）；被任何修订引用的对象绝不动。破坏性：需 CONFIRM=CLEAN。
+ * purge-legacy / purge-orphans / purge-unreferenced 是破坏性操作：必须分别显式输入 CONFIRM=PURGE / ORPHANS / CLEAN。 */
 import { randomUUID } from 'node:crypto';
 import { r2FromEnv } from './r2-storage.mjs';
 import { cloudinaryConfigFromEnv, createCloudinary } from './cloudinary-storage.mjs';
 
 const action = (process.env.ACTION || '').trim();
 const confirm = (process.env.CONFIRM || '').trim();
-if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans', 'audit'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy / purge-orphans / audit'); process.exit(2); }
+if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans', 'audit', 'purge-unreferenced'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy / purge-orphans / audit / purge-unreferenced'); process.exit(2); }
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -107,6 +109,46 @@ if (action === 'probe-r2') {
   }
   await r2.remove(testKey);
   console.log('DELETE ok。R2 probe 通过。');
+  process.exit(0);
+}
+
+/* purge-unreferenced */
+if (action === 'purge-unreferenced') {
+  if (confirm !== 'CLEAN') { console.error('purge-unreferenced 需要 CONFIRM=CLEAN 才会执行'); process.exit(2); }
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url?.trim() || !key?.trim()) { console.error('缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(2); }
+  const hdr = { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Accept: 'application/json' };
+  const files = [];
+  async function walk(prefix) {
+    for (let offset = 0; ; offset += 100) {
+      const res = await fetch(url + '/storage/v1/object/list/community-assets', { method: 'POST', headers: hdr, body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: 'name', order: 'asc' } }) });
+      if (!res.ok) throw new Error('list community-assets HTTP ' + res.status);
+      const page = await res.json();
+      for (const o of page) { const name = (prefix ? prefix + '/' : '') + o.name; if (!o.id) await walk(name); else files.push({ name, size: Number(o.metadata && o.metadata.size) || 0, mime: (o.metadata && o.metadata.mimetype) || '' }); }
+      if (page.length < 100) break;
+    }
+  }
+  await walk('');
+  const uaRes = await fetch(url + '/rest/v1/user_assets?select=id,object_path', { headers: hdr });
+  const userAssets = uaRes.ok ? await uaRes.json() : [];
+  const raRes = await fetch(url + '/rest/v1/revision_assets?select=asset_id', { headers: hdr });
+  const refIds = new Set(raRes.ok ? (await raRes.json()).map(r => r.asset_id) : []);
+  const refByPath = new Map();
+  for (const a of userAssets) refByPath.set(a.object_path, refIds.has(a.id));
+  const toDelete = [];
+  for (const f of files) {
+    const state = refByPath.has(f.name) ? (refByPath.get(f.name) ? 'referenced' : 'orphan') : 'unregistered';
+    if (state !== 'referenced') toDelete.push({ ...f, state });
+  }
+  const unreg = toDelete.filter(f => f.state === 'unregistered');
+  const orph = toDelete.filter(f => f.state === 'orphan');
+  console.log('待删：未登记 ' + unreg.length + ' 个/' + unreg.reduce((s, f) => s + f.size, 0) + ' B，登记零引用 ' + orph.length + ' 个/' + orph.reduce((s, f) => s + f.size, 0) + ' B');
+  for (const f of toDelete) console.log('  删 ' + f.state + ' ' + f.size + ' B ' + f.mime + ' ' + f.name);
+  for (let i = 0; i < toDelete.length; i += 100) {
+    const res = await fetch(url + '/storage/v1/object/community-assets', { method: 'DELETE', headers: hdr, body: JSON.stringify({ prefixes: toDelete.slice(i, i + 100).map(f => f.name) }) });
+    if (!res.ok) throw new Error('DELETE community-assets HTTP ' + res.status);
+  }
+  console.log('purge-unreferenced 完成：共删除', toDelete.length, '个对象（user_assets 行已由 ON DELETE CASCADE 清除）。');
   process.exit(0);
 }
 
