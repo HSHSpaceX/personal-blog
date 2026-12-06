@@ -30,10 +30,12 @@
   }
   async function listItems() {
     var actor=Community_CaptureActor(),db = await client();Community_CheckActor(actor);
-    var result=await db.from('content_items').select(itemFields+',created_at,community_publication_state(status,last_error,published_revision_id),content_revisions!content_revisions_item_id_fkey(id,title,status,rejection_reason,revision_no,created_at,summary:body->>summary),pending_revisions:content_revisions!content_revisions_item_id_fkey(id),content_deletion_requests(status,decision_reason)')
+    // 注意：不能再嵌第二个 content_revisions（pending_revisions）。同表双嵌入会让 PostgREST 无法把
+    // content_revisions.order/.limit 正确应用到主嵌入，导致返回乱序的全部版本、[0] 不是最新版。
+    // 待审检测回退到 community-ui 的 latest.status==='pending'（提交审核的总是最新版）。
+    var result=await db.from('content_items').select(itemFields+',created_at,community_publication_state(status,last_error,published_revision_id),content_revisions!content_revisions_item_id_fkey(id,title,status,rejection_reason,revision_no,created_at,summary:body->>summary),content_deletion_requests(status,decision_reason)')
       .eq('author_id',actor.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(50)
       .order('revision_no',{referencedTable:'content_revisions',ascending:false}).limit(1,{referencedTable:'content_revisions'})
-      .eq('pending_revisions.status','pending').limit(1,{referencedTable:'pending_revisions'})
       .order('created_at',{referencedTable:'content_deletion_requests',ascending:false}).order('id',{referencedTable:'content_deletion_requests',ascending:false}).limit(1,{referencedTable:'content_deletion_requests'});
     Community_CheckActor(actor);return value(result);
   }
