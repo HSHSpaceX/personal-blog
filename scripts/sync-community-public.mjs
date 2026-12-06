@@ -142,17 +142,49 @@ export function serviceAdapter({url,key,fetchImpl=fetch}){
  listPublic:async()=>{const all=[];async function walk(prefix){for(let offset=0;;offset+=100){const page=await (await request('/storage/v1/object/list/published-media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:100,offset,sortBy:{column:'name',order:'asc'}})})).json();for(const o of page){const name=(prefix?prefix+'/':'')+o.name;if(!o.id)await walk(name);else all.push(name);}if(page.length<100)break;}}await walk('community');return all;},
  removePublic:async p=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');await request('/storage/v1/object/published-media',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[p]})});}};
 }
+/* 按优先级选择并接线「公开副本」后端：媒体项目 > Cloudinary > R2 > 主 Supabase。
+   私有原件始终留在主项目，此开关只影响批准后的公开副本；任一后端配置出错则落到下一个。
+   返回用于日志的后端标签。导出以便离线测试（接线过程无网络调用）。 */
+export function selectPublicBackend(adapter,env=process.env){
+ try{
+  const mediaUrl=String(env.MEDIA_SUPABASE_URL||'').trim(),mediaKey=String(env.MEDIA_SUPABASE_SERVICE_ROLE_KEY||'').trim();
+  if(mediaUrl&&mediaKey){
+   const media=serviceAdapter({url:mediaUrl,key:mediaKey});
+   adapter.publicURL=media.publicURL;adapter.uploadPublic=media.uploadPublic;adapter.listPublic=media.listPublic;adapter.removePublic=media.removePublic;
+   return 'Supabase media project '+new URL(mediaUrl).host;
+  }
+ }catch(error){console.error('媒体项目配置无效，回退默认后端：'+error.message);}
+ try{
+  const cloudinaryConfig=cloudinaryConfigFromEnv(env);
+  if(cloudinaryConfig){
+   const cloudinary=createCloudinary(cloudinaryConfig);
+   const WELL_FORMED=/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/;
+   adapter.publicURL=(p)=>cloudinary.publicURL(p);adapter.uploadPublic=(p,b,mime)=>cloudinary.upload(p,b,mime);
+   /* Cloudinary 管理 API 的 resources 列表签名约定待确认（探针会探测），暂不做自动清理：
+      键不可变 + 上传前已压缩，孤儿副本在免费额度内可忽略。确认后再启用 listResources 清理。 */
+   adapter.listPublic=async()=>[];adapter.removePublic=(p)=>{if(!WELL_FORMED.test(p))fail('STORAGE_FAILED');return cloudinary.destroy(p);};
+   return 'Cloudinary '+cloudinary.cloudName;
+  }
+ }catch(error){console.error('Cloudinary 后端配置无效，回退 Supabase published-media：'+error.message);}
+ try{
+  const r2=r2FromEnv(env);
+  if(r2){
+   const base=String(env.R2_PUBLIC_BASE_URL||'').trim().replace(/\/+$/,'');
+   const parsed=new URL(base);
+   if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error('R2_PUBLIC_BASE_URL 无效');
+   adapter.publicURL=(p)=>base+'/'+p;adapter.uploadPublic=(p,b,mime)=>r2.put(p,b,mime);adapter.listPublic=()=>r2.list('community/');
+   adapter.removePublic=(p)=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');return r2.remove(p);};
+   return 'R2 '+base;
+  }
+ }catch(error){console.error('R2 后端配置无效，回退 Supabase published-media：'+error.message);}
+ return 'Supabase published-media';
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  // Never consume production credentials from feature/PR/local execution.
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REF!=='refs/heads/main'||!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME)){console.error('Publisher requires main schedule/workflow_dispatch. Fixtures use injected adapters.');process.exitCode=1;}
  else try{var missing=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].filter(name=>!process.env[name]?.trim());if(missing.length){console.error('Publisher configuration missing: '+missing.join(', ')+'. Check Actions repository secrets or the job environment. No public files were changed.');fail('EXPORT_FAILED');}const finalize=process.argv.includes('--finalize'),verify=process.argv.includes('--verify');const adapter=serviceAdapter({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY});
- /* 公开副本后端优先级：Cloudinary（免费层、无需银行卡）> R2 > Supabase published-media。
-    私有原件始终留在 Supabase，此开关只影响批准后的公开副本。 */
-var backendLabel='Supabase published-media';
-try{const cloudinaryConfig=cloudinaryConfigFromEnv();if(cloudinaryConfig){const cloudinary=createCloudinary(cloudinaryConfig);backendLabel='Cloudinary '+cloudinary.cloudName;const WELL_FORMED=/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/;adapter.publicURL=(p)=>cloudinary.publicURL(p);adapter.uploadPublic=(p,b,mime)=>cloudinary.upload(p,b,mime);/* Cloudinary 管理 API 的 resources 列表签名约定待确认（探针会探测），暂不做自动清理：
-       键不可变 + 压缩后体积很小，孤儿副本在免费额度内可忽略。确认后再启用 listResources 清理。 */
-adapter.listPublic=async()=>[];adapter.removePublic=(p)=>{if(!WELL_FORMED.test(p))fail('STORAGE_FAILED');return cloudinary.destroy(p);};}}catch(error){backendLabel='Supabase published-media';console.error('Cloudinary 后端配置无效，回退 Supabase published-media：'+error.message);}
-if(backendLabel==='Supabase published-media')try{const r2=r2FromEnv();if(r2){const base=String(process.env.R2_PUBLIC_BASE_URL||'').trim().replace(/\/+$/,'');const parsed=new URL(base);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.search||parsed.hash)throw Error('R2_PUBLIC_BASE_URL 无效');backendLabel='R2 '+base;adapter.publicURL=(p)=>base+'/'+p;adapter.uploadPublic=(p,b,mime)=>r2.put(p,b,mime);adapter.listPublic=()=>r2.list('community/');adapter.removePublic=(p)=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');return r2.remove(p);};}}catch(error){console.error('R2 后端配置无效，回退 Supabase published-media：'+error.message);}
+const backendLabel=selectPublicBackend(adapter);
 console.log('Public media backend: '+backendLabel);
 await reconcile({adapter,finalize,verify,commitSHA:finalize?execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim():null});console.log(finalize?'Publication finalized.':'Public snapshot reconciled.');}catch(e){console.error('Publication failed:',e instanceof PublicationError?e.code:'EXPORT_FAILED');process.exitCode=1;}
 }
