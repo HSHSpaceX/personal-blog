@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-06T07:39:20.996Z",
+  "generated_at": "2026-12-06T12:09:29.660Z",
   "storage_limit_bytes": 1073741824,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
       "role": "main",
-      "total_bytes": 25137661,
-      "object_count": 55,
+      "total_bytes": 24169830,
+      "object_count": 52,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "community-assets",
-          "bytes": 20512394,
-          "objects": 25,
+          "bytes": 19544563,
+          "objects": 22,
           "unknown_size": 0
         },
         {
@@ -192,7 +192,7 @@
     }
   ],
   "totals": {
-    "bytes": 43251313,
+    "bytes": 42283482,
     "limit": 4294967296,
     "pct": 1
   }
