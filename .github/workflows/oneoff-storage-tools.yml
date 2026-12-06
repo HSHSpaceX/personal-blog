@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'probe-cloudinary | probe-r2 | purge-legacy (purge-legacy is destructive: clears old Supabase published-media copies)'
+        description: 'probe-cloudinary | probe-r2 | purge-legacy | purge-orphans (purge-* are destructive)'
         required: true
       confirm:
-        description: 'purge-legacy requires the exact value PURGE'
+        description: 'purge-legacy requires PURGE; purge-orphans requires ORPHANS'
         required: false
         default: ''
 permissions:
@@ -25,6 +25,12 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MEDIA_SUPABASE_URL: ${{ secrets.MEDIA_SUPABASE_URL }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY }}
+          MEDIA_SUPABASE_URL_2: ${{ secrets.MEDIA_SUPABASE_URL_2 }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY_2: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY_2 }}
+          MEDIA_SUPABASE_URL_3: ${{ secrets.MEDIA_SUPABASE_URL_3 }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY_3: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY_3 }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

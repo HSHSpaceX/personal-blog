@@ -134,5 +134,11 @@ test('render populates summary/suggestions/projects and handles empty data', { s
   assert.match(w.document.getElementById('storageProjects').textContent, /主项目 mainmain/);
   assert.match(w.document.getElementById('storageProjects').textContent, /community-assets/);
   assert.match(w.document.getElementById('storageUpdated').textContent, /报告生成于/);
+  // progress bars render (one in summary, one per project card)
+  assert.equal(w.document.getElementById('storageSummary').querySelectorAll('.storage-bar').length, 1);
+  assert.ok(w.document.getElementById('storageProjects').querySelectorAll('.storage-bar').length >= 1);
+  const fill = w.document.querySelector('.storage-bar-fill');
+  assert.ok(fill, 'fill element exists');
+  assert.ok(/%$/.test(fill.style.width), 'fill width is a percentage: ' + fill.style.width);
   dom.window.close();
 });

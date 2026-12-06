@@ -5116,3 +5116,22 @@ a.tag-chip:hover {
     animation: none;
   }
 }
+
+/* 网站存储用量进度条（管理员账号中心 · 网站存储页） */
+.storage-bar {
+  height: 10px;
+  margin: 8px 0 10px;
+  background: var(--surface-2, #e5e5ea);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.storage-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #34c759;
+  transition: width 0.3s ease;
+}
+.storage-bar-fill.warn { background: #ff9f0a; }
+.storage-bar-fill.danger { background: #ff3b30; }
+.storage-project { margin-bottom: 12px; }
+.storage-project h3 { font-size: 15px; margin: 0 0 4px; }

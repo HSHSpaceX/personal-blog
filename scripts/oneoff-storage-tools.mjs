@@ -2,14 +2,16 @@
  *   probe-cloudinary  Cloudinary 凭据冒烟：上传测试图 → 公网读回 → 列表可见 → 删除，全程不留对象。
  *   probe-r2          R2 凭据冒烟：PUT → 公网读回 → DELETE。
  *   purge-legacy      清空 Supabase published-media 桶的旧公开副本（公开后端切换并验证后执行，回收空间）。
- * purge-legacy 是破坏性操作：必须显式输入 CONFIRM=PURGE。 */
+ *   purge-orphans     清理媒体项目中「同键存在于多个项目」的孤儿副本（分库/churn 残留）：以快照里每个资源的规范 host 为准，
+ *                     某媒体项目上键的规范 host 指向别处即删除；快照未引用的键不动（由 Publisher 常规清理负责）。
+ * purge-legacy / purge-orphans 是破坏性操作：必须分别显式输入 CONFIRM=PURGE / CONFIRM=ORPHANS。 */
 import { randomUUID } from 'node:crypto';
 import { r2FromEnv } from './r2-storage.mjs';
 import { cloudinaryConfigFromEnv, createCloudinary } from './cloudinary-storage.mjs';
 
 const action = (process.env.ACTION || '').trim();
 const confirm = (process.env.CONFIRM || '').trim();
-if (!['probe-cloudinary', 'probe-r2', 'purge-legacy'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy'); process.exit(2); }
+if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans'].includes(action)) { console.error('ACTION 必须是 probe-cloudinary / probe-r2 / purge-legacy / purge-orphans'); process.exit(2); }
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -63,6 +65,51 @@ if (action === 'probe-r2') {
   }
   await r2.remove(testKey);
   console.log('DELETE ok。R2 probe 通过。');
+  process.exit(0);
+}
+
+/* purge-orphans */
+if (action === 'purge-orphans') {
+  if (confirm !== 'ORPHANS') { console.error('purge-orphans 需要 CONFIRM=ORPHANS 才会执行'); process.exit(2); }
+  const { readFile } = await import('node:fs/promises');
+  const nodePath = await import('node:path');
+  const nodeUrl = await import('node:url');
+  const root = nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), '..');
+  const snapshot = JSON.parse(await readFile(nodePath.join(root, 'data', 'community-public.json'), 'utf8'));
+  const refMap = new Map();
+  for (const item of snapshot.items || []) for (const a of item.assets || []) {
+    try { const u = new URL(a.url); const at = u.pathname.indexOf('/community/'); if (at >= 0) refMap.set(u.pathname.slice(at + 1), u.host); }
+    catch (e) { /* 跳过无法解析的 URL */ }
+  }
+  console.log('快照规范资源数：', refMap.size);
+  let totalOrphans = 0;
+  for (const suffix of ['', '_2', '_3']) {
+    const mUrl = (process.env['MEDIA_SUPABASE_URL' + suffix] || '').trim();
+    const mKey = (process.env['MEDIA_SUPABASE_SERVICE_ROLE_KEY' + suffix] || '').trim();
+    if (!mUrl || !mKey) continue;
+    const host = new URL(mUrl).host;
+    const supa = async (route, init = {}) => {
+      const res = await fetch(mUrl + route, { ...init, headers: { apikey: mKey, Authorization: 'Bearer ' + mKey, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+      if (!res.ok) throw new Error(route + ' HTTP ' + res.status);
+      return res;
+    };
+    const keys = [];
+    async function walk(prefix) {
+      for (let offset = 0; ; offset += 100) {
+        const page = await (await supa('/storage/v1/object/list/published-media', { method: 'POST', body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: 'name', order: 'asc' } }) })).json();
+        for (const o of page) { const name = (prefix ? prefix + '/' : '') + o.name; if (!o.id) await walk(name); else keys.push(name); }
+        if (page.length < 100) break;
+      }
+    }
+    await walk('community');
+    const orphans = keys.filter(k => { const canon = refMap.get(k); return canon && canon !== host; });
+    console.log('媒体项目 ' + host + '：' + keys.length + ' 个对象，孤儿 ' + orphans.length + ' 个（规范 host 在别处）');
+    for (let i = 0; i < orphans.length; i += 100) {
+      await supa('/storage/v1/object/published-media', { method: 'DELETE', body: JSON.stringify({ prefixes: orphans.slice(i, i + 100) }) });
+    }
+    totalOrphans += orphans.length;
+  }
+  console.log('purge-orphans 完成：共删除', totalOrphans, '个孤儿副本。');
   process.exit(0);
 }
 
