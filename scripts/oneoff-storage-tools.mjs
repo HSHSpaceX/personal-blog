@@ -18,6 +18,27 @@ if (!['probe-cloudinary', 'probe-r2', 'purge-legacy', 'purge-orphans', 'audit', 
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
+/* 构建 object_path → 是否被引用的映射。revision_assets / user_assets 必须分页拉全：
+   单次查询会被 PostgREST 行数上限截断，导致被引用的资产被误判为孤儿（purge 会安全跳过，但审计数字会失真）。 */
+async function lookupRefs(url, hdr) {
+  async function all(path) {
+    const out = [];
+    for (let offset = 0; ; offset += 1000) {
+      const res = await fetch(url + path + '&limit=1000&offset=' + offset, { headers: hdr });
+      if (!res.ok) break;
+      const page = await res.json();
+      out.push(...page);
+      if (page.length < 1000) break;
+    }
+    return out;
+  }
+  const userAssets = await all('/rest/v1/user_assets?select=id,object_path');
+  const refIds = new Set((await all('/rest/v1/revision_assets?select=asset_id')).map(r => r.asset_id));
+  const map = new Map();
+  for (const a of userAssets) map.set(a.object_path, refIds.has(a.id));
+  return map;
+}
+
 if (action === 'audit') {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url?.trim() || !key?.trim()) { console.error('缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(2); }
@@ -33,12 +54,7 @@ if (action === 'audit') {
     }
   }
   await walk('');
-  const uaRes = await fetch(url + '/rest/v1/user_assets?select=id,object_path', { headers: hdr });
-  const userAssets = uaRes.ok ? await uaRes.json() : [];
-  const raRes = await fetch(url + '/rest/v1/revision_assets?select=asset_id', { headers: hdr });
-  const refIds = new Set(raRes.ok ? (await raRes.json()).map(r => r.asset_id) : []);
-  const refByPath = new Map();
-  for (const a of userAssets) refByPath.set(a.object_path, refIds.has(a.id));
+  const refByPath = await lookupRefs(url, hdr);
   const ref = (f) => refByPath.has(f.name) ? refByPath.get(f.name) : null;
   const byMime = {};
   for (const f of files) { const cls = f.mime.startsWith('video') ? 'video' : f.mime.startsWith('image') ? 'image' : (f.mime || 'other'); (byMime[cls] = byMime[cls] || { n: 0, bytes: 0 }).n++; byMime[cls].bytes += f.size; }
@@ -129,12 +145,7 @@ if (action === 'purge-unreferenced') {
     }
   }
   await walk('');
-  const uaRes = await fetch(url + '/rest/v1/user_assets?select=id,object_path', { headers: hdr });
-  const userAssets = uaRes.ok ? await uaRes.json() : [];
-  const raRes = await fetch(url + '/rest/v1/revision_assets?select=asset_id', { headers: hdr });
-  const refIds = new Set(raRes.ok ? (await raRes.json()).map(r => r.asset_id) : []);
-  const refByPath = new Map();
-  for (const a of userAssets) refByPath.set(a.object_path, refIds.has(a.id));
+  const refByPath = await lookupRefs(url, hdr);
   const toDelete = [];
   for (const f of files) {
     const state = refByPath.has(f.name) ? (refByPath.get(f.name) ? 'referenced' : 'orphan') : 'unregistered';
