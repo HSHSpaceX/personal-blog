@@ -192,6 +192,7 @@
         </div>
       </section>
       <section class="admin-card wide" id="comment-moderation" data-workspace-panel data-admin-panel="true" hidden><h2>评论审核</h2><button class="btn" id="commentModerationRefresh" type="button">刷新待审评论</button><div id="commentModerationList"></div></section>
+      <section class="admin-card wide" id="storage" data-workspace-panel data-admin-panel="true" hidden><h2>网站存储</h2><p>实时展示各 Supabase 项目的存储占用（报告由 CI 每 5 分钟生成），并根据占用自动给出清理与扩容建议。</p><div class="admin-row"><button class="btn" id="storageRefresh" type="button">刷新</button><span id="storageUpdated" class="muted"></span></div><p id="storageStatus" class="status-line" role="status" aria-live="polite"></p><div id="storageSummary"></div><div id="storageSuggestions"></div><div id="storageProjects"></div></section>
       <p id="managementStatus" role="status" aria-live="polite"></p>
     </div></div>
   </main>
@@ -210,6 +211,7 @@
   <script src="js/account-coins.js?v=202612010003"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/site-sync.js?v=202612050001"></script>
-  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202612050001"></script><script src="js/account.js?v=202612030001"></script>
+  <script src="js/storage-usage.js?v=202612060001"></script>
+  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202612050001"></script><script src="js/account.js?v=202612060001"></script>
 </body>
 </html>

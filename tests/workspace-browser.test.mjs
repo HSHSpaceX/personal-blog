@@ -86,7 +86,7 @@ test('real Chromium workspace: four widths, user/admin shared editor, routes/his
  const {server,base}=await serve(),imported=await import(process.env.BROWSER_TEST_MODULE),browser=await imported.chromium.launch({executablePath:process.env.BROWSER_TEST_EXECUTABLE,headless:true});
  try{for(const role of ['user','admin'])for(const [width,height]of sizes){const page=await browser.newPage({viewport:{width,height}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await fixtures(page,role);await page.goto(base+'/account.html#content');await page.waitForFunction(()=>document.getElementById('content').hidden===false);await layout(page,role+' '+width);
   assert.equal(await page.locator('#communityRichEditor').getAttribute('data-editor-core'),'shared-v1');
-  assert.equal(await page.locator('#accountAdminNav a').count(),role==='admin'?6:0);
+  assert.equal(await page.locator('#accountAdminNav a').count(),role==='admin'?7:0);
   await page.locator('#directoryToggle').click();assert.equal(await page.locator('#directoryToggle').getAttribute('aria-expanded'),'true');await page.locator('[data-workspace-route="assets"]').click();await page.waitForFunction(()=>!document.getElementById('assets').hidden);await layout(page,'assets');
   if(width===375)assert.equal(await page.locator('#directoryToggle').getAttribute('aria-expanded'),'false');
   await navigate(page,'articles');await page.evaluate(()=>window.CommunityEditorUI.openNew('article'));await page.locator('#communityTitle').fill('共享编辑器文章');await page.locator('#communityRichEditor').fill('未保存草稿 <script>window.compromised=1</script>');
