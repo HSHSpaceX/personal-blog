@@ -143,12 +143,14 @@ if (action === 'purge-unreferenced') {
   const unreg = toDelete.filter(f => f.state === 'unregistered');
   const orph = toDelete.filter(f => f.state === 'orphan');
   console.log('待删：未登记 ' + unreg.length + ' 个/' + unreg.reduce((s, f) => s + f.size, 0) + ' B，登记零引用 ' + orph.length + ' 个/' + orph.reduce((s, f) => s + f.size, 0) + ' B');
-  for (const f of toDelete) console.log('  删 ' + f.state + ' ' + f.size + ' B ' + f.mime + ' ' + f.name);
-  for (let i = 0; i < toDelete.length; i += 100) {
-    const res = await fetch(url + '/storage/v1/object/community-assets', { method: 'DELETE', headers: hdr, body: JSON.stringify({ prefixes: toDelete.slice(i, i + 100).map(f => f.name) }) });
-    if (!res.ok) throw new Error('DELETE community-assets HTTP ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 300));
+  // 逐个删除：批量删除是事务性的，一个被外键引用会连累整批回滚；逐个删则安全的照常删除、被引用的自动跳过。
+  let deleted = 0, deletedBytes = 0, skipped = 0;
+  for (const f of toDelete) {
+    const res = await fetch(url + '/storage/v1/object/community-assets', { method: 'DELETE', headers: hdr, body: JSON.stringify({ prefixes: [f.name] }) });
+    if (res.ok) { deleted++; deletedBytes += f.size; console.log('  ✓ 已删 ' + f.state + ' ' + f.size + ' B ' + f.name); }
+    else { skipped++; console.log('  ✗ 跳过（HTTP ' + res.status + '，可能被引用）' + f.state + ' ' + f.size + ' B ' + f.name); }
   }
-  console.log('purge-unreferenced 完成：共删除', toDelete.length, '个对象（user_assets 行已由 ON DELETE CASCADE 清除）。');
+  console.log('purge-unreferenced 完成：删除 ' + deleted + ' 个 / ' + deletedBytes + ' B，跳过 ' + skipped + ' 个（user_assets 行由 ON DELETE CASCADE 清除）。');
   process.exit(0);
 }
 
