@@ -1,7 +1,8 @@
 name: Storage usage report
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # 每天北京时间 00:00 更新（GitHub Actions cron 仅支持 UTC：北京 00:00 = UTC 16:00）。
+    - cron: '0 16 * * *'
   workflow_dispatch:
 permissions:
   contents: write
