@@ -60,3 +60,21 @@ test('compress keeps the original when the encoded result is larger', async () =
     globalThis.document = savedDocument;
   }
 });
+
+test('scales the longest side down to MAX_SIDE (balanced profile)', async () => {
+  const savedBitmap = globalThis.createImageBitmap, savedDocument = globalThis.document;
+  let canvas = null;
+  try {
+    globalThis.createImageBitmap = async () => ({ width: 4000, height: 3000, close() {} });
+    globalThis.document = { createElement: () => {
+      canvas = { width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (cb) => cb(new Blob([new Uint8Array(30 * 1024)], { type: 'image/webp' })) };
+      return canvas;
+    } };
+    await ic.compress(bigJpeg());
+    assert.ok(canvas.width <= ic.MAX_SIDE && canvas.height <= ic.MAX_SIDE, 'both sides stay within MAX_SIDE');
+    assert.equal(Math.max(canvas.width, canvas.height), ic.MAX_SIDE, 'longest side is scaled exactly to MAX_SIDE');
+  } finally {
+    globalThis.createImageBitmap = savedBitmap;
+    globalThis.document = savedDocument;
+  }
+});

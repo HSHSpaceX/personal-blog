@@ -3,7 +3,7 @@
  * 规则：只压 JPEG/PNG 且 >100KB；WebP 跳过（通常已压缩，且 canvas 会丢失动画）。 */
 (function (root) {
   'use strict';
-  var MAX_SIDE = 1920, QUALITY = 0.82, MIN_BYTES = 100 * 1024;
+  var MAX_SIDE = 1600, QUALITY = 0.72, MIN_BYTES = 100 * 1024;
   var COMPRESSIBLE = { 'image/jpeg': true, 'image/png': true };
 
   function shouldCompress(file) {
