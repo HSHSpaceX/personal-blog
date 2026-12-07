@@ -32,6 +32,15 @@
     });
   }
 
+  /* 画布是否含透明像素。读取失败时保守返回 true（视为有透明，避免误把透明图压成 JPEG 丢失通道）。 */
+  function canvasHasAlpha(context, w, h) {
+    try {
+      var data = context.getImageData(0, 0, w, h).data;
+      for (var i = 3; i < data.length; i += 4) if (data[i] !== 255) return true;
+      return false;
+    } catch (error) { return true; }
+  }
+
   async function compress(file) {
     if (!shouldCompress(file)) return file;
     try {
@@ -47,12 +56,15 @@
       if (!context) { if (bitmap.close) bitmap.close(); return file; }
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       if (bitmap.close) bitmap.close();
-      /* WebP 优先（保透明、体积小）；PNG 源不回退 JPEG（会丢透明通道）。 */
-      var attempts = file.type === 'image/jpeg' ? [['image/webp', QUALITY], ['image/jpeg', 0.85]] : [['image/webp', QUALITY]];
+      /* WebP 优先（保透明、体积小）。但 WebKit（所有 iOS 浏览器）的 canvas.toBlob 在请求 WebP 时
+       * 会静默返回 PNG，故必须校验返回类型，否则会把巨大的无损 PNG 当成结果。WebP 不可用时回退
+       * JPEG（用目标质量，确保真能压小）。PNG 源仅在不含透明像素时才回退 JPEG（JPEG 会丢透明通道）。 */
+      var attempts = [['image/webp', QUALITY]];
+      if (file.type === 'image/jpeg' || !canvasHasAlpha(context, canvas.width, canvas.height)) attempts.push(['image/jpeg', QUALITY]);
       var best = null, bestType = '';
       for (var i = 0; i < attempts.length; i++) {
         var blob = await encode(canvas, attempts[i][0], attempts[i][1]);
-        if (blob && blob.size > 0 && (!best || blob.size < best.size)) { best = blob; bestType = attempts[i][0]; }
+        if (blob && blob.type === attempts[i][0] && blob.size > 0 && (!best || blob.size < best.size)) { best = blob; bestType = attempts[i][0]; }
       }
       if (!best || best.size >= file.size) return file;
       var name = String(file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
