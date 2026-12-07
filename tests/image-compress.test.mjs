@@ -7,7 +7,7 @@ const ic = require('../js/image-compress.js');
 
 const bigJpeg = () => new File([new Uint8Array(200 * 1024)], '照片 (1).JPG', { type: 'image/jpeg' });
 const bigPng = () => new File([new Uint8Array(200 * 1024)], 'screen.PNG', { type: 'image/png' });
-const smallJpeg = () => new File([new Uint8Array(50 * 1024)], 'small.jpg', { type: 'image/jpeg' });
+const smallJpeg = () => new File([new Uint8Array(5 * 1024)], 'small.jpg', { type: 'image/jpeg' });
 
 test('shouldCompress only targets large JPEG/PNG', () => {
   assert.equal(ic.shouldCompress(bigJpeg()), true);

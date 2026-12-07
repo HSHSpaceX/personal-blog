@@ -1,9 +1,9 @@
 /* 客户端图片压缩：上传前把大图压成 WebP/JPEG，降低 Supabase Storage 占用。
  * 任何一步失败（无 canvas、格式不支持、结果更大）都原样返回原文件，上传永不因压缩失败。
- * 规则：只压 JPEG/PNG 且 >100KB；WebP 跳过（通常已压缩，且 canvas 会丢失动画）。 */
+ * 规则：只压 JPEG/PNG 且 >10KB；WebP 跳过（通常已压缩，且 canvas 会丢失动画）。 */
 (function (root) {
   'use strict';
-  var MAX_SIDE = 1600, QUALITY = 0.6, MIN_BYTES = 100 * 1024;
+  var MAX_SIDE = 1600, QUALITY = 0.6, MIN_BYTES = 10 * 1024;
   var COMPRESSIBLE = { 'image/jpeg': true, 'image/png': true };
 
   function shouldCompress(file) {
