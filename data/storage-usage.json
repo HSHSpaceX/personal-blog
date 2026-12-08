@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-06T22:44:07.434Z",
+  "generated_at": "2026-12-08T04:54:20.640Z",
   "storage_limit_bytes": 1073741824,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
       "role": "main",
-      "total_bytes": 24169830,
-      "object_count": 52,
+      "total_bytes": 24304260,
+      "object_count": 53,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "community-assets",
-          "bytes": 19544563,
-          "objects": 22,
+          "bytes": 19678993,
+          "objects": 23,
           "unknown_size": 0
         },
         {
@@ -84,7 +84,7 @@
       "largest": [
         {
           "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/41799c31-46a8-4d9c-9bdb-584005ced991.png",
+          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/41799c31-46a8-4d9c-9bdb-584005ced991.png",
           "bytes": 695221,
           "mimetype": "image/png"
         },
@@ -99,14 +99,14 @@
     {
       "ref": "jmadkpkgiljjwcewckao",
       "role": "media",
-      "total_bytes": 2968078,
-      "object_count": 8,
+      "total_bytes": 3102508,
+      "object_count": 9,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 2968078,
-          "objects": 8,
+          "bytes": 3102508,
+          "objects": 9,
           "unknown_size": 0
         }
       ],
@@ -125,7 +125,7 @@
         },
         {
           "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png",
+          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png",
           "bytes": 230897,
           "mimetype": "image/png"
         },
@@ -137,7 +137,7 @@
         },
         {
           "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/39921c30-5779-4517-a5f0-fa0c3c4e89fa/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg",
+          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg",
           "bytes": 160060,
           "mimetype": "image/jpeg"
         }
@@ -192,7 +192,7 @@
     }
   ],
   "totals": {
-    "bytes": 42283482,
+    "bytes": 42552342,
     "limit": 4294967296,
     "pct": 1
   }
