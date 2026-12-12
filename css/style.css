@@ -5139,3 +5139,89 @@ a.tag-chip:hover {
 #storageLive h4 { overflow-wrap: anywhere; margin-block: 1em .35em; }
 #storageSnapshot { margin-block-start: 1.25rem; }
 #storageSnapshot summary { cursor: pointer; }
+
+/* ===== 最新评论胶囊（液态玻璃）===== */
+.capsule-slot { display: contents; }
+.comment-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.comment-capsule img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.comment-capsule .cc-time { flex: 0 0 auto; opacity: 0.85; }
+.comment-capsule .cc-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 首页最新评论卡：限定大小 */
+.home-comment-card { max-height: 172px; overflow: hidden; }
+
+/* ===== 时间线：文章 / 评论 切换 ===== */
+.timeline-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.timeline-tab {
+  padding: 7px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.timeline-tab:hover { border-color: var(--accent); }
+.timeline-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* 时间线评论小卡（比文章卡小一圈） */
+.timeline-comment-card {
+  max-width: 560px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+.tcc-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tcc-title:hover { color: var(--link); }
+.tcc-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.tcc-foot .comment-capsule { margin-top: 0; }

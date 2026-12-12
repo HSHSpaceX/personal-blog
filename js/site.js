@@ -127,6 +127,87 @@
     return '<a class="public-author" href="profile.html?username='+encodeURIComponent(username)+'"><img class="public-author-avatar" src="'+escapeHtml(/^https:\/\//.test(p.avatar_url||'')?p.avatar_url:(post.author_profile?'assets/avatar-default.jpg':'assets/icon.jpg'))+'" alt="'+escapeHtml(post.author_profile?(p.display_name||username||'用户')+'的头像':'HSH站长头像')+'"><span>'+escapeHtml(p.display_name||username||'作者')+' / @'+escapeHtml(username)+'</span></a>';
   }
 
+  /* ===== 最新评论胶囊（液态玻璃）=====
+   * 实时拉取已通过审核的最新评论（含头像），按文章分组；文章卡/归档行/分类卡上的
+   * .capsule-slot 占位在数据到达后填充为胶囊。失败时占位静默移除，页面保持原样。 */
+  var Capsule_Rows = null;
+  var Capsule_BySlug = null;
+  var Capsule_Promise = null;
+  function Capsule_Load() {
+    if (!Capsule_Promise) {
+      Capsule_Promise = (window.BlogData && window.BlogData.listLatestComments ? window.BlogData.listLatestComments(150) : Promise.resolve([]))
+        .then(function (rows) {
+          Capsule_Rows = rows || [];
+          Capsule_BySlug = Object.create(null);
+          Capsule_Rows.forEach(function (c) { if (!Capsule_BySlug[c.slug]) Capsule_BySlug[c.slug] = c; });
+          return true;
+        })
+        .catch(function () { Capsule_Rows = []; Capsule_BySlug = Object.create(null); return false; });
+    }
+    return Capsule_Promise;
+  }
+  function Capsule_HTML(comment) {
+    if (!comment) return '';
+    var avatar = comment.avatar || 'assets/avatar-default.jpg';
+    return '<span class="comment-capsule" title="' + escapeHtml(comment.nick + '：' + (comment.content || '')) + '">' +
+      '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
+      '<span class="cc-time">' + escapeHtml(comment.time || '') + '</span>' +
+      '<span class="cc-text">' + escapeHtml(comment.content || '') + '</span></span>';
+  }
+  /* 社区内容的评论 slug 形如 community-<uuid>，静态文章评论 slug 即文章 slug——两路匹配。 */
+  function Capsule_Find(post) {
+    var c = Capsule_BySlug && Capsule_BySlug[post.slug];
+    if (!c && post.community && post.item_id) c = Capsule_BySlug['community-' + post.item_id];
+    return c;
+  }
+  function Capsule_Slot(post) {
+    return '<span class="capsule-slot" data-post-slug="' + escapeHtml(post.slug) + '"' +
+      (post.community ? ' data-post-item="' + escapeHtml(post.item_id) + '"' : '') + '></span>';
+  }
+  function Capsule_Fill() {
+    if (!Capsule_BySlug) return;
+    document.querySelectorAll('.capsule-slot[data-post-slug]').forEach(function (slot) {
+      var c = Capsule_BySlug[slot.dataset.postSlug];
+      if (!c && slot.dataset.postItem) c = Capsule_BySlug['community-' + slot.dataset.postItem];
+      var html = Capsule_HTML(c);
+      if (html) slot.outerHTML = html; else slot.remove();
+    });
+    document.querySelectorAll('.capsule-slot[data-cat]').forEach(function (slot) {
+      var best = null;
+      posts.forEach(function (post) {
+        if (post.category !== slot.dataset.cat) return;
+        var c = Capsule_Find(post);
+        if (c && (!best || String(c.time) > String(best.time))) best = c;
+      });
+      var html = Capsule_HTML(best);
+      if (html) slot.outerHTML = html; else slot.remove();
+    });
+  }
+  /* 评论所属内容 → {title, link}；找不到（已删除/私有）返回 null。 */
+  function Comment_Source(item) {
+    var content = window.CommunityPublic, snapshot = window.COMMUNITY_PUBLIC || {};
+    var moments = content ? content.mergeMoments(window.BLOG_MOMENTS) : window.BLOG_MOMENTS || [];
+    var albums = content ? content.mergeAlbums(window.SITE_ALBUMS) : window.SITE_ALBUMS || [];
+    if (item.slug === 'about') return { title: '关于', link: 'about.html#commentsSection' };
+    if (item.slug.indexOf('community-') === 0 && content) {
+      var target = (snapshot.items || []).find(function (i) { return 'community-' + i.id === item.slug; });
+      if (!target) return null;
+      return { title: target.title, link: content.target(target) };
+    }
+    if (item.slug.indexOf('moment-') === 0) {
+      if (!moments.some(function (moment) { return 'moment-' + moment.id === item.slug; })) return null;
+      return { title: '动态', link: 'moments.html#' + item.slug };
+    }
+    if (item.slug.indexOf('album-') === 0) {
+      var album = albums.find(function (a) { return a.visibility !== 'private' && 'album-' + a.id === item.slug; });
+      if (!album) return null;
+      return { title: album.title, link: 'gallery.html?album=' + encodeURIComponent(album.id) };
+    }
+    var post = posts.filter(function (entry) { return entry.slug === item.slug; })[0];
+    if (!post) return null;
+    return { title: post.title, link: postUrl(item.slug) + '#commentsSection' };
+  }
+
   function renderPostCard(post) {
     return '' +
       '<article class="post-card glass-card' + tierClass(post) + '">' +
@@ -145,6 +226,7 @@
             '</div>' +
             tierSeal(post) +
           '</div>' +
+          Capsule_Slot(post) +
         '</div>' +
       '</article>';
   }
@@ -184,6 +266,7 @@
             '</div>' +
             tierSeal(post) +
           '</div>' +
+          Capsule_Slot(post) +
         '</div>' +
       '</article>';
   }
@@ -194,7 +277,7 @@
         '<img src="' + escapeHtml(post.cover) + '" alt="' + escapeHtml(post.title) + '" loading="lazy" decoding="async"></a>' +
       '<div class="archive-row-main">' + categoryChip(post) +
         '<h3><a href="' + postUrl(post.slug) + '">' + escapeHtml(post.title) + '</a></h3>' +
-        (post.excerpt ? '<p>' + escapeHtml(post.excerpt) + '</p>' : '') + postAuthor(post) + '</div>' +
+        (post.excerpt ? '<p>' + escapeHtml(post.excerpt) + '</p>' : '') + postAuthor(post) + Capsule_Slot(post) + '</div>' +
       '<div class="archive-row-side"><div class="archive-row-tags">' + (post.tags || []).map(function (tag) {
         return '<a class="archive-tag-link" href="' + tagUrl(tag) + '">' + escapeHtml(tag) + '</a>';
       }).join('') + '</div><time datetime="' + escapeHtml(post.date) + '">' + formatDate(post.date) + '</time>' +
@@ -280,32 +363,11 @@
     var homeCommentsEl = document.getElementById('homeComments');
     if (!homeCommentsEl) return;
     var commentsBand = homeCommentsEl.closest('.band');
-    var content=window.CommunityPublic,snapshot=window.COMMUNITY_PUBLIC||{};
-    var moments=content?content.mergeMoments(window.BLOG_MOMENTS):window.BLOG_MOMENTS||[];
-    var albums=content?content.mergeAlbums(window.SITE_ALBUMS):window.SITE_ALBUMS||[];
     homeCommentsEl.innerHTML = latestComments.map(function (item) {
-      var post = posts.filter(function (entry) { return entry.slug === item.slug; })[0];
-      var source;
-      var link;
-      if (item.slug === 'about') {
-        source = '关于';
-        link = 'about.html#commentsSection';
-      } else if (item.slug.indexOf('community-')===0 && content) {
-        var target=(snapshot.items||[]).find(function(i){return 'community-'+i.id===item.slug;});if(!target)return '';source=target.title;link=content.target(target);
-      } else if (item.slug.indexOf('moment-') === 0) {
-        if(!moments.some(function(moment){return 'moment-'+moment.id===item.slug;}))return '';
-        source = '动态';
-        link = 'moments.html#' + item.slug;
-      } else if (item.slug.indexOf('album-') === 0) {
-        var album=albums.find(function(a){return a.visibility!=='private'&&'album-'+a.id===item.slug;});
-        if(!album)return '';
-        source=album.title;
-        link='gallery.html?album='+encodeURIComponent(album.id);
-      } else {
-        if(!post)return '';
-        source = post.title;
-        link = postUrl(item.slug) + '#commentsSection';
-      }
+      var src = Comment_Source(item);
+      if (!src) return '';
+      var source = src.title;
+      var link = src.link;
       var points=window.ShiguangPoints?.comment(item);
       var summary='<p class="home-comment-text">' + escapeHtml(item.content) + '</p>' +
         '<div class="home-comment-meta"><strong>' + escapeHtml(item.nick) + '</strong>' +
@@ -360,10 +422,9 @@
       (latestDate ? ' · 最近更新 ' + formatDate(latestDate) : '');
 
     if (allTagsEl) {
-      allTagsEl.innerHTML = tags.length ? '<h2>全部标签</h2><div class="archive-tag-filter">' + tags.map(function (tag) {
-        return '<a class="filter-chip" href="' + tagUrl(tag) + '">' + escapeHtml(tag) + '</a>';
-      }).join('') + '</div>' : '';
-      allTagsEl.style.display = activeCategory || activeTag ? 'none' : '';
+      // 「全部标签」区块按站长要求不再展示。
+      allTagsEl.innerHTML = '';
+      allTagsEl.style.display = 'none';
     }
     catWrap.innerHTML = groups.map(function (group) {
       return '<div class="archive-group"><h2 class="archive-group-title">' + escapeHtml(group.title) + '</h2>' +
@@ -375,6 +436,7 @@
             '<div class="archive-cat-info"><div class="archive-cat-head"><strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
             (commentCount ? '<span class="archive-cat-new">' + commentCount + ' 条评论</span>' : '') + '</div>' +
             (count ? '<p class="cat-card-count">' + count + ' 篇文章</p>' : '<p class="archive-empty">暂无文章</p>') +
+            '<span class="capsule-slot" data-cat="' + escapeHtml(cat.name) + '"></span>' +
             '</div></a>';
         }).join('') + '</div>';
     }).join('');
@@ -433,9 +495,37 @@
     Posts_RenderPager(archivePage,listEl);
   }
 
+  function renderTimelineComments(listEl) {
+    Capsule_Load().then(function () {
+      var rows = (Capsule_Rows || []).slice(0, 60);
+      var html = rows.map(function (item) {
+        var src = Comment_Source(item);
+        if (!src) return '';
+        return '<article class="timeline-comment-card glass-card">' +
+          '<a class="tcc-title" href="' + escapeHtml(src.link) + '">' + escapeHtml(src.title) + '</a>' +
+          '<div class="tcc-foot">' + Capsule_HTML(item) + '</div></article>';
+      }).filter(Boolean).join('');
+      listEl.innerHTML = html || '<p class="empty-state">还没有评论。</p>';
+    });
+  }
+
   function renderTimeline() {
     var listEl = document.getElementById('timelineList');
     if (!listEl) return;
+
+    var wantComments = new URLSearchParams(window.location.search).get('tab') === 'comments';
+    var tabPosts = document.getElementById('timelineTabPosts');
+    var tabComments = document.getElementById('timelineTabComments');
+    if (tabPosts && tabComments) {
+      tabPosts.classList.toggle('active', !wantComments);
+      tabComments.classList.toggle('active', wantComments);
+      tabPosts.addEventListener('click', function () { window.location.href = 'timeline.html'; });
+      tabComments.addEventListener('click', function () { window.location.href = 'timeline.html?tab=comments'; });
+    }
+    if (wantComments) {
+      renderTimelineComments(listEl);
+      return;
+    }
 
     if (posts.length === 0) {
       listEl.innerHTML = '<p class="empty-state">还没有文章。</p>';
@@ -1383,6 +1473,7 @@
     Featured_RenderPage();
     renderArchive();
     renderTimeline();
+    Capsule_Load().then(Capsule_Fill);
     renderPost();
     initComments();
     setupReadingProgress();

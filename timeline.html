@@ -15,7 +15,7 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612040001">
+  <link rel="stylesheet" href="css/style.css?v=202612120001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
 </head>
@@ -75,6 +75,10 @@
 
     <section class="band timeline-band">
       <div class="container">
+        <div class="timeline-tabs" role="tablist" aria-label="时间线视图">
+          <button class="timeline-tab active" id="timelineTabPosts" type="button" role="tab">文章</button>
+          <button class="timeline-tab" id="timelineTabComments" type="button" role="tab">评论</button>
+        </div>
         <div id="timelineList" class="timeline-list">
           <a href="posts/post-austria-history.html">拾光手记 —— 建站记录纪实</a>
           <a href="posts/c-b17e686f-f003-4645-b1df-aaa42194a61b.html">地上的汉水，天上的银河：一条河流如何命名了一个民族的精神天空</a>
@@ -96,7 +100,7 @@
 
   <script src="js/theme.js?v=1"></script>
   <script src="js/config.js?v=3"></script>
-  <script src="js/auth.js?v=202612120002"></script>
+  <script src="js/auth.js?v=202612040001"></script>
   <script src="js/blog-data.js?v=202612030001"></script>
   <script src="js/github-credentials.js?v=12"></script>
   <script src="js/urls.js?v=2"></script>
@@ -105,6 +109,6 @@
   <script src="js/boot.js?v=202612010001"></script>
   <script src="js/public-cards.js?v=202612030002"></script>
   <script src="js/levels.js?v=202612030001"></script>
-  <script src="js/site.js?v=202612040001"></script>
+  <script src="js/site.js?v=202612120001"></script>
 </body>
 </html>
