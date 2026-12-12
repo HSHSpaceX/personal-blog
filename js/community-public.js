@@ -4,6 +4,54 @@
  var schema=typeof module==='object'&&module.exports?require('./community-schema.js'):root.CommunitySchema;
  var uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
  var ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','application/pdf':'pdf','text/plain':'txt'};
+ // Only URLs present in the deployed public snapshot may enter the shared cache.
+ function Content_ImageRoutes(data) {
+  var routes = new Map();
+  function add(source, path) {
+   var match = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/storage\/v1\/object\/public\/([^?#]+)$/.exec(source);
+   if (match && match[2] === path) routes.set(source, '/api/public-image/' + match[1] + '/' + path);
+  }
+  data.items.forEach(function (item) {
+   var avatar = item.author?.avatar_url;
+   var name = /\/(avatars\/[0-9a-f-]{36}\/avatar-[0-9]+\.(?:jpe?g|png|webp))$/.exec(avatar || '');
+   if (name) add(avatar, name[1]);
+   if (!uuid.test(item.id) || !uuid.test(item.revision_id)) return;
+   (item.assets || []).forEach(function (asset) {
+    if (!uuid.test(asset.id) || !['image/jpeg','image/png','image/webp'].includes(asset.mime_type)) return;
+    add(asset.url, 'published-media/community/' + item.id + '/' + item.revision_id + '/' + asset.id + '.' + ext[asset.mime_type]);
+   });
+  });
+  return routes;
+ }
+ var imageRoutes, indexedSnapshot;
+ var failedImages = new Set();
+ function Content_CurrentImages() {
+  if (!root.location || !root.COMMUNITY_PUBLIC || root.location.origin + '/' !== root.BlogConfig?.SITE_BASE_URL) return null;
+  if (indexedSnapshot !== root.COMMUNITY_PUBLIC) {
+   failedImages.clear();
+   indexedSnapshot = root.COMMUNITY_PUBLIC;
+   imageRoutes = Content_ImageRoutes(indexedSnapshot);
+  }
+  return imageRoutes;
+ }
+ function Content_ImageURL(source) {
+  var path = Content_CurrentImages()?.get(source);
+  return path && !failedImages.has(source) ? root.location.origin + path : source;
+ }
+ if (root.document?.addEventListener) root.document.addEventListener('error',function (event) {
+  var img = event.target;
+  if (img.tagName !== 'IMG' || !img.src.startsWith(root.location.origin + '/api/public-image/')) return;
+  // A failed edge request must not make a public image disappear on a free-tier outage.
+  var routes = Content_CurrentImages();
+  if (!routes) return;
+  for (var entry of routes) {
+   if (img.src === root.location.origin + entry[1]) {
+    failedImages.add(entry[0]);
+    img.src = entry[0];
+    break;
+   }
+  }
+ },true);
  function escape(value){return String(value||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function description(item){var text=String(item.body.summary||item.body.text||item.body.description||item.title).replace(/\s+/g,' ').trim();while(Array.from(text).length<25)text+=' · '+item.title+'，阅读作者分享的社区记录与生活思考。';return Array.from(text).slice(0,155).join('');}
  function Content_ArticleSummary(post){
@@ -37,19 +85,19 @@
   });return snapshot;
  }
  function target(item){if(item.legacy)return item.content_type==='article'?'posts/'+item.slug+'.html':item.content_type==='moment'?'moments.html#moment-'+item.legacy.target_id:'gallery.html?album='+item.legacy.target_id;return item.content_type==='article'?'posts/'+item.slug+'.html':item.content_type==='moment'?'moments.html#community-'+item.id:'gallery.html?community='+item.id;}
- function attachments(item,only){return item.assets.filter(function(a){return !only||only.includes(a.id);}).map(function(a){var url=escape(a.url),name=escape(a.name);return a.mime_type.startsWith('image/')?'<figure><img src="'+url+'" alt="'+name+'" loading="lazy"></figure>':a.mime_type==='video/mp4'?'<video src="'+url+'" controls playsinline preload="metadata"></video>':'<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a></p>';}).join('');}
+ function attachments(item,only){return item.assets.filter(function(a){return !only||only.includes(a.id);}).map(function(a){var url=escape(Content_ImageURL(a.url)),name=escape(a.name);return a.mime_type.startsWith('image/')?'<figure><img src="'+url+'" alt="'+name+'" loading="lazy"></figure>':a.mime_type==='video/mp4'?'<video src="'+url+'" controls playsinline preload="none"></video>':'<p><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a></p>';}).join('');}
  function articleHTML(item){if(item.body.document){schema.validate(item.content_type,item.title,item.body);var used=item.body.document.blocks.filter(function(b){return b.type==='asset';}).map(function(b){return b.asset_id;});return schema.renderDocument(item.body.document,item.body.asset_ids||[],100000,function(id){return attachments(item,[id]);})+attachments(item,item.assets.map(function(a){return a.id;}).filter(function(id){return !used.includes(id)&&id!==item.body.cover_asset_id;}));}return String(item.body.text).split(/\n\s*\n/).map(function(p){return '<p>'+escape(p).replace(/\n/g,'<br>')+'</p>';}).join('')+attachments(item);}
  function Content_AiDisclosureHTML(){return '<span aria-hidden="true">ⓘ</span> <span>包含AI生成内容</span>';}
  function bodyHTML(item){if(!item.body.document)return '<p>'+escape(item.body.text||item.body.description||'').replace(/\n/g,'<br>')+'</p>';schema.validate(item.content_type,item.title,item.body);return schema.renderDocument(item.body.document,(item.body.asset_ids||[]).concat((item.body.photos||[]).map(function(p){return p.asset_id;})),item.content_type==='article'?100000:2000,function(){return '';});}
  function authorHTML(author){var u=author.avatar_url||'',safe=/^https:\/\//.test(u)&&!/[<>"']/.test(u)&&!/[?&]token=/.test(u)?u:'assets/avatar-default.jpg';return '<a class="public-author" rel="nofollow" href="profile.html?username='+encodeURIComponent(author.username)+'"><img class="public-author-avatar" data-avatar-user="'+escape(author.username)+'" src="'+escape(safe)+'" alt="'+escape(author.display_name||author.username)+'的头像"><span>'+escape(author.display_name||author.username)+' / @'+escape(author.username)+'</span></a>';}
  function snapshot(){return root.COMMUNITY_PUBLIC||{version:1,items:[]};}
- function posts(data){return (data||snapshot()).items.filter(function(i){return i.content_type==='article';}).map(function(i){return {community:!i.legacy,item_id:i.id,slug:i.slug,title:i.title,date:(i.updated_at||(i.legacy?i.legacy.published_at:i.published_at)).slice(0,10),published_at:i.legacy?i.legacy.published_at:i.published_at,category:i.body.category||'用户投稿',readingTime:Math.max(1,Math.ceil(Array.from(i.body.text).length/400)),featured:!!i.featured,contains_ai_generated_content:i.body.contains_ai_generated_content===true,tags:i.body.tags||[],excerpt:description(i),content:articleHTML(i),cover:(i.assets.find(function(a){return a.id===i.body.cover_asset_id&&a.mime_type.startsWith('image/');})||i.assets.find(function(a){return a.mime_type.startsWith('image/');})||{}).url||'assets/icon.jpg',author_profile:i.author,public_item:i};});}
- function moments(data){return (data||snapshot()).items.filter(function(i){return i.content_type==='moment';}).map(function(i){return {community:!i.legacy,id:i.legacy?i.legacy.target_id:i.id,time:i.legacy?i.legacy.published_at:i.published_at,text:i.body.text,document:i.body.document,public_item:i,media:i.assets.map(function(a){return {type:a.mime_type,src:a.url,name:a.name};}),author_profile:i.author};});}
+ function posts(data){return (data||snapshot()).items.filter(function(i){return i.content_type==='article';}).map(function(i){return {community:!i.legacy,item_id:i.id,slug:i.slug,title:i.title,date:(i.updated_at||(i.legacy?i.legacy.published_at:i.published_at)).slice(0,10),published_at:i.legacy?i.legacy.published_at:i.published_at,category:i.body.category||'用户投稿',readingTime:Math.max(1,Math.ceil(Array.from(i.body.text).length/400)),featured:!!i.featured,contains_ai_generated_content:i.body.contains_ai_generated_content===true,tags:i.body.tags||[],excerpt:description(i),content:articleHTML(i),cover:Content_ImageURL((i.assets.find(function(a){return a.id===i.body.cover_asset_id&&a.mime_type.startsWith('image/');})||i.assets.find(function(a){return a.mime_type.startsWith('image/');})||{}).url)||'assets/icon.jpg',author_profile:i.author,public_item:i};});}
+ function moments(data){return (data||snapshot()).items.filter(function(i){return i.content_type==='moment';}).map(function(i){return {community:!i.legacy,id:i.legacy?i.legacy.target_id:i.id,time:i.legacy?i.legacy.published_at:i.published_at,text:i.body.text,document:i.body.document,public_item:i,media:i.assets.map(function(a){return {type:a.mime_type,src:Content_ImageURL(a.url),name:a.name};}),author_profile:i.author};});}
  function albums(data){return (data||snapshot()).items.filter(function(i){return i.content_type==='album';}).map(function(i){
   var publishedAt=i.legacy?i.legacy.published_at:i.published_at;
   return {community:!i.legacy,id:i.legacy?i.legacy.target_id:i.id,title:i.title,description:i.body.description||'',public_item:i,
    created:publishedAt.slice(0,10),published_at:publishedAt,updated_at:i.updated_at,visibility:'public',author_profile:i.author,
-   photos:i.body.photos.map(function(p){var a=i.assets.find(function(a){return a.id===p.asset_id;});return {src:a.url,caption:p.caption||''};})};
+   photos:i.body.photos.map(function(p){var a=i.assets.find(function(a){return a.id===p.asset_id;});return {src:Content_ImageURL(a.url),caption:p.caption||''};})};
  });}
  function Content_MergeLegacy(legacy,added,key,type,data){
   var excluded=new Set(added.filter(function(p){return p.public_item&&p.public_item.legacy;}).map(function(p){return p[key];}));
@@ -61,5 +109,7 @@
  function Content_MergeMoments(legacy,data){return Content_MergeLegacy(legacy,moments(data),'id','moment',data);}
  function Content_MergeAlbums(legacy,data){return Content_MergeLegacy(legacy,albums(data),'id','album',data);}
  var api={validate:validate,escape:escape,description:description,target:target,articleHTML:articleHTML,articleSummary:Content_ArticleSummary,aiDisclosureHTML:Content_AiDisclosureHTML,bodyHTML:bodyHTML,authorHTML:authorHTML,posts:posts,moments:moments,albums:albums,mergePosts:mergePosts,mergeMoments:Content_MergeMoments,mergeAlbums:Content_MergeAlbums};
+ api.imageRoutes = Content_ImageRoutes;
+ api.imageURL = Content_ImageURL;
  if(typeof module==='object'&&module.exports)module.exports=api;else root.CommunityPublic=api;
 })(typeof window==='object'?window:globalThis);

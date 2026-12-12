@@ -2,6 +2,15 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Publisher_CheckConnection,PublisherConnectionResult} from '../scripts/check-publisher-connection.mjs';
 const key='fixture-private-value',env={SUPABASE_URL:'https://hscqeswnscnvkdthhlfp.supabase.co',SUPABASE_SERVICE_ROLE_KEY:key};
+test('the sync connection check does not download a second copy of every export',async()=>{
+ const calls=[];
+ const report=await Publisher_CheckConnection(env,async url=>{
+  calls.push(new URL(url).pathname);
+  return Response.json({version:20261013});
+ },{preflightOnly:true});
+ assert.equal(report.result,PublisherConnectionResult.Ready);
+ assert.deepEqual(calls,['/rest/v1/rpc/community_release_preflight']);
+});
 test('Publisher diagnostics refuse unintended origin and malformed configuration before any request',async()=>{
  for(const change of [{SUPABASE_URL:'https://other.invalid'},{SUPABASE_SERVICE_ROLE_KEY:''},{SUPABASE_SERVICE_ROLE_KEY:key+'\n'}]){
   const report=await Publisher_CheckConnection({...env,...change},()=>{throw Error('Must not transmit');});assert.equal(report.result,PublisherConnectionResult.InvalidConfiguration);assert.ok(!JSON.stringify(report).includes(key));

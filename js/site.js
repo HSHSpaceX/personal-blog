@@ -29,7 +29,7 @@
     var actor=logged?auth.user().id:null;
     document.querySelectorAll('.user-avatar img').forEach(function(img){img.src='assets/avatar-default.jpg';});
     if (logged) window.BlogData.getProfile(actor).then(function (profile) {
-      if (auth.user()&&auth.user().id===actor&&profile && profile.avatar_url) document.querySelectorAll('.user-avatar img').forEach(function (img) { img.src = profile.avatar_url; });
+      if (auth.user()&&auth.user().id===actor&&profile && profile.avatar_url) document.querySelectorAll('.user-avatar img').forEach(function (img) { img.src = window.PublicCards?.avatar(profile.avatar_url) || profile.avatar_url; });
     }).catch(function () {});
   }
   function closeUserMenus() {
@@ -54,7 +54,7 @@
     });
     document.addEventListener('click', function (event) { if (!event.target.closest('.user-menu-wrap')) closeUserMenus(); });
     document.addEventListener('blog-auth-change', function () { applyAuthUi(); refreshPendingBadge(); refreshNotificationBadge(); });
-    document.addEventListener('blog-messages-change', refreshNotificationBadge);
+    document.addEventListener('blog-messages-change', Badge_UseMessageCounts);
   }
 
   function updateFavicon() {
@@ -133,16 +133,16 @@
   var Capsule_Rows = null;
   var Capsule_BySlug = null;
   var Capsule_Promise = null;
-  function Capsule_Load() {
+  function Capsule_Load(limit) {
     if (!Capsule_Promise) {
-      Capsule_Promise = (window.BlogData && window.BlogData.listLatestComments ? window.BlogData.listLatestComments(150) : Promise.resolve([]))
+      Capsule_Promise = (window.BlogData && window.BlogData.listLatestComments ? window.BlogData.listLatestComments(limit) : Promise.resolve([]))
         .then(function (rows) {
           Capsule_Rows = rows || [];
           Capsule_BySlug = Object.create(null);
           Capsule_Rows.forEach(function (c) { if (!Capsule_BySlug[c.slug]) Capsule_BySlug[c.slug] = c; });
           return true;
         })
-        .catch(function () { Capsule_Rows = []; Capsule_BySlug = Object.create(null); return false; });
+        .catch(function () { Capsule_Promise = null; Capsule_Rows = []; Capsule_BySlug = Object.create(null); return false; });
     }
     return Capsule_Promise;
   }
@@ -212,11 +212,11 @@
     return { title: post.title, link: postUrl(item.slug) + '#commentsSection', commentHref: postUrl(item.slug) + '#comment-' + item.id };
   }
 
-  function renderPostCard(post) {
+  function renderPostCard(post, index) {
     return '' +
       '<article class="post-card glass-card' + tierClass(post) + '">' +
         '<a class="post-card-media" href="' + postUrl(post.slug) + '" aria-label="' + escapeHtml(post.title) + '">' +
-          '<img src="' + escapeHtml(post.cover) + '" alt="' + escapeHtml(post.title) + '" loading="eager" decoding="async" fetchpriority="high">' +
+          '<img src="' + escapeHtml(post.cover) + '" alt="' + escapeHtml(post.title) + '" loading="' + (index < 2 ? 'eager' : 'lazy') + '" decoding="async">' +
         '</a>' +
         '<div class="post-card-body">' +
           categoryChip(post) +
@@ -256,7 +256,8 @@
     return '' +
       '<article class="rail-card reveal glass-card' + tierClass(post) + '" style="transition-delay:' + ((index % 4) * 70) + 'ms">' +
         '<a class="rail-card-media" href="' + postUrl(post.slug) + '" aria-label="' + escapeHtml(post.title) + '">' +
-          '<img src="' + escapeHtml(post.cover) + '" alt="' + escapeHtml(post.title) + '" loading="eager" decoding="async" fetchpriority="high">' +
+          '<img src="' + escapeHtml(post.cover) + '" alt="' + escapeHtml(post.title) + '" decoding="async" ' +
+            (index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') + '>' +
         '</a>' +
         '<div class="rail-card-body">' +
           categoryChip(post) +
@@ -345,8 +346,9 @@
       }).join('');
     }
 
-    renderHomeComments(window.SITE_COMMENTS ? latestStaticComments() : []);
-    refreshHomeComments();
+    if (document.getElementById('homeComments')) {
+      renderHomeComments(window.SITE_COMMENTS ? latestStaticComments() : []);
+    }
   }
 
   function latestStaticComments() {
@@ -382,15 +384,40 @@
     if (window.SiteLevels) window.SiteLevels.decorateComments(homeCommentsEl);
   }
 
-  async function refreshHomeComments() {
-    try {
-      var rows = await window.BlogData.listLatestComments(9);
-      renderHomeComments(rows);
-    } catch (error) { /* keep static comments as fallback */ }
-  }
-
-  if (typeof window.setInterval === 'function') {
-    window.setInterval(refreshHomeComments, 20000);
+  function Comment_SetupFeed() {
+    var hasCapsules = !!document.querySelector('.capsule-slot');
+    var home = document.getElementById('homeComments');
+    if (!home && !hasCapsules) return;
+    var busy = false, lastRead = 0, lastRows = null;
+    async function Comment_RefreshFeed() {
+      if (document.hidden || busy || (lastRead && Date.now() - lastRead < 60000)) return;
+      busy = true;
+      var initial = !lastRead;
+      lastRead = Date.now();
+      try {
+        var rows;
+        if (hasCapsules && (initial || !Capsule_Promise)) {
+          if (!await Capsule_Load(150)) return;
+          Capsule_Fill();
+          rows = Capsule_Rows.slice(0, 9);
+        } else if (home) {
+          rows = await window.BlogData.listLatestComments(9);
+        }
+        if (!home) return;
+        var signature = JSON.stringify(rows);
+        if (signature === lastRows) return;
+        renderHomeComments(rows);
+        lastRows = signature;
+      } catch (error) { /* Retain the last successful render while offline. */ }
+      finally { busy = false; }
+    }
+    if (home) {
+      window.setInterval(Comment_RefreshFeed, 90000);
+      document.addEventListener('visibilitychange', Comment_RefreshFeed);
+    } else if (document.hidden) {
+      document.addEventListener('visibilitychange', Comment_RefreshFeed, { once: true });
+    }
+    Comment_RefreshFeed();
   }
 
   function renderArchive() {
@@ -496,7 +523,7 @@
   }
 
   function renderTimelineComments(listEl) {
-    Capsule_Load().then(function () {
+    Capsule_Load(60).then(function () {
       var rows = (Capsule_Rows || []).slice(0, 60);
       var html = rows.map(function (item) {
         var src = Comment_Source(item);
@@ -737,9 +764,9 @@
     if(contentEl&&postFeatured(post)){
       contentEl.insertAdjacentHTML('beforeend','<div class="post-tier-row">'+tierSeal(post)+'</div>');
     }
-    document.getElementById('postContent').querySelectorAll('img').forEach(function (img) {
+    document.getElementById('postContent').querySelectorAll('img').forEach(function (img, index) {
       img.setAttribute('decoding', 'async');
-      img.setAttribute('loading', 'eager');
+      img.setAttribute('loading', index === 0 ? 'eager' : 'lazy');
     });
     document.getElementById('postContent').querySelectorAll('video').forEach(function (video) {
       video.setAttribute('playsinline', '');
@@ -1432,9 +1459,24 @@
   }
 
   var notificationBadgeGeneration=0, notificationBadgeActor=null, unreadNotifications=null, unreadDirect=null;
+  var messageCountsAt = 0;
+  function Badge_UseMessageCounts(event) {
+    var detail = event.detail, actor = window.BlogAuth.user();
+    if (!detail) return refreshNotificationBadge();
+    if (!actor || actor.id !== detail.actor || !Number.isFinite(detail.notifications) || !Number.isFinite(detail.direct)) return;
+    notificationBadgeGeneration++;
+    notificationBadgeActor = actor.id;
+    messageCountsAt = Date.now();
+    unreadNotifications = detail.notifications;
+    unreadDirect = detail.direct;
+    Badge_Set('.notification-badge', unreadNotifications, '未读通知');
+    Badge_Set('.dm-badge', unreadDirect, '未读私信');
+    Badge_Set('.user-avatar .menu-badge', unreadNotifications + unreadDirect, '未读消息');
+  }
   function Badge_Set(selector,count,label){document.querySelectorAll(selector).forEach(function(el){el.hidden=!(count>0);el.textContent=count>99?'99+':String(count||0);el.setAttribute('aria-label',label+' '+count);});}
   function refreshPendingBadge(){var actor=window.BlogAuth.user();if(!actor||!window.BlogAuth.isAdmin()){updatePendingBadge(0);return;}var request=window.BlogData.reviewCount?window.BlogData.reviewCount():window.BlogData.listModeration().then(function(rows){return rows.filter(function(r){return r.status==='pending';}).length;});request.then(function(n){if(window.BlogAuth.user()&&window.BlogAuth.user().id===actor.id&&window.BlogAuth.isAdmin())updatePendingBadge(n);}).catch(function(){});}
-  function refreshNotificationBadge(){var token=++notificationBadgeGeneration,actor=window.BlogAuth.user();if(notificationBadgeActor!==(actor&&actor.id)){unreadNotifications=null;unreadDirect=null;notificationBadgeActor=actor&&actor.id;Badge_Set('.notification-badge, .dm-badge, .user-avatar .menu-badge',0,'未读消息');updatePendingBadge(0);}if(!actor)return;
+  function refreshNotificationBadge(){var token=++notificationBadgeGeneration,actor=window.BlogAuth.user();if(notificationBadgeActor!==(actor&&actor.id)){messageCountsAt=0;unreadNotifications=null;unreadDirect=null;notificationBadgeActor=actor&&actor.id;Badge_Set('.notification-badge, .dm-badge, .user-avatar .menu-badge',0,'未读消息');updatePendingBadge(0);}if(!actor)return;
+    if (messageCountsAt && Date.now() - messageCountsAt < 35000) return;
     Promise.allSettled([window.BlogData.notificationCount(),window.BlogData.dmUnreadCount()]).then(function(results){if(token!==notificationBadgeGeneration||!window.BlogAuth.user()||window.BlogAuth.user().id!==actor.id)return;
       if(results[0].status==='fulfilled'){unreadNotifications=results[0].value;Badge_Set('.notification-badge',unreadNotifications,'未读通知');}
       if(results[1].status==='fulfilled'){unreadDirect=results[1].value;Badge_Set('.dm-badge',unreadDirect,'未读私信');}
@@ -1480,7 +1522,7 @@
     Featured_RenderPage();
     renderArchive();
     renderTimeline();
-    Capsule_Load().then(Capsule_Fill);
+    Comment_SetupFeed();
     renderPost();
     initComments();
     setupReadingProgress();
@@ -1489,8 +1531,8 @@
     setupReveal();
     setupRail();
     document.addEventListener('visibilitychange',function(){if(!document.hidden){refreshNotificationBadge();refreshPendingBadge();}});document.addEventListener('blog-review-change',refreshPendingBadge);
-    window.addEventListener('pageshow',refreshNotificationBadge);
-    window.setInterval(function(){if(!document.hidden)refreshNotificationBadge();},30000);
+    window.addEventListener('pageshow',function(event){if(event.persisted)refreshNotificationBadge();});
+    window.setInterval(function(){if(!document.hidden)refreshNotificationBadge();},60000);
   }
 
   // 本站仓库的 GitHub 提交热力图:悬停显示当天提交次数,不跳转

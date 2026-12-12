@@ -10,6 +10,8 @@
   var refreshingToken = null;
   var verifiedToken = null;
   var verifiedAt = 0;
+  var identityAnnounced = false;
+  var verificationFailure = null;
   var revision = 0;
   var signedOut = false;
   var verifiedVisitor = null;
@@ -17,7 +19,10 @@
   var incomingAuthType = new URLSearchParams(location.hash.slice(1)).get('type');
   try { localStorage.removeItem('blog-auth'); } catch (e) { /* old local-only login */ }
   function configured() { return !!(config.SUPABASE_URL && config.SUPABASE_PUBLISHABLE_KEY); }
-  function notify() { document.dispatchEvent(new CustomEvent('blog-auth-change', { detail: { user: user, role: role } })); }
+  function notify() {
+    identityAnnounced = true;
+    document.dispatchEvent(new CustomEvent('blog-auth-change', { detail: { user: user, role: role } }));
+  }
   function check(result) { if (result.error) throw result.error; return result.data; }
   function requireClient() { if (!client) throw new Error('Supabase 尚未配置或 SDK 不可用。'); return client; }
   function Auth_PublicClient() {
@@ -39,6 +44,7 @@
 
   function Auth_DiscardIdentity() {
     revision++;
+    verificationFailure = null;
     user = null; role = 'guest';
     refreshing = null; refreshingToken = null;
     Auth_ClearSiteVisitor();
@@ -83,29 +89,38 @@
     if (signedOut) return;
     if (generation !== revision) return refreshing;
     if (!token) {
-      Auth_DiscardIdentity();
+      if (user || refreshing || !identityAnnounced) Auth_DiscardIdentity();
       return;
     }
     if (refreshing && refreshingToken === token) return refreshing;
     if (!force && verifiedToken === token && Date.now() - verifiedAt < 60000) return;
+    // A failed verification may wake multiple panels and SDK focus listeners.
+    // Reject their repeat attempts without accepting the failed identity.
+    if (!force && verificationFailure?.token === token && Date.now() < verificationFailure.retryAt) {
+      throw verificationFailure.error;
+    }
     var attempt = ++revision;
     refreshingToken = token;
-    var pending = refreshIdentity(token, attempt).finally(function () {
+    var pending = refreshIdentity(token, attempt, force).finally(function () {
       if (refreshing === pending) { refreshing = null; refreshingToken = null; }
     });
     refreshing = pending;
     return pending;
   }
-  async function refreshIdentity(token, attempt) {
+  async function refreshIdentity(token, attempt, force) {
     var result;
     try { result = await client.auth.getUser(token); }
     catch (error) { result = { error: error }; }
     if (attempt !== revision || signedOut) return;
     // A configured public page has no session until an invited user logs in.
     if (result.error && result.error.name !== 'AuthSessionMissingError') {
-      user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify();
+      verificationFailure = { token: token, retryAt: Date.now() + 30000, error: result.error };
+      var shouldNotify = !!user || !identityAnnounced;
+      user = null; role = 'guest'; Auth_ClearSiteVisitor();
+      if (shouldNotify) notify();
       throw result.error;
     }
+    verificationFailure = null;
     var nextUser = result.error ? null : result.data.user;
     var visitor = nextUser?.id || null;
     if (visitor !== verifiedVisitor) {
@@ -121,10 +136,14 @@
       } catch (error) { /* Keep a verified identity and fail closed for admin access. */ }
     }
     if (attempt !== revision || signedOut) return;
+    // A focus check still verifies identity and role. Only a real change
+    // requires reloading personal panels and resetting open editors.
+    var changed = !identityAnnounced || force || role !== nextRole ||
+      user?.id !== nextUser?.id || user?.updated_at !== nextUser?.updated_at;
     user = nextUser; role = nextRole;
     verifiedToken = nextUser ? token : null;
     verifiedAt = Date.now();
-    notify();
+    if (changed) notify();
   }
   function ready() {
     if (loading) return loading;
@@ -160,7 +179,15 @@
         location.replace(new URL('login.html?reset=1', config.SITE_BASE_URL).href);
       }
       return client;
-    })().catch(function (error) { loading = null; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); throw error; });
+    })().catch(function (error) {
+      var shouldNotify = !!user || !identityAnnounced;
+      user = null; role = 'guest'; Auth_ClearSiteVisitor();
+      // Keep the pending promise during notification so listeners cannot
+      // recursively restart SDK initialization when the service is offline.
+      if (shouldNotify) notify();
+      loading = null;
+      throw error;
+    });
     return loading;
   }
   window.BlogAuth = {
@@ -168,7 +195,13 @@
     role: function () { return role; }, isAdmin: function () { return !!user && role === 'admin'; },
     requireUser: requireUser,
     requireAdmin: function () { requireUser(); if (role !== 'admin') throw new Error('仅管理员可执行此操作。'); },
-    signIn: async function (email, password) { await ready(); check(await requireClient().auth.signInWithPassword({ email: email, password: password })); signedOut = false; await refresh(); },
+    signIn: async function (email, password) {
+      if (!client || loading) await ready();
+      check(await requireClient().auth.signInWithPassword({ email: email, password: password }));
+      signedOut = false;
+      verificationFailure = null;
+      await refresh();
+    },
     signOut: async function () {
       signedOut = true; Auth_DiscardIdentity();
       if (client) check(await client.auth.signOut({ scope: 'local' }));

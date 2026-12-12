@@ -12,7 +12,7 @@
       nick: row.legacy_author_name || (profile && (profile.display_name || profile.username)) || (row.user_id ? '站内读者' : '已注销用户'),
       username: profile && profile.username,
       profileId: row.user_id,
-      avatar: profile && profile.avatar_url,
+      avatar: profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url),
       time: row.created_at.slice(0, 10), content: row.content, status: row.status,
       own: !!(auth.user() && row.user_id === auth.user().id)
     };
@@ -66,11 +66,35 @@
     return value(await db().from('comments').select('*').order('created_at', { ascending: false }));
   }
 
+  async function Comment_CountBySlug(slugs) {
+    var counts = Object.create(null);
+    slugs.forEach(function (slug) { counts[slug] = 0; });
+    await auth.ready();
+    if (!auth.configured()) {
+      slugs.forEach(function (slug) { counts[slug] = (window.SITE_COMMENTS?.[slug] || []).length; });
+      return counts;
+    }
+    // Use the viewer's existing comment policies, including their own pending replies.
+    for (var start = 0; start < slugs.length; start += 30) {
+      var batch = slugs.slice(start, start + 30);
+      var offset = 0;
+      for (;;) {
+        var rows = value(await db().from('comments').select('post_slug')
+          .in('post_slug', batch).in('status', ['approved', 'pending'])
+          .order('id').range(offset, offset + 499));
+        rows.forEach(function (row) { counts[row.post_slug]++; });
+        if (rows.length < 500) break;
+        offset += rows.length;
+      }
+    }
+    return counts;
+  }
   async function listLatestComments(limit) {
     await auth.ready();
     if (!auth.configured()) return [];
     var size = Number(limit) || 9;
-    var rows = value(await db().from('comments').select('*').eq('status', 'approved')
+    var rows = value(await db().from('comments')
+      .select('id,post_slug,user_id,legacy_author_name,created_at,content,status').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(size));
     var profiles = await Comment_Profiles(db(), rows);
     return rows.filter(function (row) { return row.status === 'approved'; })
@@ -256,7 +280,7 @@
     targetEncouragements:Coin_TargetEncouragements, sendTargetEncouragement:Coin_SendTargetEncouragement,
     targetPoints:Points_TargetPage, commentPoints:Points_CommentPages, pointsSent:Points_SentPage,
     grantPoints:Points_Grant, pointsRecipients:Points_SearchRecipients,
-    listLatestComments: listLatestComments,
+    listLatestComments: listLatestComments, commentCounts: Comment_CountBySlug,
     listNotifications: listNotifications, notificationCount: notificationCount, markNotificationsRead: markNotificationsRead, dmUnreadCount: dmUnreadCount, messageUnreadCount: messageUnreadCount,
     moderateComment: moderateComment, deleteComment: deleteComment, likes: likes, toggleLike: toggleLike,
     followerCount: followerCount, userLikeCount: userLikeCount,

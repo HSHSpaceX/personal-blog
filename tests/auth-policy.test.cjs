@@ -54,6 +54,36 @@ function dataHarness(role = 'guest') {
   return { data: context.window.BlogData, calls, likes, follows };
 }
 
+test('moment counts read only visible slug fields and page long threads without losing empty results', async () => {
+  const slugs = Array.from({length:31},(_,index)=>'moment-'+index);
+  const pages = [];
+  const client = {from(table) {
+    assert.equal(table,'comments');
+    let batch;
+    return {
+      select(fields) {assert.equal(fields,'post_slug');return this;},
+      in(field,values) {
+        if (field==='post_slug') batch=values;
+        else {assert.equal(field,'status');assert.deepEqual([...values],['approved','pending']);}
+        return this;
+      },
+      order(field) {assert.equal(field,'id');return this;},
+      range(start,end) {
+        pages.push([batch.length,start,end]);
+        const count=batch[0]===slugs[0] ? (start===0?500:1) : 2;
+        return {data:Array.from({length:count},()=>({post_slug:batch[0]})),error:null};
+      }
+    };
+  }};
+  const context={window:{BlogAuth:{ready:async()=>{},configured:()=>true,client:()=>client}}};
+  vm.runInNewContext(read('js/blog-data.js'),context);
+  const counts = await context.window.BlogData.commentCounts(slugs);
+  assert.deepEqual(pages,[[30,0,499],[30,500,999],[1,0,499]]);
+  assert.equal(counts[slugs[0]],501);
+  assert.equal(counts[slugs[1]],0);
+  assert.equal(counts[slugs[30]],2);
+});
+
 test('all user tables have RLS and restricted mutation policies', () => {
   for (const table of ['profiles', 'user_roles', 'comments', 'likes', 'follows']) {
     assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security`, 'i'));
@@ -317,6 +347,27 @@ test('overlapping SDK initial session event shares verified initialization befor
   assert.equal(h.auth.isAdmin(),true,'ready must not resolve as guest before the admin lookup completes');
 });
 
+test('a failing Auth service cannot trigger an unbounded loop of verification requests',async()=>{
+  let fail=true;
+  const gate={then(resolve,reject){if(fail)reject(Error('verification offline'));else resolve();}};
+  const h=authHarness({initial:{id:'reader'},role:'admin',getUserGate:gate});
+  await assert.rejects(h.auth.ready(),/verification offline/);
+  for(let i=0;i<10;i++){
+    h.event('SIGNED_IN');
+    await assert.rejects(h.auth.ready(),/verification offline/);
+  }
+  await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(h.auth.user(),null);
+  assert.equal(h.auth.isAdmin(),false);
+  assert.equal(h.getUserCount(),1);
+  assert.equal(h.notifications.length,1);
+  fail=false;
+  h.rotateToken();
+  await h.auth.ready();
+  assert.equal(h.getUserCount(),2);
+  assert.equal(h.auth.user().id,'reader');
+});
+
 test('repeated focus and cross-tab sign-in events reuse only the same recently verified token',async()=>{
   const h=authHarness({initial:{id:'reader'}});
   await h.auth.ready();
@@ -327,14 +378,17 @@ test('repeated focus and cross-tab sign-in events reuse only the same recently v
   assert.equal(h.getUserCount(),1);
   assert.equal(h.notifications.length,1);
   h.advanceMinute();h.event('SIGNED_IN');await drain();assert.equal(h.getUserCount(),2);
+  assert.equal(h.notifications.length,1,'a verified unchanged account must not re-fetch every private panel');
   h.rotateToken();h.event('TOKEN_REFRESHED');await drain();assert.equal(h.getUserCount(),3);
   h.event('USER_UPDATED');await drain();assert.equal(h.getUserCount(),4);
+  assert.equal(h.notifications.length,2,'an explicit user update still refreshes listeners');
   h.setUser({id:'other'});h.event('SIGNED_IN');
   assert.equal(h.auth.user(),null);
   await drain();assert.equal(h.auth.user().id,'other');assert.equal(h.getUserCount(),5);
   h.setUser(null);h.event('SIGNED_OUT');await drain();
   assert.equal(h.auth.user(),null);assert.equal(h.getUserCount(),5);
   const guest=authHarness();await guest.auth.ready();assert.equal(guest.getUserCount(),0);
+  guest.event('INITIAL_SESSION');await drain();assert.equal(guest.notifications.length,1);
 });
 
 test('admin retains user comment/like/follow/profile and personal notification capabilities', async () => {

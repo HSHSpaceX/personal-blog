@@ -20,7 +20,8 @@ function auth(w,role='user'){
 function message(no,images=false){return {id:randomUUID(),message_no:no,sender_id:no%2?user:other,body:attack+' '+no,created_at:'2026-10-07T12:00:00Z',assets:images?[{id:asset,original_name:attack}]:[]};}
 async function harness(url='messages.html',role='user'){
  const d=await dom('messages.html','https://blog.invalid/'+url),w=d.window,state=auth(w,role),calls=[],timers=[],$=id=>w.document.getElementById(id);
- w.setInterval=()=>1;w.setTimeout=fn=>{timers.push(fn);return timers.length;};w.clearTimeout=()=>{};
+ const intervals=[];
+ w.setInterval=(fn,ms)=>{intervals.push({fn,ms});return intervals.length;};w.setTimeout=fn=>{timers.push(fn);return timers.length;};w.clearTimeout=()=>{};
  const notices=Array.from({length:65},(_,i)=>({id:randomUUID(),type:i===0?'comment_rejected':i===1?'direct_message':'follow',title:attack+' '+i,body:i===0?attack:'',comment_id:randomUUID(),dm_thread_id:thread,actorUsername:'other_user',actorName:attack,actorAvatar:'javascript:1',target_type:'profile',target_id:other,read:false,created_at:'2026-10-07'}));
  const messages=Array.from({length:21},(_,i)=>message(21-i,i===0));
  w.BlogData={listNotifications:async offset=>{calls.push(['notifications',offset]);return notices.slice(offset,offset+20);},notificationCount:async()=>notices.filter(n=>!n.read).length,
@@ -35,8 +36,38 @@ async function harness(url='messages.html',role='user'){
  unsent:async offset=>{calls.push(['unsent',offset]);return [{id:asset,original_name:attack,size_bytes:99}];},orphans:async()=>[{object_id:asset,object_path:user+'/orphan.png'}],
  removeAsset:async id=>calls.push(['remove-asset',id]),removeOrphan:async id=>calls.push(['remove-orphan',id])};
  w.eval(await read('js/public-cards.js'));w.eval(await read('js/messages.js'));await flush();
- return {d,w,state,calls,timers,$,notices,messages,async click(id){$(id).click();await flush();}};
+ return {d,w,state,calls,timers,intervals,$,notices,messages,async click(id){$(id).click();await flush();}};
 }
+test('DM polling skips idle history, updates receipts, recovers missed pages and preserves private images',options,async()=>{
+ const h=await harness('messages.html?thread='+thread);
+ try {
+  const doc=h.w.document,poll=h.intervals.find(t=>t.ms===8000).fn;
+  let hidden=false,checks=0;
+  Object.defineProperty(doc,'hidden',{get:()=>hidden,configurable:true});
+  h.w.MessageData.threadState=async()=>{
+   checks++;
+   return {id:thread,last_no:h.messages[0].message_no,peer_read_no:21,own_read_no:21};
+  };
+  const img=h.$('dmHistory').querySelector('img');
+  assert.ok(img);
+  h.calls.length=0;
+  await poll();
+  assert.equal(checks,1);
+  assert.deepEqual(h.calls,[]);
+  assert.equal(doc.querySelector('[data-receipt="21"]').textContent,'已读');
+  for(let no=22;no<=46;no++)h.messages.unshift(message(no));
+  await poll();
+  assert.equal(h.calls.filter(c=>c[0]==='messages').length,2);
+  assert.deepEqual(h.calls.filter(c=>c[0]==='thread-read'),[['thread-read',thread,46]]);
+  assert.equal(h.$('dmHistory').children.length,45);
+  assert.ok(h.$('dmHistory').contains(img));
+  hidden=true;
+  h.calls.length=0;
+  await poll();
+  assert.equal(checks,2);
+  assert.deepEqual(h.calls,[]);
+ }finally{h.d.window.close();}
+});
 test('Round 4 notification DOM: user/admin pagination beyond 50, individual/all reads, reasons, whitelist actions and inert text',options,async()=>{
  for(const role of ['user','admin']){const h=await harness('messages.html',role);try{
   assert.equal(h.$('messagesList').children.length,20);assert.equal(h.$('notificationUnread').textContent,'65');assert.equal(h.$('messagesList').querySelector('script,[onerror]'),null);assert.equal(h.w.compromised,undefined);

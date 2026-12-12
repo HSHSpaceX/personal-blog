@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/community-sync", "/api/community-storage"],
+  "include": ["/api/community-sync", "/api/community-storage", "/api/public-image/*"],
   "exclude": []
 }

@@ -26,7 +26,7 @@ test('Pages routes the sync and storage APIs and keeps the sync button in the ad
     readFile(new URL('../account.html', import.meta.url), 'utf8'),
     readFile(new URL('../.github/workflows/sync-community-public.yml', import.meta.url), 'utf8')
   ]);
-  assert.deepEqual(JSON.parse(routeFile), { version: 1, include: [route, '/api/community-storage'], exclude: [] });
+  assert.deepEqual(JSON.parse(routeFile), { version: 1, include: [route, '/api/community-storage', '/api/public-image/*'], exclude: [] });
   const panel = account.match(/<section\b[^>]*\bid="site-settings"[^>]*>[\s\S]*?<\/section>/)?.[0] || '';
   assert.match(panel, /data-admin-panel="true"/);
   assert.match(panel, /<button[^>]*\bid="siteSyncTrigger"[^>]*\bdisabled/);
