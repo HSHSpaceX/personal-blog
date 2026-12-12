@@ -177,7 +177,7 @@ async function Storage_Delete(ctx, id) {
   return { deleted: true };
 }
 
-async function Storage_EnsureBucket(project, kind) {
+export async function Storage_EnsureBucket(project, kind) {
   let res = await Storage_Call(project, '/storage/v1/bucket/' + kind);
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));

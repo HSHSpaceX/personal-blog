@@ -3,11 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Copy and verify original assets, or remove verified primary copies
+        description: Stage private copies, switch verified asset locations, or clean up retained originals
         required: true
         type: choice
-        default: move
+        default: stage
         options:
+          - stage
           - move
           - cleanup
 permissions:
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify deployed gateway and process registered private originals
+      - name: Process registered private originals
         env:
           MOVE_MODE: ${{ inputs.mode }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
