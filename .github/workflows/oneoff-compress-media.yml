@@ -1,0 +1,30 @@
+name: One-off compress media
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '填 COMPRESS 正式执行上传；留空则只预演（不上传）'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shrink large public media copies (in published-media)
+        env:
+          MEDIA_SUPABASE_URL: ${{ secrets.MEDIA_SUPABASE_URL }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY }}
+          MEDIA_SUPABASE_URL_2: ${{ secrets.MEDIA_SUPABASE_URL_2 }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY_2: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY_2 }}
+          MEDIA_SUPABASE_URL_3: ${{ secrets.MEDIA_SUPABASE_URL_3 }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY_3: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY_3 }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: node scripts/oneoff-compress-media.mjs
