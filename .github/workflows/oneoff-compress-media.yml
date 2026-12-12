@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install ffmpeg + ImageMagick
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg imagemagick
+          echo "ffmpeg: $(command -v ffmpeg || echo MISSING)"
+          echo "magick: $(command -v magick || echo none)  convert: $(command -v convert || echo none)"
       - name: Shrink large public media copies (in published-media)
         env:
           MEDIA_SUPABASE_URL: ${{ secrets.MEDIA_SUPABASE_URL }}
