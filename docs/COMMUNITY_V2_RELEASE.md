@@ -48,6 +48,7 @@
 38. 202612120004_published_asset_lifecycle.sql
 39. 202612120005_moved_asset_cleanup.sql
 40. 202612120006_serialize_library_removal.sql
+41. 202612120007_admin_only_community.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 

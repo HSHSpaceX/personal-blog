@@ -212,7 +212,7 @@
     $('communityText').maxLength=item.content_type==='article'?100000:2000;
     $('communityTextLabel').textContent=item.content_type==='album'?'图册描述':'正文';
     Community_ResetViews();if(editor)editor.setBody(body);
-    if($('communityCategory')){var categories=window.BLOG_CATEGORY_GROUPS.flatMap(function(g){return g.cats.map(function(c){return c.name;});});$('communityCategory').replaceChildren();categories.forEach(function(c){$('communityCategory').appendChild(new Option(c,c));});$('communityCategory').value=categories.includes(body.category)?body.category:'杂谈';$('communityCategoryNotice').textContent=body.category&&!categories.includes(body.category)?'旧分类「'+body.category+'」仍保留在历史版本；新版本请选择九类之一。':'';}
+    if($('communityCategory')){var categories=window.BLOG_CATEGORY_GROUPS.flatMap(function(g){return g.cats.map(function(c){return c.name;});}).filter(function(c){return c!=='社区公务'||auth.isAdmin();});$('communityCategory').replaceChildren();categories.forEach(function(c){$('communityCategory').appendChild(new Option(c,c));});$('communityCategory').value=categories.includes(body.category)?body.category:'杂谈';$('communityCategoryNotice').textContent=body.category&&!categories.includes(body.category)?'旧分类「'+body.category+'」仍保留在历史版本；新版本请选择九类之一。':'';}
     $('communitySummary').value=body.summary||'';$('communityTags').value=(body.tags||[]).join(', ');
     $('communityContainsAi').checked=body.contains_ai_generated_content===true;
     $('communityArticleFields').hidden=item.content_type!=='article';
