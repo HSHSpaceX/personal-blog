@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Stage private copies, switch verified asset locations, or clean up retained originals
+        description: Stage private copies, verify current inventory, switch locations, or clean up retained originals
         required: true
         type: choice
         default: stage
         options:
           - stage
+          - verify
           - move
           - cleanup
 permissions:

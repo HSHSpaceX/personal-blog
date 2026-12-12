@@ -90,6 +90,103 @@ export async function Storage_Stage(primary, destination) {
   }
 }
 
+async function Storage_ReadRows(primary, route, column) {
+  const rows = [];
+  let cursor = '';
+  for (;;) {
+    const page = await Storage_Query(primary, route + '&order=' + column + '&limit=500' + (cursor ? '&' + column + '=gt.' + cursor : ''));
+    if (!Array.isArray(page)) Storage_Error('INVALID_DATABASE_INVENTORY');
+    if (!page.length) return rows;
+    for (const row of page) {
+      const key = row[column];
+      if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(key) || key <= cursor) Storage_Error('DATABASE_INVENTORY_CHANGED');
+      rows.push(row);
+      cursor = key;
+    }
+  }
+}
+
+async function Storage_ReadReferences(primary) {
+  const targets = await Storage_Query(primary, 'community_storage_projects?select=id&kind=eq.community-assets&project_ref=eq.' + destinationRef);
+  if (!Array.isArray(targets) || targets.length > 1) Storage_Error('INVALID_DATABASE_INVENTORY');
+  const targetId = targets[0]?.id;
+  const assets = await Storage_ReadRows(primary,'user_assets?select=id,object_path,storage_object_id,storage_project_id,library_removed,archive_project_id,publication_archive_path,size_bytes,mime_type','id');
+  const pending = await Storage_ReadRows(primary,'community_remote_asset_deletes?select=asset_id,object_path,storage_project_id,size_bytes,mime_type','asset_id');
+  const entries = new Map();
+  function remember(path, category, row) {
+    if (!path || !Number.isSafeInteger(row.size_bytes) || row.size_bytes < 1 || !row.mime_type || entries.has(path)) Storage_Error('DATABASE_INVENTORY_CHANGED');
+    entries.set(path,{category,bytes:row.size_bytes,mime:row.mime_type,identity:row.storage_object_id || row.id || row.asset_id});
+  }
+  for (const row of assets) {
+    if (row.library_removed) {
+      if (targetId && row.archive_project_id === targetId) remember(row.publication_archive_path,'archived',row);
+    } else if (row.storage_project_id === null && row.storage_object_id) remember(row.object_path,'staged',row);
+    else if (targetId && row.storage_project_id === targetId) remember(row.object_path,'routed',row);
+  }
+  for (const row of pending) {
+    // Primary deletions can temporarily explain a staged duplicate while the
+    // original is being removed. A provider deletion may already have succeeded.
+    if (row.storage_project_id === null || (targetId && row.storage_project_id === targetId)) remember(row.object_path,'pendingDeletion',row);
+  }
+  return entries;
+}
+
+async function Storage_ReadDestination(destination) {
+  const res = await Storage_Call(destination,'/storage/v1/bucket/' + kind);
+  if (!res.ok) Storage_Error('DESTINATION_BUCKET_UNAVAILABLE');
+  const bucket = await res.json();
+  if (bucket.id !== kind || bucket.public !== false || (bucket.versioning_status && bucket.versioning_status !== 'DISABLED')) Storage_Error('INVALID_PRIVATE_BUCKET');
+  const objects = new Map(), cursors = new Set();
+  let cursor;
+  for (;;) {
+    const listing = await Storage_Call(destination,'/storage/v1/object/list-v2/' + kind, Storage_JSON({prefix:'',with_delimiter:false,limit:1000,cursor}));
+    if (!listing.ok) Storage_Error('DESTINATION_INVENTORY_UNAVAILABLE');
+    const page = await listing.json();
+    if (!Array.isArray(page.objects) || page.folders?.length || typeof page.hasNext !== 'boolean') Storage_Error('INVALID_DESTINATION_INVENTORY');
+    for (const object of page.objects) {
+      const bytes = Number(object.metadata?.size);
+      if (!object.id || !object.name || object.metadata?.size == null || !Number.isSafeInteger(bytes) || bytes < 0) Storage_Error('INVALID_DESTINATION_INVENTORY');
+      if (objects.has(object.name)) Storage_Error('DESTINATION_INVENTORY_CHANGED');
+      objects.set(object.name,{bytes,mime:object.metadata?.mimetype});
+    }
+    if (!page.hasNext) return objects;
+    if (!page.nextCursor || cursors.has(page.nextCursor)) Storage_Error('DESTINATION_INVENTORY_CHANGED');
+    cursor = page.nextCursor;
+    cursors.add(cursor);
+  }
+}
+
+export async function Storage_Verify(primary,destination) {
+  await Storage_CheckPrivateAccess(destination);
+  const before = await Storage_ReadReferences(primary);
+  const objects = await Storage_ReadDestination(destination);
+  const references = await Storage_ReadReferences(primary);
+  const counts = {};
+  for (const key of ['destination','staged','routed','archived','pendingDeletion','pendingLedger','unattributed','mismatched','missingStaged','missingRouted','missingArchived']) {
+    counts[key] = {objects:0,bytes:0};
+  }
+  function count(category, bytes) { counts[category].objects++; counts[category].bytes += bytes; }
+  for (const [path, object] of objects) {
+    count('destination',object.bytes);
+    const ref = references.get(path);
+    if (!ref) count('unattributed',object.bytes);
+    else if (ref.bytes !== object.bytes || ref.mime !== object.mime) count('mismatched',object.bytes);
+    else count(ref.category,object.bytes);
+  }
+  const missing = {staged:'missingStaged',routed:'missingRouted',archived:'missingArchived'};
+  for (const [path, ref] of references) {
+    if (ref.category === 'pendingDeletion') count('pendingLedger',ref.bytes);
+    else if (!objects.has(path)) count(missing[ref.category],ref.bytes);
+  }
+  // Two independent databases cannot supply a joint snapshot. Changing
+  // membership is a retry, and an unproven object is never labelled an orphan.
+  const changed = JSON.stringify([...before]) !== JSON.stringify([...references]);
+  const unresolved = ['unattributed','mismatched',...Object.values(missing)].some(key=>counts[key].objects > 0);
+  const status = changed ? 'RETRY_CONCURRENT_CHANGE' : unresolved ? 'INCOMPLETE' :
+    counts.pendingLedger.objects ? 'PENDING_DELETION' : 'MATCHED';
+  return {status,counts};
+}
+
 export async function Storage_CleanupOne(primary, destination, moved) {
   const name = moved.object_path;
   if (!objectPath.test(name) || moved.storage_project_id !== destination.id) Storage_Error('INVALID_MOVE_RECEIPT');
@@ -115,7 +212,7 @@ export async function Storage_CleanupOne(primary, destination, moved) {
 
 async function Storage_Main(mode) {
   if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REF !== 'refs/heads/main' ||
-      process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !['stage','move','cleanup'].includes(mode)) Storage_Error('RUN_FROM_MAIN_MANUAL_WORKFLOW');
+      process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !['stage','verify','move','cleanup'].includes(mode)) Storage_Error('RUN_FROM_MAIN_MANUAL_WORKFLOW');
   const primary = { url:SUPABASE_URL, key:process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() };
   const destination = { url:Storage_ProjectURL(destinationRef), key:process.env.MEDIA_SUPABASE_SERVICE_ROLE_KEY?.trim() };
   if (process.env.SUPABASE_URL?.trim().replace(/\/$/,'') !== primary.url ||
@@ -125,6 +222,12 @@ async function Storage_Main(mode) {
   if (mode === 'stage') {
     const { count, bytes } = await Storage_Stage(primary,destination);
     console.log('Staged and SHA-256 verified registered originals:', count, 'objects,', bytes, 'bytes.');
+    return;
+  }
+  if (mode === 'verify') {
+    const result = await Storage_Verify(primary,destination);
+    console.log('Current destination metadata reconciliation:', JSON.stringify(result));
+    if (result.status !== 'MATCHED') process.exitCode = 2;
     return;
   }
   await Storage_ConfirmGateway(primary);
