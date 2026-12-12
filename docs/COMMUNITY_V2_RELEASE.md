@@ -42,6 +42,7 @@
 32. 202612030001_shiguang_points.sql
 33. 202612030002_site_visits.sql
 34. 202612050001_sync_requests.sql
+35. 202612120001_article_categories.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 

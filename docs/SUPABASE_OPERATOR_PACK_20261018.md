@@ -44,6 +44,7 @@
 32. 202612030001_shiguang_points.sql
 33. 202612030002_site_visits.sql
 34. 202612050001_sync_requests.sql
+35. 202612120001_article_categories.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 
