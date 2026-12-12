@@ -1,11 +1,12 @@
 {
-  "generated_at": "2026-12-11T07:59:38.188Z",
+  "generated_at": "2026-12-12T03:41:33.178Z",
+  "registry_read": true,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
       "role": "main",
-      "total_bytes": 24304260,
-      "object_count": 53,
+      "total_bytes": 24939408,
+      "object_count": 55,
       "unknown_size": 0,
       "buckets": [
         {
@@ -16,8 +17,8 @@
         },
         {
           "name": "avatars",
-          "bytes": 2621193,
-          "objects": 28,
+          "bytes": 3256341,
+          "objects": 30,
           "unknown_size": 0
         },
         {
@@ -37,13 +38,13 @@
     {
       "ref": "tbxutzkjiaqairsixtkg",
       "role": "media",
-      "total_bytes": 1028184,
+      "total_bytes": 813527,
       "object_count": 2,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 1028184,
+          "bytes": 813527,
           "objects": 2,
           "unknown_size": 0
         }
@@ -52,13 +53,13 @@
     {
       "ref": "jmadkpkgiljjwcewckao",
       "role": "media",
-      "total_bytes": 3102508,
+      "total_bytes": 2999633,
       "object_count": 9,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 3102508,
+          "bytes": 2999633,
           "objects": 9,
           "unknown_size": 0
         }
@@ -67,13 +68,13 @@
     {
       "ref": "srepsxttowxpluzodvlu",
       "role": "media",
-      "total_bytes": 14117390,
+      "total_bytes": 6941462,
       "object_count": 8,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 14117390,
+          "bytes": 6941462,
           "objects": 8,
           "unknown_size": 0
         }
@@ -81,6 +82,6 @@
     }
   ],
   "totals": {
-    "bytes": 42552342
+    "bytes": 35694030
   }
 }
