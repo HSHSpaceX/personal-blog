@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { Image_CreateHandler } from '../functions/api/public-image/[[path]].js';
 import { SITE_BASE_URL } from '../site.config.mjs';
 import community from '../js/community-public.js';
+import publicImages from '../data/public-image-routes.mjs';
+import {readFileSync} from 'node:fs';
 
 const id = randomUUID(), revision = randomUUID(), photo = randomUUID(), user = randomUUID();
 const project = 'abcdefghijklmnopqrst';
@@ -40,10 +42,15 @@ async function Image_Request(handler, target = url, method = 'GET') {
   return response;
 }
 
+test('the deployed image allowlist matches the current public snapshot exactly',()=>{
+  const snapshot = JSON.parse(readFileSync(new URL('../data/community-public.json',import.meta.url),'utf8'));
+  assert.deepEqual(publicImages,Array.from(community.imageRoutes(snapshot),([src,route])=>[route,src]));
+});
+
 test('shared image cache uses only currently published immutable paths and never forwards credentials',async t=>{
   const cache = Image_TestCache(t);
-  const handler = Image_CreateHandler(data);
   const routes = community.imageRoutes(data);
+  const handler = Image_CreateHandler(Array.from(routes,([src,route])=>[route,src]));
   assert.deepEqual([...routes.keys()].sort(), [avatar,source].sort());
   const fetch = t.mock.method(globalThis,'fetch',async (target,init)=>{
     assert.equal(target,source);
@@ -67,13 +74,13 @@ test('shared image cache uses only currently published immutable paths and never
     url.replace(revision,randomUUID()),url.replace(SITE_BASE_URL,'https://wrong.example/')]) {
     assert.equal((await Image_Request(handler,target)).status,404);
   }
-  assert.equal((await Image_Request(Image_CreateHandler({items:[]}))).status,404);
+  assert.equal((await Image_Request(Image_CreateHandler([]))).status,404);
   assert.equal(fetch.mock.callCount(),1);
 });
 
 test('redirects, unsafe content types and upstream errors are never cached',async t=>{
   const cache = Image_TestCache(t);
-  const handler = Image_CreateHandler(data);
+  const handler = Image_CreateHandler(Array.from(community.imageRoutes(data),([src,route])=>[route,src]));
   const responses = [Response.redirect(source), new Response('<svg/>',{headers:{'Content-Type':'image/svg+xml'}}),
     new Response(null,{status:404})];
   t.mock.method(globalThis,'fetch',async ()=>{

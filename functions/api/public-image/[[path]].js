@@ -1,14 +1,12 @@
-import community from '../../../js/community-public.js';
-import snapshot from '../../../data/community-public.json' with { type: 'json' };
+import publicImages from '../../../data/public-image-routes.mjs';
 import { SITE_BASE_URL } from '../../../site.config.mjs';
 
-export function Image_CreateHandler(data) {
-  const sources = new Map();
-  for (const [source, path] of community.imageRoutes(data)) sources.set(path, source);
+export function Image_CreateHandler(routes) {
+  const sources = new Map(routes);
   return context => Image_Serve(context, sources);
 }
 
-export const onRequest = Image_CreateHandler(snapshot);
+export const onRequest = Image_CreateHandler(publicImages);
 
 function Image_Error(status) {
   return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
