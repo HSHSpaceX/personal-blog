@@ -146,13 +146,15 @@
     }
     return Capsule_Promise;
   }
-  function Capsule_HTML(comment) {
+  function Capsule_HTML(comment, href) {
     if (!comment) return '';
     var avatar = comment.avatar || 'assets/avatar-default.jpg';
-    return '<span class="comment-capsule" title="' + escapeHtml(comment.nick + '：' + (comment.content || '')) + '">' +
-      '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
+    var inner = '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
       '<span class="cc-time">' + escapeHtml(comment.time || '') + '</span>' +
-      '<span class="cc-text">' + escapeHtml(comment.content || '') + '</span></span>';
+      '<span class="cc-text">' + escapeHtml(comment.content || '') + '</span>';
+    var title = ' title="' + escapeHtml(comment.nick + '：' + (comment.content || '')) + '"';
+    if (href) return '<a href="' + escapeHtml(href) + '" class="comment-capsule"' + title + '>' + inner + '</a>';
+    return '<span class="comment-capsule"' + title + '>' + inner + '</span>';
   }
   /* 社区内容的评论 slug 形如 community-<uuid>，静态文章评论 slug 即文章 slug——两路匹配。 */
   function Capsule_Find(post) {
@@ -169,43 +171,45 @@
     document.querySelectorAll('.capsule-slot[data-post-slug]').forEach(function (slot) {
       var c = Capsule_BySlug[slot.dataset.postSlug];
       if (!c && slot.dataset.postItem) c = Capsule_BySlug['community-' + slot.dataset.postItem];
-      var html = Capsule_HTML(c);
+      var html = c ? Capsule_HTML(c, postUrl(slot.dataset.postSlug) + '#comment-' + c.id) : '';
       if (html) slot.outerHTML = html; else slot.remove();
     });
     document.querySelectorAll('.capsule-slot[data-cat]').forEach(function (slot) {
-      var best = null;
+      var best = null, bestPost = null;
       posts.forEach(function (post) {
         if (post.category !== slot.dataset.cat) return;
         var c = Capsule_Find(post);
-        if (c && (!best || String(c.time) > String(best.time))) best = c;
+        if (c && (!best || String(c.time) > String(best.time))) { best = c; bestPost = post; }
       });
-      var html = Capsule_HTML(best);
+      var html = best ? Capsule_HTML(best, postUrl(bestPost.slug) + '#comment-' + best.id) : '';
       if (html) slot.outerHTML = html; else slot.remove();
     });
   }
-  /* 评论所属内容 → {title, link}；找不到（已删除/私有）返回 null。 */
+  /* 评论所属内容 → {title, link, commentHref}；commentHref 精确锚到该条评论（仅文章/关于页有锚点）。
+   * 找不到（已删除/私有）返回 null。 */
   function Comment_Source(item) {
     var content = window.CommunityPublic, snapshot = window.COMMUNITY_PUBLIC || {};
     var moments = content ? content.mergeMoments(window.BLOG_MOMENTS) : window.BLOG_MOMENTS || [];
     var albums = content ? content.mergeAlbums(window.SITE_ALBUMS) : window.SITE_ALBUMS || [];
-    if (item.slug === 'about') return { title: '关于', link: 'about.html#commentsSection' };
+    if (item.slug === 'about') return { title: '关于', link: 'about.html#commentsSection', commentHref: 'about.html#comment-' + item.id };
     if (item.slug.indexOf('community-') === 0 && content) {
       var target = (snapshot.items || []).find(function (i) { return 'community-' + i.id === item.slug; });
       if (!target) return null;
-      return { title: target.title, link: content.target(target) };
+      var base = content.target(target);
+      return { title: target.title, link: base, commentHref: target.content_type === 'article' ? base + '#comment-' + item.id : base };
     }
     if (item.slug.indexOf('moment-') === 0) {
       if (!moments.some(function (moment) { return 'moment-' + moment.id === item.slug; })) return null;
-      return { title: '动态', link: 'moments.html#' + item.slug };
+      return { title: '动态', link: 'moments.html#' + item.slug, commentHref: 'moments.html#' + item.slug };
     }
     if (item.slug.indexOf('album-') === 0) {
       var album = albums.find(function (a) { return a.visibility !== 'private' && 'album-' + a.id === item.slug; });
       if (!album) return null;
-      return { title: album.title, link: 'gallery.html?album=' + encodeURIComponent(album.id) };
+      return { title: album.title, link: 'gallery.html?album=' + encodeURIComponent(album.id), commentHref: 'gallery.html?album=' + encodeURIComponent(album.id) };
     }
     var post = posts.filter(function (entry) { return entry.slug === item.slug; })[0];
     if (!post) return null;
-    return { title: post.title, link: postUrl(item.slug) + '#commentsSection' };
+    return { title: post.title, link: postUrl(item.slug) + '#commentsSection', commentHref: postUrl(item.slug) + '#comment-' + item.id };
   }
 
   function renderPostCard(post) {
@@ -367,19 +371,15 @@
       var src = Comment_Source(item);
       if (!src) return '';
       var source = src.title;
-      var link = src.link;
-      var points=window.ShiguangPoints?.comment(item);
+      var link = src.commentHref || src.link;
       var summary='<p class="home-comment-text">' + escapeHtml(item.content) + '</p>' +
         '<div class="home-comment-meta"><strong>' + escapeHtml(item.nick) + '</strong>' +
         (item.profileId && !item.legacy && window.SiteLevels ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
         '<span>' + escapeHtml(item.time || '') + ' · ' + escapeHtml(source) + '</span></div>';
-      if(!points)return '<a class="home-comment-card" href="' + escapeHtml(link) + '">'+summary+'</a>';
-      return '<article class="home-comment-card"><a href="' + escapeHtml(link) + '">'+summary+'</a>' +
-        points.button.outerHTML + points.records.outerHTML + '</article>';
+      return '<a class="home-comment-card" href="' + escapeHtml(link) + '">'+summary+'</a>';
     }).join('');
     if (commentsBand) commentsBand.hidden = !homeCommentsEl.children.length;
     if (window.SiteLevels) window.SiteLevels.decorateComments(homeCommentsEl);
-    window.ShiguangPoints?.loadComments(homeCommentsEl);
   }
 
   async function refreshHomeComments() {
@@ -503,7 +503,7 @@
         if (!src) return '';
         return '<article class="timeline-comment-card glass-card">' +
           '<a class="tcc-title" href="' + escapeHtml(src.link) + '">' + escapeHtml(src.title) + '</a>' +
-          '<div class="tcc-foot">' + Capsule_HTML(item) + '</div></article>';
+          '<div class="tcc-foot">' + Capsule_HTML(item, src.commentHref) + '</div></article>';
       }).filter(Boolean).join('');
       listEl.innerHTML = html || '<p class="empty-state">还没有评论。</p>';
     });
@@ -523,6 +523,8 @@
       tabComments.addEventListener('click', function () { window.location.href = 'timeline.html?tab=comments'; });
     }
     if (wantComments) {
+      /* 立即清掉静态兜底的文章链接，避免"评论"页签下短暂/长期显示文章列表。 */
+      listEl.innerHTML = '<p class="empty-state">评论加载中…</p>';
       renderTimelineComments(listEl);
       return;
     }
@@ -1146,7 +1148,7 @@
     var encourage = window.Encouragements?.commentButton(item);
     var points=window.ShiguangPoints?.comment(item);
     return '' +
-      '<div class="comment-item">' +
+      '<div class="comment-item" id="comment-' + escapeHtml(item.id) + '">' +
         '<div class="comment-head">' +
           '<img class="comment-avatar" src="' + escapeHtml(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg')) + '" alt="">' +
           (item.username
@@ -1289,6 +1291,11 @@
     }
     function Comment_Render() {
       listEl.innerHTML = rows.length ? Comment_RenderThreads(rows, expanded) : loaded ? '<p class="empty-state">还没有评论，写下第一条吧。</p>' : '';
+      /* 评论异步渲染：带 #comment-<id> 锚点进入时，渲染完成后手动定位到该条评论。 */
+      if (/^#comment-/.test(location.hash)) {
+        var anchorEl = document.getElementById(location.hash.slice(1));
+        if (anchorEl && anchorEl.scrollIntoView) anchorEl.scrollIntoView({ block: 'center' });
+      }
       Comment_ShowReply();
       CommentLikes.decorate(listEl);
       if (window.SiteLevels) window.SiteLevels.decorateComments(listEl);

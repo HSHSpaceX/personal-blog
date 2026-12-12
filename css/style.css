@@ -5173,6 +5173,9 @@ a.tag-chip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 胶囊作为链接（点击定位到评论）时去掉链接默认样式 */
+a.comment-capsule { text-decoration: none; color: var(--muted); }
+a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
 
 /* 首页最新评论卡：限定大小 */
 .home-comment-card { max-height: 172px; overflow: hidden; }
