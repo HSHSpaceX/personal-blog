@@ -95,12 +95,13 @@
       </section>
       <section class="admin-card wide" id="assets" data-workspace-panel hidden>
         <h2>我的资源</h2>
-        <p>仅本人管理；审核管理员只能预览投稿版本引用的资源。链接 60 秒后失效。支持 JPG、PNG、WebP、MP4、PDF、TXT，最多 90 MiB；大文件分块上传。</p>
+        <p>个人素材空间为 30 MB，支持 JPG、PNG、WebP、MP4、PDF 和 TXT。预览链接 60 秒后失效。发布同步完成后，可以删除个人原件，已发布的配图会保留。</p>
         <div class="field"><label for="communityUploadFile">选择私有资源</label><input id="communityUploadFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,text/plain"></div>
         <button class="btn" id="communityUpload" type="button">上传私有资源</button>
         <p id="communityAssetStatus" class="status-line" role="status" aria-live="polite"></p>
         <div id="communityAssets" hidden></div><div id="communityAssetViewer"></div>
         <div class="admin-row"><label>搜索文件名<input id="assetSearch" maxlength="120"></label><label>类型<select id="assetKind"><option value="all">全部</option><option value="image">图片</option><option value="video">视频</option><option value="document">文档</option></select></label><button class="btn" id="assetRefresh" type="button">搜索 / 刷新资源</button></div>
+        <p id="assetQuotaUsage" class="muted" aria-live="polite"></p>
         <p id="assetCenterStatus" role="status" aria-live="polite"></p><div id="assetCenterList"></div>
         <div class="admin-row"><button class="btn" id="assetPrev" type="button" disabled>上一页资源</button><button class="btn" id="assetNext" type="button" disabled>下一页资源</button></div>
         <h3>资源引用（包括所有历史版本）</h3><div id="assetReferenceList"></div>
@@ -157,21 +158,42 @@
       <section class="admin-card wide" id="trash" data-workspace-panel hidden><h2>回收站</h2><p>被拒绝的版本和资源保留；恢复必须由管理员确认，然后作者重新编辑投稿。拒绝修改不影响此前公开版本。</p><button class="btn" id="trashRefresh" type="button">刷新回收站</button><div id="trashList"></div><button class="btn" id="trashPrev" type="button">上一页</button><button class="btn" id="trashNext" type="button">下一页</button></section>
       <section class="admin-card wide" id="site-settings" data-workspace-panel data-admin-panel="true" hidden><h2>站点页面设置</h2><p>管理员通过网站账号保存安全文案；由服务器发布器写入静态仓库，等待 Pages 部署。</p><div id="siteSettingsFields"></div><button class="btn" id="siteSettingsSave" type="button">保存并加入发布队列</button><p id="siteSettingsState"></p></section>
       <section class="admin-card wide" id="comment-moderation" data-workspace-panel data-admin-panel="true" hidden><h2>评论审核</h2><button class="btn" id="commentModerationRefresh" type="button">刷新待审评论</button><div id="commentModerationList"></div></section>
+      <section class="admin-card wide" id="storage" data-workspace-panel data-admin-panel="true" hidden>
+        <h2>网站存储</h2>
+        <p>每种用途可启用一个写入项目。切换后，已有文件继续从原项目读取。</p>
+        <div class="admin-row"><button class="btn" id="storageRefresh" type="button">刷新用量</button></div>
+        <p id="storageStatus" class="status-line" role="status" aria-live="polite"></p>
+        <div id="storageLive"></div>
+        <h3>添加并启用项目</h3>
+        <p id="storageOriginHint" class="hint" hidden></p>
+        <form id="storageProjectForm" method="post" autocomplete="off">
+          <fieldset id="storageProjectFields" disabled>
+            <div class="field"><label for="storageProjectKind">存储用途</label><select id="storageProjectKind"><option value="community-assets">个人素材 · community-assets</option><option value="published-media">发布副本 · published-media</option></select></div>
+            <div class="field"><label for="storageProjectRef">Supabase 项目编号（Project Ref）</label><input id="storageProjectRef" type="text" minlength="20" maxlength="20" pattern="[a-z0-9]{20}" autocapitalize="none" spellcheck="false" required></div>
+            <div class="field"><label for="storageProjectSecret">目标项目的 Secret key 或 service_role 密钥</label><input id="storageProjectSecret" type="password" autocomplete="off" spellcheck="false" maxlength="2048" required></div>
+            <p class="hint">启用个人素材项目时，每个账号的个人素材空间上限为 30 MB。</p>
+            <button class="btn" type="submit">验证并启用</button>
+          </fieldset>
+        </form>
+        <p id="storageRegisterStatus" class="status-line" role="status" aria-live="polite"></p>
+        <details id="storageSnapshot"><summary>每日存储快照</summary><p id="storageUpdated" class="muted"></p><div id="storageSummary"></div><div id="storageProjects"></div></details>
+      </section>
       <p id="managementStatus" role="status" aria-live="polite"></p>
     </div></div>
   </main>
   <dialog class="resource-picker rm-modal" id="communityResourcePicker" aria-labelledby="resourcePickerTitle"><div class="rm-head"><h2 id="resourcePickerTitle">资源中心</h2><button class="btn" id="resourcePickerClose" type="button">返回编辑器</button></div><div class="rm-upload-bar"><label>搜索文件<input id="resourcePickerSearch" maxlength="120" type="search"></label><label>类型<select id="resourcePickerKind"><option value="all">全部类型</option><option value="image">图片</option><option value="video">视频</option><option value="document">文档 / 附件</option></select></label><button class="btn" id="resourcePickerRefresh" type="button">搜索</button><label class="btn" role="button" tabindex="0">上传文件<input id="resourcePickerUpload" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf,text/plain" hidden></label></div><p class="status-line" id="resourcePickerStatus" role="status" aria-live="polite"></p><div id="resourcePickerList" class="rm-body"></div><div id="resourcePickerViewer" class="resource-preview" aria-live="polite"></div><div class="rm-foot"><button class="btn" id="resourcePickerPrev" type="button">上一页</button><span id="resourcePickerPage" aria-live="polite"></span><button class="btn" id="resourcePickerNext" type="button">下一页</button></div></dialog>
   <script src="assets/vendor/katex-0.16.11/katex.min.js"></script><script src="assets/vendor/katex-0.16.11/auto-render.min.js"></script><script src="js/theme.js?v=202611261400"></script>
   <script src="js/config.js?v=202611261400"></script>
-  <script src="js/auth.js?v=202611261400"></script>
+  <script src="js/auth.js?v=202612120002"></script>
   <script src="js/blog-data.js?v=202611261400"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/categories.js"></script>
   <script src="js/community-schema.js?v=202611290940"></script>
-  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202611261400"></script><script src="js/community-data.js?v=202611290940"></script>
-  <script src="js/public-cards.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202611280000"></script><script src="js/workspace.js?v=202611261400"></script><script src="js/content-cards.js?v=202611261400"></script>
-  <script src="js/resource-manager.js?v=202611290940"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202611270000"></script>
-  <script src="js/asset-center.js?v=202611261400"></script><script src="js/comment-edit-data.js?v=202611261400"></script><script src="js/account-comments.js?v=202611280000"></script>
-  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202611261400"></script><script src="js/account.js?v=202611261700"></script>
+  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202611261400"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/community-data.js?v=202612120002"></script>
+  <script src="js/public-cards.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202611280000"></script><script src="js/workspace.js?v=202611261400"></script><script src="js/content-cards.js?v=202611261400"></script>
+  <script src="js/resource-manager.js?v=202612120002"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202611270000"></script>
+  <script src="js/asset-center.js?v=202612120002"></script><script src="js/comment-edit-data.js?v=202611261400"></script><script src="js/account-comments.js?v=202611280000"></script>
+  <script src="js/posts.js?v=202611261400"></script><script src="js/moments.js?v=202611261400"></script><script src="js/albums.js?v=202611261400"></script><script src="js/content.js?v=202611261400"></script><script src="js/legacy-content.js?v=202611261400"></script><script src="js/management.js?v=202611261400"></script><script src="js/review-center.js?v=202611261400"></script><script src="js/account.js?v=202612120002"></script>
+<script src="js/storage-usage.js?v=202612120002"></script>
 </body>
 </html>

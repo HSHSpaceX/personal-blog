@@ -1,126 +1,173 @@
-/* 管理员账号中心「网站存储」页：
-   渲染 CI 定期生成的 data/storage-usage.json（含进度条可视化 + 自动建议）；「刷新」按钮重新拉取最新报告。
-   纯函数（computeSuggestions/fmtBytes/pct/barPercent）可离线单测；浏览器里自动初始化。 */
 (function () {
   'use strict';
-  var DEFAULT_LIMIT = 1073741824;
-  var MB = 1048576;
 
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
-    if (n >= MB) return (n / MB).toFixed(1) + ' MB';
-    if (n >= 1024) return (n / 1024).toFixed(0) + ' KB';
-    return n + ' B';
+  var $ = function (id) { return document.getElementById(id); };
+  var generation = 0, latestRead = 0, owner = '', loading = false, submitting = false;
+  var kinds = {'community-assets': '个人素材', 'published-media': '发布副本'};
+
+  function Storage_FormatBytes(bytes) {
+    if (!Number.isSafeInteger(bytes) || bytes < 0) return '用量未知';
+    if (bytes >= 1000000000) return (bytes / 1000000000).toFixed(2) + ' GB';
+    if (bytes >= 1000000) return (bytes / 1000000).toFixed(2) + ' MB';
+    if (bytes >= 1000) return (bytes / 1000).toFixed(1) + ' KB';
+    return bytes + ' B';
   }
-  function pct(used, limit) { return limit ? Math.round(100 * (Number(used) || 0) / limit) : 0; }
-  function barPercent(used, limit) { return Math.max(0, Math.min(100, pct(used, limit))); }
+  function Storage_Element(tag, text, css) {
+    var node = document.createElement(tag);
+    node.textContent = text;
+    if (css) node.className = css;
+    return node;
+  }
+  function Storage_Status(id, text, kind) {
+    var node = $(id);
+    node.textContent = text;
+    node.className = 'status-line' + (kind ? ' ' + kind : '');
+  }
+  function Storage_Identity() {
+    var auth = window.BlogAuth;
+    return !$('storage').hidden && auth && auth.isAdmin() ? auth.user()?.id || '' : '';
+  }
+  function Storage_Current(ticket) { return ticket === generation && owner && owner === Storage_Identity(); }
+  function Storage_Canonical() { return new URL(window.BlogConfig.SITE_BASE_URL).origin === location.origin; }
+  function Storage_Controls() {
+    $('storageProjectFields').disabled = !owner || submitting || !Storage_Canonical();
+    $('storageRefresh').disabled = !owner || loading || !Storage_Canonical();
+  }
 
-  /* 建议规则（按严重度排序）：≥80% danger、≥50% warn、主项目存公开副本 warn、>15MB 大文件 info、否则 ok。 */
-  function computeSuggestions(usage) {
-    var out = [];
-    if (!usage || !Array.isArray(usage.projects) || !usage.projects.length) return out;
-    var limit = usage.storage_limit_bytes || DEFAULT_LIMIT;
-    var roleName = { main: '主项目', media: '媒体项目' };
-    usage.projects.forEach(function (p, index) {
-      var label = (roleName[p.role] || ('项目 ' + (index + 1))) + ' ' + String(p.ref || '').slice(0, 8);
-      var percent = pct(p.total_bytes, limit);
-      if (percent >= 80) out.push({ level: 'danger', text: label + ' 存储已用 ' + percent + '%（剩余 ' + fmtBytes(limit - (Number(p.total_bytes) || 0)) + '），建议清理大文件或升级套餐。' });
-      else if (percent >= 50) out.push({ level: 'warn', text: label + ' 存储已用 ' + percent + '%（' + fmtBytes(p.total_bytes) + '），请留意增长。' });
-      var pub = (p.buckets || []).filter(function (b) { return b.name === 'published-media'; })[0];
-      if (p.role === 'main' && pub && pub.bytes > 0) out.push({ level: 'warn', text: '主项目仍存有公开副本（' + fmtBytes(pub.bytes) + '）。公开图片应只由媒体项目承载，建议清理主项目 published-media。' });
-      (p.largest || []).forEach(function (f) {
-        if (f.bytes > 15 * MB) out.push({ level: 'info', text: label + ' 发现大文件 ' + String(f.name).split('/').pop() + '（' + fmtBytes(f.bytes) + '）。视频建议上传到 B 站后嵌入，可大幅节省存储。' });
+  function Storage_RenderLive(rows) {
+    var list = $('storageLive');
+    list.replaceChildren();
+    Object.keys(kinds).forEach(function (kind) {
+      var card = Storage_Element('article', '', 'admin-card storage-project');
+      card.appendChild(Storage_Element('h3', kinds[kind] + ' · ' + kind));
+      var projects = rows.filter(function (project) { return project.kind === kind; })
+        .sort(function (a, b) { return Number(b.active) - Number(a.active); });
+      projects.forEach(function (project) {
+        var valid = !project.error && Number.isSafeInteger(project.usedBytes) && Number.isSafeInteger(project.objectCount);
+        if (project.legacyRoute) card.appendChild(Storage_Element('p', '当前发布目的地沿用发布工作流配置。', 'muted'));
+        var label = project.legacyRoute ? '主项目存储桶' : project.active ? '当前写入' : '历史项目';
+        var title = label + ' · ' + project.projectRef;
+        card.appendChild(Storage_Element('h4', title));
+        var measured = valid ? Storage_FormatBytes(project.usedBytes) + ' · ' + project.usedBytes.toLocaleString('zh-CN') + ' 字节 · ' + project.objectCount + ' 个文件' : '暂未读到此桶用量，请刷新重试。';
+        card.appendChild(Storage_Element('p', measured));
+        if (valid && project.checkedAt) card.appendChild(Storage_Element('p', '读取于 ' + new Date(project.checkedAt).toLocaleString('zh-CN'), 'muted'));
       });
+      if (!projects.length) card.appendChild(Storage_Element('p', '暂无项目。', 'muted'));
+      list.appendChild(card);
     });
-    if (!out.length) out.push({ level: 'ok', text: '存储健康，各项目占用均在安全范围。' });
-    var order = { danger: 0, warn: 1, info: 2, ok: 3 };
-    out.sort(function (a, b) { return (order[a.level] || 9) - (order[b.level] || 9); });
-    return out;
   }
 
-  function $(id) { return document.getElementById(id); }
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
-
-  /* 进度条：绿 <50%、黄 50–79%、红 ≥80%。 */
-  function bar(percent) {
-    var wrap = el('div', 'storage-bar');
-    wrap.setAttribute('role', 'progressbar');
-    wrap.setAttribute('aria-valuemin', '0'); wrap.setAttribute('aria-valuemax', '100'); wrap.setAttribute('aria-valuenow', String(percent));
-    var fill = el('div', 'storage-bar-fill' + (percent >= 80 ? ' danger' : percent >= 50 ? ' warn' : ''));
-    fill.style.width = barPercent(percent, 100) + '%';
-    wrap.appendChild(fill);
-    return wrap;
-  }
-
-  function render(usage) {
-    var limit = usage.storage_limit_bytes || DEFAULT_LIMIT;
-    var projects = usage.projects || [];
-    var totalBytes = projects.reduce(function (s, p) { return s + (Number(p.total_bytes) || 0); }, 0);
-    var totalLimit = limit * projects.length;
-    var totalPct = pct(totalBytes, totalLimit);
-
-    var summary = $('storageSummary');
-    if (summary) {
-      summary.replaceChildren();
-      summary.appendChild(el('p', '', '总计 ' + fmtBytes(totalBytes) + ' / ' + fmtBytes(totalLimit) + '（' + totalPct + '%）· 覆盖 ' + projects.length + ' 个 Supabase 项目'));
-      summary.appendChild(bar(totalPct));
-    }
-    var sug = $('storageSuggestions');
-    if (sug) {
-      sug.replaceChildren();
-      computeSuggestions(usage).forEach(function (s) {
-        var cls = s.level === 'danger' || s.level === 'warn' ? 'err' : s.level === 'ok' ? 'ok' : '';
-        var prefix = s.level === 'danger' ? '⚠ ' : s.level === 'warn' ? '• ' : s.level === 'info' ? '💡 ' : '✓ ';
-        sug.appendChild(el('p', 'status-line ' + cls, prefix + s.text));
-      });
-    }
-    var box = $('storageProjects');
-    if (box) {
-      box.replaceChildren();
-      projects.forEach(function (p) {
-        var percent = pct(p.total_bytes, limit);
-        var card = el('div', 'admin-card storage-project');
-        card.appendChild(el('h3', '', (p.role === 'main' ? '主项目 ' : '媒体项目 ') + String(p.ref || '').slice(0, 16) + ' · ' + fmtBytes(p.total_bytes) + ' / ' + fmtBytes(limit) + '（' + percent + '%）· ' + (p.object_count || 0) + ' 个对象'));
-        card.appendChild(bar(percent));
-        (p.buckets || []).forEach(function (b) {
-          card.appendChild(el('p', 'muted', ' ' + b.name + '：' + (b.error ? '读取失败（' + b.error + '）' : fmtBytes(b.bytes) + ' · ' + b.objects + ' 个')));
-        });
-        box.appendChild(card);
-      });
-    }
-    var upd = $('storageUpdated');
-    if (upd) upd.textContent = '报告生成于 ' + (usage.generated_at ? new Date(usage.generated_at).toLocaleString('zh-CN') : '');
-  }
-
-  function setStatus(text, kind) { var s = $('storageStatus'); if (s) { s.textContent = text || ''; s.className = 'status-line' + (kind ? ' ' + kind : ''); } }
-
-  /* 拉取并渲染 CI 生成的报告（静态、无需登录）。 */
-  async function load() {
+  async function Storage_Load(force) {
+    if ((loading && force !== true) || !Storage_Current(generation) || !Storage_Canonical()) return;
+    var ticket = generation, read = ++latestRead;
+    loading = true;
+    Storage_Controls();
+    Storage_Status('storageStatus', '正在读取各存储桶用量…');
     try {
-      var res = await fetch('data/storage-usage.json?ts=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      render(await res.json());
-      setStatus('');
-      return true;
+      var report = await window.CommunityStorage.request({action:'projects'});
+      if (!Storage_Current(ticket) || read !== latestRead) return;
+      if (!Array.isArray(report.projects)) throw Error('Invalid report');
+      Storage_RenderLive(report.projects);
+      Storage_Status('storageStatus', '用量按存储桶统计。套餐额度与本月流量可在 Supabase 组织的 Usage 页面查看。');
     } catch (error) {
-      setStatus('存储报告暂不可用：' + error.message + '（报告由 CI 定期生成，稍后重试）', 'err');
-      return false;
+      if (Storage_Current(ticket) && read === latestRead) Storage_Status('storageStatus', '暂未读到最新用量。可刷新重试或展开每日快照。', 'err');
+    } finally {
+      if (Storage_Current(ticket) && read === latestRead) { loading = false; Storage_Controls(); }
     }
   }
 
-  function init() {
-    if (!$('storage')) return;
-    var btn = $('storageRefresh');
-    if (btn) btn.addEventListener('click', function () { btn.disabled = true; load().finally(function () { btn.disabled = false; }); });
-    load();
+  async function Storage_Register(event) {
+    event.preventDefault();
+    if (submitting || !Storage_Current(generation) || !Storage_Canonical()) return;
+    var ref = $('storageProjectRef').value.trim(), kind = $('storageProjectKind').value;
+    if (!Object.hasOwn(kinds, kind) || !/^[a-z0-9]{20}$/.test(ref) || !$('storageProjectSecret').value.trim()) {
+      Storage_Status('storageRegisterStatus', '请填写项目编号及该项目的服务端密钥。', 'err');
+      return;
+    }
+    var ticket = generation, payload = {action:'register', kind:kind, projectRef:ref, secret:$('storageProjectSecret').value.trim()};
+    $('storageProjectSecret').value = '';
+    submitting = true;
+    Storage_Controls();
+    Storage_Status('storageRegisterStatus', '正在验证项目和存储桶…');
+    try {
+      await window.CommunityStorage.request(payload);
+      if (!Storage_Current(ticket)) return;
+      $('storageProjectRef').value = '';
+      Storage_Status('storageRegisterStatus', kinds[kind] + '已启用项目 ' + ref + '。', 'ok');
+      await Storage_Load(true);
+    } catch (error) {
+      if (Storage_Current(ticket)) Storage_Status('storageRegisterStatus', '未确认启用。请刷新检查当前项目，并核对项目编号、密钥和存储桶设置。', 'err');
+    } finally {
+      payload.secret = '';
+      if (Storage_Current(ticket)) { submitting = false; Storage_Controls(); }
+    }
   }
 
-  if (typeof module === 'object' && module.exports) {
-    module.exports = { computeSuggestions: computeSuggestions, fmtBytes: fmtBytes, pct: pct, barPercent: barPercent, render: render };
-  } else if (typeof document !== 'undefined') {
-    window.StorageUsage = { load: load, render: render, computeSuggestions: computeSuggestions };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+  async function Storage_LoadSnapshot() {
+    if (!$('storageSnapshot').open || !Storage_Current(generation)) return;
+    var ticket = generation;
+    try {
+      var res = await fetch('data/storage-usage.json', {cache:'no-store', credentials:'omit'});
+      if (!res.ok) throw Error('Snapshot unavailable');
+      var report = await res.json();
+      if (!Storage_Current(ticket)) return;
+      var projects = report.projects;
+      $('storageUpdated').textContent = '快照生成于 ' + new Date(report.generated_at).toLocaleString('zh-CN');
+      $('storageProjects').replaceChildren();
+      projects.forEach(function (p) {
+        var card = Storage_Element('article', '', 'admin-card storage-project');
+        card.appendChild(Storage_Element('h3', (p.role === 'main' ? '主项目 ' : '媒体项目 ') + p.ref));
+        p.buckets.forEach(function (b) {
+          var note = b.error ? '读取失败' : Storage_FormatBytes(b.bytes) + ' · ' + b.objects + ' 个文件' +
+            (b.unknown_size ? '（' + b.unknown_size + ' 个文件大小未知）' : '');
+          card.appendChild(Storage_Element('p', b.name + ' · ' + note, 'muted'));
+        });
+        $('storageProjects').appendChild(card);
+      });
+      $('storageSummary').textContent = '已统计文件 ' + Storage_FormatBytes(report.totals.bytes) + '，覆盖 ' + projects.length + ' 个项目。';
+      if (report.registry_read !== true) $('storageSummary').append(' 这份快照仅包含工作流已配置的项目。');
+    } catch (error) {
+      if (Storage_Current(ticket)) $('storageUpdated').textContent = '每日快照暂不可用。';
+    }
   }
+
+  function Storage_UpdateSession() {
+    var next = Storage_Identity();
+    if (next === owner) return;
+    generation++;
+    owner = next;
+    loading = false;
+    submitting = false;
+    $('storageProjectForm').reset();
+    $('storageProjectSecret').value = '';
+    $('storageSnapshot').open = false;
+    ['storageLive','storageProjects','storageUpdated','storageSummary','storageStatus','storageRegisterStatus','storageOriginHint']
+      .forEach(function (id) { $(id).replaceChildren(); });
+    Storage_Controls();
+    if (!owner) return;
+    var hint = $('storageOriginHint');
+    hint.hidden = Storage_Canonical();
+    if (!hint.hidden) {
+      var link = Storage_Element('a', '前往正式站点管理存储');
+      link.href = new URL('account.html#storage', window.BlogConfig.SITE_BASE_URL).href;
+      hint.appendChild(link);
+    } else {
+      Storage_Load();
+    }
+  }
+
+  function Storage_Init() {
+    if (!$('storageProjectForm')) return;
+    $('storageProjectForm').addEventListener('submit', Storage_Register);
+    $('storageRefresh').addEventListener('click', Storage_Load);
+    $('storageSnapshot').addEventListener('toggle', Storage_LoadSnapshot);
+    document.addEventListener('blog-auth-change', Storage_UpdateSession);
+    window.addEventListener('workspace-route-change', Storage_UpdateSession);
+    window.addEventListener('pagehide', function () { $('storageProjectSecret').value = ''; });
+    Storage_UpdateSession();
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = {fmtBytes:Storage_FormatBytes};
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Storage_Init);
+  else Storage_Init();
 })();

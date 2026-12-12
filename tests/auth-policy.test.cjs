@@ -191,11 +191,13 @@ test('logout, clear, demotion and account change purge every retired PAT input',
 });
 
 function authHarness({configured=true, initial=null, role='user', hash='', search='', missing=true, getUserGate=null, roleGate=null, roleError=false, visitFailures=0, hidden=false, prerendering=false} = {}) {
-  let current=initial, listener, failSignOut=false, getUserCount=0, now=Date.parse('2026-12-03T08:00:00Z');
+  let current=initial, listener, failSignOut=false, getUserCount=0, tokenVersion=0, now=Date.parse('2026-12-03T08:00:00Z');
+  const session=()=>current?{access_token:'fixture-'+current.id+'-'+tokenVersion,user:current}:null;
   const notifications=[], replacements=[], calls=[], visits=[], visitEvents=[], visitRetryTimers=[], documentEvents={}, windowEvents={};
   const location={hash,search,replace:(value)=>replacements.push(value)};
   const client={auth:{
-    getUser:async()=>{getUserCount++; if (getUserGate) await getUserGate; return {data:{user:current},error:!current && missing ? {name:'AuthSessionMissingError'} : null};},
+    getSession:async()=>({data:{session:session()},error:null}),
+    getUser:async(token)=>{getUserCount++;const verified=token===session()?.access_token?current:null;if (getUserGate) await getUserGate; return {data:{user:verified},error:!verified && missing ? {name:'AuthSessionMissingError'} : null};},
     onAuthStateChange:(fn)=>{listener=fn;},
     signInWithPassword:async()=>({data:{},error:null}),
     signOut:async()=>({data:{},error:failSignOut ? Error('network failure') : null}),
@@ -210,7 +212,7 @@ function authHarness({configured=true, initial=null, role='user', hash='', searc
     location,URL,URLSearchParams,setTimeout:(fn,delay)=>delay>0?visitRetryTimers.push(fn):setTimeout(fn,delay),console:{warn(){}},localStorage:{removeItem(){}},Date:{now:()=>now},CustomEvent:class {constructor(name,options){this.name=name;this.detail=options.detail;}},
     document:{get visibilityState(){return hidden?'hidden':'visible';},get prerendering(){return prerendering;},addEventListener:(name,fn)=>{documentEvents[name]=fn;},dispatchEvent:(event)=>{(event.name==='blog-visit-recorded'?visitEvents:notifications).push(event.detail);}}};
   vm.runInNewContext(read('js/auth.js'), context);
-  return {auth:context.window.BlogAuth, notifications, replacements,calls,visits,visitEvents,visitRetryTimers,setUser:(value)=>{current=value;},failLogout:()=>{failSignOut=true;},event:(name)=>listener(name), getUserCount:()=>getUserCount,
+  return {auth:context.window.BlogAuth, notifications, replacements,calls,visits,visitEvents,visitRetryTimers,setUser:(value)=>{current=value;},rotateToken:()=>tokenVersion++,failLogout:()=>{failSignOut=true;},event:(name)=>listener(name,session()), getUserCount:()=>getUserCount,
     setHidden:(value)=>{hidden=value;return documentEvents.visibilitychange();},activatePage:()=>{prerendering=false;return documentEvents.prerenderingchange();},advanceMinute:()=>{now+=60000;},restorePage:()=>windowEvents.pageshow({persisted:true})};
 }
 
@@ -313,6 +315,26 @@ test('overlapping SDK initial session event shares verified initialization befor
   assert.equal(h.getUserCount(),1,'concurrent callers must share the same verification');
   release(); await ready;
   assert.equal(h.auth.isAdmin(),true,'ready must not resolve as guest before the admin lookup completes');
+});
+
+test('repeated focus and cross-tab sign-in events reuse only the same recently verified token',async()=>{
+  const h=authHarness({initial:{id:'reader'}});
+  await h.auth.ready();
+  const drain=()=>new Promise(resolve=>setTimeout(resolve,5));
+  for(const event of ['INITIAL_SESSION','SIGNED_IN','SIGNED_IN','TOKEN_REFRESHED']){
+    h.event(event);await drain();
+  }
+  assert.equal(h.getUserCount(),1);
+  assert.equal(h.notifications.length,1);
+  h.advanceMinute();h.event('SIGNED_IN');await drain();assert.equal(h.getUserCount(),2);
+  h.rotateToken();h.event('TOKEN_REFRESHED');await drain();assert.equal(h.getUserCount(),3);
+  h.event('USER_UPDATED');await drain();assert.equal(h.getUserCount(),4);
+  h.setUser({id:'other'});h.event('SIGNED_IN');
+  assert.equal(h.auth.user(),null);
+  await drain();assert.equal(h.auth.user().id,'other');assert.equal(h.getUserCount(),5);
+  h.setUser(null);h.event('SIGNED_OUT');await drain();
+  assert.equal(h.auth.user(),null);assert.equal(h.getUserCount(),5);
+  const guest=authHarness();await guest.auth.ready();assert.equal(guest.getUserCount(),0);
 });
 
 test('admin retains user comment/like/follow/profile and personal notification capabilities', async () => {

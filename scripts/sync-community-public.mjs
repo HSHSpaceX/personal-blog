@@ -8,6 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {r2FromEnv} from './r2-storage.mjs';
 import {cloudinaryConfigFromEnv,createCloudinary} from './cloudinary-storage.mjs';
+import {Storage_Headers,Storage_LoadProjects,Storage_SelectProject} from '../lib/community-storage.mjs';
 const require=createRequire(import.meta.url), publicData=require('../js/community-public.js'),schema=require('../js/community-schema.js');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const UUID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -23,6 +24,8 @@ export function validateMedia(asset,bytes=null){
  Number(meta.size)!==Number(asset.size_bytes)||meta.mimetype!==asset.mime_type||(bytes!==null&&bytes.length!==Number(asset.size_bytes))||
  typeof asset.original_name!=='string'||asset.original_name.length>255||/[\\/\x00-\x1f]/.test(asset.original_name)||
  !new RegExp('^[^.]+\\.'+(suffix==='jpg'?'jpe?g':suffix)+'$','i').test(asset.original_name))fail('INVALID_MEDIA');
+ if(asset.storage_project_id!=null&&!UUID.test(asset.storage_project_id))fail('INVALID_MEDIA');
+ if(asset.publication_archive_path!=null&&asset.publication_archive_path!=='publication-archive/'+asset.id+'.'+asset.object_path.split('.').pop())fail('INVALID_MEDIA');
  if(bytes===null)return suffix;
  const b=Buffer.from(bytes),prefix=b.subarray(0,16),mime=asset.mime_type;
  const good=mime==='image/jpeg'?b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255:
@@ -33,7 +36,7 @@ export function validateMedia(asset,bytes=null){
  mime==='text/plain'?b.length<=94371840&&!b.includes(0)&&!/[<>]/.test(new TextDecoder('utf-8',{fatal:true}).decode(b)):false;
  if(!good)fail('INVALID_MEDIA');return suffix;
 }
-export async function desiredSnapshot(rows,adapter){
+export async function desiredSnapshot(rows,adapter,previousItems=new Map()){
  const items=[],media=[];if(!Array.isArray(rows))fail('INVALID_SNAPSHOT');
  for(const row of rows){
   let refs;try{refs=schema.validate(row.content_type,row.title,row.body);}catch{fail('INVALID_SNAPSHOT');}
@@ -46,10 +49,18 @@ export async function desiredSnapshot(rows,adapter){
   // Avatar URLs must be durable HTTPS/local profile values, never a signed URL.
   if(/[?&](token|signature)=/i.test(item.author.avatar_url)||/\/object\/sign\/|\/(community-assets|dm-media)\//.test(item.author.avatar_url))item.author.avatar_url='';
   for(const a of [...row.assets].sort((a,b)=>a.id.localeCompare(b.id))){
-   validateMedia(a);
-   const bytes=await adapter.download(a.object_path),extension=validateMedia(a,bytes);
+   const extension=validateMedia(a);
    const name='community/'+row.id+'/'+row.revision_id+'/'+a.id+'.'+extension;
-   media.push({name,bytes,mime:a.mime_type});item.assets.push({id:a.id,mime_type:a.mime_type,name:a.original_name,url:adapter.publicURL(name)});
+   const previous=previousItems.get(row.id);
+   const saved=previous?.revision_id===row.revision_id && previous.assets.find(asset=>asset.id===a.id&&asset.mime_type===a.mime_type);
+   const url=adapter.publicURL(name,saved?.url);
+   // The committed snapshot records a completed upload of this immutable asset.
+   if(!saved||saved.url!==url){
+    const bytes=await adapter.download(a.object_path,a);
+    validateMedia(a,bytes);
+    media.push({name,bytes,mime:a.mime_type});
+   }
+   item.assets.push({id:a.id,mime_type:a.mime_type,name:a.original_name,url});
   }items.push(item);
  }
  const snapshot={version:1,items:items.sort((a,b)=>a.id.localeCompare(b.id))};
@@ -93,7 +104,11 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
    if(site&&adapter.siteResult)await adapter.siteResult(site.id,commitSHA);
    return {changed:false,snapshot:saved};
   }
-  const {snapshot,media}=await desiredSnapshot(rows,adapter),legacy=await legacyCatalogue(directory);if(deleted){snapshot.deleted=deleted;publicData.validate(snapshot);}
+  const dest=path.join(directory,'data/community-public.json');
+  let previous='';try{previous=await readFile(dest,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
+  const prevItems=new Map();
+  if(previous)for(const it of publicData.validate(JSON.parse(previous)).items)prevItems.set(it.id,it);
+  const {snapshot,media}=await desiredSnapshot(rows,adapter,prevItems),legacy=await legacyCatalogue(directory);if(deleted){snapshot.deleted=deleted;publicData.validate(snapshot);}
   // Fail collision before any upload or tracked mutation.
   const context={window:{}};vm.runInNewContext(await readFile(path.join(directory,'js/posts.js'),'utf8'),context,{timeout:1000});
   const legacyPosts=context.window.BLOG_POSTS||[],slugs=new Set(legacyPosts.map(p=>p.slug));
@@ -103,12 +118,6 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
    if(!original||original.visibility==='private'||createHash('sha256').update(JSON.stringify(original)).digest('hex')!==i.legacy.source_sha256)fail('INVALID_SNAPSHOT');}
   // Keep a precise album edit timestamp from the exporter. Older exports use
   // the first sync day in Shanghai for an approved replacement revision.
-  const dest=path.join(directory,'data/community-public.json');
-  let previous='';try{previous=await readFile(dest,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
-  const prevItems=new Map();try{for(const it of (JSON.parse(previous).items||[]))prevItems.set(it.id,it);}catch(error){if(error.code!=='ENOENT'&&!(error instanceof SyntaxError))throw error;}
-  /* 上一份快照里已指向当前后端的副本视为已存在：跳过重复传输（每 5 分钟的定时任务不必反复重传全部图片）。
-     快照写入一定发生在上传成功之后，因此跳过不会造成缺文件；切换后端时 URL 不同，自然全量重传。 */
-  const prevAssetURLs=new Map();for(const it of prevItems.values())for(const a of (it.assets||[])){try{const pathname=new URL(a.url).pathname;const at=pathname.indexOf('/community/');if(at>=0)prevAssetURLs.set(pathname.slice(at+1),a.url);}catch(error){/* 忽略坏 URL，按缺失处理 */}}
   const shanghaiToday=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10)+'T00:00:00+08:00';
   for(const item of snapshot.items){
    if(item.updated_at)continue;
@@ -119,7 +128,7 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
   if(snapshot.items.some(function(i){return 'updated_at' in i;}))publicData.validate(snapshot);
   await adapter.legacy(legacy);
   for(const i of snapshot.items)await adapter.result(i.id,i.revision_id,'pending',null,null);
-  for(const m of media)if(prevAssetURLs.get(m.name)!==adapter.publicURL(m.name))await adapter.uploadPublic(m.name,m.bytes,m.mime);
+  for(const m of media)await adapter.uploadPublic(m.name,m.bytes,m.mime);
   const text=stableJSON(snapshot);
   if(previous!==text){await writeFile(dest+'.tmp',text);await rename(dest+'.tmp',dest);}
   if(site){
@@ -131,7 +140,7 @@ export async function reconcile({adapter,directory=root,finalize=false,verify=fa
 }
 export function serviceAdapter({url,key,fetchImpl=fetch}){
  const origin=new URL(url);if(origin.protocol!=='https:'||origin.username||origin.password)fail('EXPORT_FAILED');
- async function request(route,options={}){try{const response=await fetchImpl(new URL(route,origin),{...options,redirect:'error',signal:AbortSignal.timeout(route.startsWith('/storage/')?120000:30000),headers:{apikey:key,Authorization:'Bearer '+key,...options.headers}});if(!response.ok){if(route.startsWith('/storage/')){const detail=(await response.text().catch(()=>'')).replace(/\s+/g,' ').slice(0,160);const err=new PublicationError('STORAGE_FAILED');err.message='STORAGE_FAILED HTTP '+response.status+(detail?' '+detail:'');throw err;}fail('EXPORT_FAILED');}return response;}catch(e){if(e instanceof PublicationError)throw e;fail('EXPORT_FAILED');}}
+ async function request(route,options={}){try{const response=await fetchImpl(new URL(route,origin),{...options,redirect:'error',signal:AbortSignal.timeout(route.startsWith('/storage/')?120000:30000),headers:{...Storage_Headers(key),...options.headers}});if(!response.ok)fail(route.startsWith('/storage/')?'STORAGE_FAILED':'EXPORT_FAILED');return response;}catch(e){if(e instanceof PublicationError)throw e;fail('EXPORT_FAILED');}}
  async function rpc(name,body={}){const response=await request('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return response.status===204?null:response.json();}
  const segment=p=>p.split('/').map(encodeURIComponent).join('/');
  return {preflight:async()=>{const result=await rpc('community_release_preflight');if(result.version!==20261013)fail('BACKEND_UPGRADE_REQUIRED');},deletedExport:()=>rpc('community_deleted_export'),export:()=>rpc('community_publication_export'),siteExport:()=>rpc('community_site_settings_export'),siteResult:(id,sha)=>rpc('community_site_settings_result',{p_id:id,p_commit_sha:sha}),legacy:p=>rpc('community_sync_legacy_targets',{p_targets:p}),
@@ -143,6 +152,39 @@ export function serviceAdapter({url,key,fetchImpl=fetch}){
  removePublic:async p=>{if(!/^community\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|mp4|pdf|txt)$/.test(p))fail('STORAGE_FAILED');await request('/storage/v1/object/published-media',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[p]})});},
  /* 保活：一次最小的 Storage 列表请求即计入 Supabase 活动，防止免费项目 7 天无活动被暂停。 */
  touch:async()=>{await request('/storage/v1/object/list/published-media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'community',limit:1,offset:0})});}};
+}
+
+export function Publication_UseProjects(adapter,projects,primary,fetchImpl=fetch){
+ const privateRead=adapter.download;
+ const backends=new Map(projects.map(project=>[project.id,serviceAdapter({url:project.url,key:project.key,fetchImpl})]));
+ adapter.download=(path,asset)=>{
+  const project=Storage_SelectProject(projects,primary,'community-assets',asset?.storage_project_id??null);
+  const read=project===primary?privateRead:backends.get(project.id).download;
+  return read(asset?.publication_archive_path||path);
+ };
+ const active=projects.find(project=>project.kind==='published-media'&&project.active);
+ if(!active)return;
+ const previous={publicURL:adapter.publicURL,listPublic:adapter.listPublic,removePublic:adapter.removePublic};
+ const primaryMedia=serviceAdapter({url:primary.url,key:primary.key,fetchImpl});
+ const destinations=[previous,primaryMedia,...projects.filter(project=>project.kind==='published-media').map(project=>backends.get(project.id))];
+ const current=backends.get(active.id);
+ // Adding a project affects new files. Existing verified copies keep their public URLs.
+ adapter.publicURL=(name,saved)=>saved&&destinations.some(backend=>backend.publicURL(name)===saved)?saved:current.publicURL(name);
+ adapter.uploadPublic=current.uploadPublic;
+ const listed=new Map();
+ adapter.listPublic=async()=>{
+  listed.clear();
+  for(const backend of destinations){
+   for(const name of await backend.listPublic()){
+    if(!listed.has(name))listed.set(name,[]);
+    listed.get(name).push(backend);
+   }
+  }
+  return [...listed.keys()];
+ };
+ adapter.removePublic=async name=>{
+  for(const backend of listed.get(name)||[])await backend.removePublic(name);
+ };
 }
 /* 按优先级选择并接线「公开副本」后端：媒体项目 > Cloudinary > R2 > 主 Supabase。
    私有原件始终留在主项目，此开关只影响批准后的公开副本；任一后端配置出错则落到下一个。
@@ -201,6 +243,9 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(process.env.GITHUB_ACTIONS!=='true'||process.env.GITHUB_REF!=='refs/heads/main'||!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME)){console.error('Publisher requires main schedule/workflow_dispatch. Fixtures use injected adapters.');process.exitCode=1;}
  else try{var missing=['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY'].filter(name=>!process.env[name]?.trim());if(missing.length){console.error('Publisher configuration missing: '+missing.join(', ')+'. Check Actions repository secrets or the job environment. No public files were changed.');fail('EXPORT_FAILED');}const finalize=process.argv.includes('--finalize'),verify=process.argv.includes('--verify');const adapter=serviceAdapter({url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY});
 const backendLabel=selectPublicBackend(adapter);
+const primary={url:process.env.SUPABASE_URL,key:process.env.SUPABASE_SERVICE_ROLE_KEY};
+const {projects}=await Storage_LoadProjects(primary.url,primary.key);
+Publication_UseProjects(adapter,projects,primary);
 console.log('Public media backend: '+backendLabel);
 if(adapter.keepAlive)await adapter.keepAlive();
 await reconcile({adapter,finalize,verify,commitSHA:finalize?execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim():null});console.log(finalize?'Publication finalized.':'Public snapshot reconciled.');}catch(e){console.error('Publication failed:',e instanceof PublicationError?e.code:'EXPORT_FAILED');process.exitCode=1;}

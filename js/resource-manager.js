@@ -13,7 +13,14 @@
    Resource_AddAction('重命名',async function(){var name=window.prompt('资源新名称：',asset.original_name);if(name===null)return;await window.CommunityData.renameAsset(asset.id,window.CommunitySchema.sanitizeAssetName(name,asset.mime_type));if(options.active())await options.refresh();});
    Resource_AddAction('复制临时链接',async function(){var result=await window.CommunityData.signedAsset(asset.id);if(!options.active())return;await navigator.clipboard.writeText(result.url);if(options.active())options.status('已复制私有链接；60 秒后失效。请勿用于公开页面。');});
    Resource_AddAction('查看引用',function(){return options.references(asset.id);});
-   Resource_AddAction(Number(asset.reference_count)>0?'被引用 · 禁止删除':'删除',async function(){if(!window.confirm('删除未引用资源 '+asset.original_name+'？'))return;await window.CommunityData.deleteAsset(asset.id);if(options.active())await options.refresh();},Number(asset.reference_count)>0);
+   var referenced=Number(asset.reference_count)>0;
+   var removable=typeof asset.can_remove==='boolean'?asset.can_remove:!referenced;
+   Resource_AddAction(removable?'删除个人素材':'被引用 · 禁止删除',async function(){
+    var message='从我的素材中删除「'+asset.original_name+'」？'+(referenced?'已发布内容及其配图将保留。':'');
+    if(!window.confirm(message))return;
+    await window.CommunityData.deleteAsset(asset.id);
+    if(options.active())await options.refresh();
+   },!removable);
   }
   if(options.preview)Resource_AddAction('预览',async function(){if(!options.manage)return options.preview(asset);var result=await window.CommunityData.signedAsset(asset.id);if(options.active())options.preview(result);});
   if(/^image\/(jpeg|png|webp)$/.test(asset.mime_type))window.CommunityData.signedAsset(asset.id).then(function(s){if(!options.active()||!card.isConnected)return;var img=Resource_Node('img');img.alt=asset.original_name;img.src=s.url;thumb.replaceChildren(img);options.timer(setTimeout(function(){img.removeAttribute('src');thumb.replaceChildren(Resource_Node('span','预览已过期'));},Math.max(0,s.expiresAt-Date.now())));}).catch(function(){/* Retryable preview errors are exposed by the preview action. */});

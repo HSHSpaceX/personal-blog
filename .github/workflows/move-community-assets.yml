@@ -1,0 +1,37 @@
+name: Move private community assets to Blog media
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Copy and verify original assets, or remove verified primary copies
+        required: true
+        type: choice
+        default: move
+        options:
+          - move
+          - cleanup
+permissions:
+  contents: read
+concurrency:
+  group: community-storage-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deployed gateway and process registered private originals
+        env:
+          MOVE_MODE: ${{ inputs.mode }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MEDIA_SUPABASE_URL: ${{ secrets.MEDIA_SUPABASE_URL }}
+          MEDIA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MEDIA_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/move-community-assets.mjs "$MOVE_MODE"

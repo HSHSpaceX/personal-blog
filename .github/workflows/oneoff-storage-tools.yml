@@ -11,6 +11,9 @@ on:
         default: ''
 permissions:
   contents: read
+concurrency:
+  group: ${{ startsWith(inputs.action, 'purge-') && 'generate-static-site' || format('storage-tool-{0}', github.run_id) }}
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest

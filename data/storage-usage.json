@@ -1,6 +1,5 @@
 {
   "generated_at": "2026-12-11T07:59:38.188Z",
-  "storage_limit_bytes": 1073741824,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
@@ -33,38 +32,6 @@
           "objects": 0,
           "unknown_size": 0
         }
-      ],
-      "largest": [
-        {
-          "bucket": "community-assets",
-          "name": "778ac0a8-0693-4eb1-8b6e-81f1b96f697d/7c8abfd9-0836-4bb3-8bef-243aa9477a65.mp4",
-          "bytes": 5255155,
-          "mimetype": "video/mp4"
-        },
-        {
-          "bucket": "community-assets",
-          "name": "778ac0a8-0693-4eb1-8b6e-81f1b96f697d/05dddc3e-b9ea-4ba0-bfc8-8b9f92350de4.jpg",
-          "bytes": 3742421,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "community-assets",
-          "name": "778ac0a8-0693-4eb1-8b6e-81f1b96f697d/d5ba8cad-7b47-439c-8310-c43a01ee1f87.jpg",
-          "bytes": 3483795,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "community-assets",
-          "name": "778ac0a8-0693-4eb1-8b6e-81f1b96f697d/1a58fb8c-ed36-479e-8ec6-a4bdb66c3aae.png",
-          "bytes": 1864644,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "dm-media",
-          "name": "778ac0a8-0693-4eb1-8b6e-81f1b96f697d/3846a768-54c7-48b3-8b2f-1c46bfea5b3f.png",
-          "bytes": 1396771,
-          "mimetype": "image/png"
-        }
       ]
     },
     {
@@ -79,20 +46,6 @@
           "bytes": 1028184,
           "objects": 2,
           "unknown_size": 0
-        }
-      ],
-      "largest": [
-        {
-          "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/41799c31-46a8-4d9c-9bdb-584005ced991.png",
-          "bytes": 695221,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/4afeeb23-373c-45a0-9928-8bccd44adc4f/6091b798-3835-4002-9136-b1054a451677/e3ad89d3-bbad-4108-95f2-1e2c50b95b7e.jpg",
-          "bytes": 332963,
-          "mimetype": "image/jpeg"
         }
       ]
     },
@@ -109,38 +62,6 @@
           "objects": 9,
           "unknown_size": 0
         }
-      ],
-      "largest": [
-        {
-          "bucket": "published-media",
-          "name": "community/2f73b7cb-d060-4b36-be88-b6ebfa46a216/c98124b2-e2cc-4ebc-b250-cd7474d79f11/c924cc70-ec5a-412b-81d9-46144df6db1e.png",
-          "bytes": 1864644,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/04f9295c-4f9d-4e42-b573-22b5e4394612/15f18e0e-c431-4365-b8af-05a333b56d01/6fa10f4e-13cd-4248-9f85-585af324f7d3.png",
-          "bytes": 312475,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/48c0f2f8-394a-4bd8-ad5c-8ef59bed96e0.png",
-          "bytes": 230897,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/04f9295c-4f9d-4e42-b573-22b5e4394612/15f18e0e-c431-4365-b8af-05a333b56d01/1e9c13c5-74e4-4ec6-8eef-f050d7c229e5.png",
-          "bytes": 170502,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg",
-          "bytes": 160060,
-          "mimetype": "image/jpeg"
-        }
       ]
     },
     {
@@ -156,44 +77,10 @@
           "objects": 8,
           "unknown_size": 0
         }
-      ],
-      "largest": [
-        {
-          "bucket": "published-media",
-          "name": "community/870c7c97-6bd0-4515-b4fc-070034a34d38/c98b65d3-2622-4997-9bf4-f77431fe9630/c8ef1bae-39a3-471b-a92b-2be7f61d69d6.mp4",
-          "bytes": 5255155,
-          "mimetype": "video/mp4"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/1d08dce4-9325-4640-ad70-91fb0bb8dd5b.jpg",
-          "bytes": 3742421,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/0d2db281-d92e-4bcb-a0fa-90d50490ae6a/70722ffd-3c83-4377-a3e7-5df80e250e58/159eb38e-70e4-46f6-b382-bc26badda43f.jpg",
-          "bytes": 3483795,
-          "mimetype": "image/jpeg"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/c11760e6-da07-46a4-a512-8ce5a2ea4cce/2da2dd7c-9fe1-473c-8250-33a489b38023/65d573fd-cfea-469f-9fba-3c039b41021c.png",
-          "bytes": 681925,
-          "mimetype": "image/png"
-        },
-        {
-          "bucket": "published-media",
-          "name": "community/f98c5c58-4548-478f-a400-00aa3929ccb3/052b45c2-9429-46a4-bfdb-9bdd0a0ecf9d/4d24bec4-ee0a-4a56-acf3-650ef4ffd85e.jpg",
-          "bytes": 583264,
-          "mimetype": "image/jpeg"
-        }
       ]
     }
   ],
   "totals": {
-    "bytes": 42552342,
-    "limit": 4294967296,
-    "pct": 1
+    "bytes": 42552342
   }
 }

@@ -1,144 +1,158 @@
-/* 「网站存储」页逻辑单测：建议规则（computeSuggestions）、字节格式化、用量聚合（buildReport，fetch 打桩）。 */
-import { test } from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import {createRequire} from 'node:module';
+import {readFile} from 'node:fs/promises';
+import {buildReport} from '../scripts/storage-usage-report.mjs';
+import {Storage_SealKey} from '../lib/community-storage.mjs';
+
 const require = createRequire(import.meta.url);
-const su = require('../js/storage-usage.js');
-const { buildReport } = await import('../scripts/storage-usage-report.mjs');
+const {fmtBytes} = require('../js/storage-usage.js');
+const main = 'aaaaaaaaaaaaaaaaaaaa';
+const media = 'bbbbbbbbbbbbbbbbbbbb';
+const env = {
+  SUPABASE_URL:'https://'+main+'.supabase.co', SUPABASE_SERVICE_ROLE_KEY:'main-fixture',
+  MEDIA_SUPABASE_URL:'https://'+media+'.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY:'media-fixture'
+};
+const source = await readFile(new URL('../js/storage-usage.js',import.meta.url),'utf8');
+const html = await readFile(new URL('../account.html',import.meta.url),'utf8');
+const later = () => new Promise(resolve=>setTimeout(resolve,0));
 
-const GB = 1073741824, MB = 1048576;
-
-test('fmtBytes formats across scales', () => {
-  assert.equal(su.fmtBytes(0), '0 B');
-  assert.equal(su.fmtBytes(512), '512 B');
-  assert.equal(su.fmtBytes(2048), '2 KB');
-  assert.equal(su.fmtBytes(1.5 * MB), '1.5 MB');
-  assert.equal(su.fmtBytes(1.5 * GB), '1.50 GB');
+test('Storage formatting follows the decimal MB used for the account limit',()=>{
+  assert.equal(fmtBytes(0),'0 B');
+  assert.equal(fmtBytes(30000000),'30.00 MB');
+  assert.equal(fmtBytes(1500000000),'1.50 GB');
+  assert.equal(fmtBytes(null),'用量未知');
 });
 
-test('healthy usage yields a single ok suggestion', () => {
-  const usage = { storage_limit_bytes: GB, projects: [{ ref: 'abcdefgh1234', role: 'main', total_bytes: 10 * MB, buckets: [{ name: 'published-media', bytes: 0 }], largest: [] }] };
-  const s = su.computeSuggestions(usage);
-  assert.equal(s.length, 1);
-  assert.equal(s[0].level, 'ok');
-});
-
-test('thresholds: >=80% danger, 50-79% warn', () => {
-  const mk = (bytes) => ({ storage_limit_bytes: GB, projects: [{ ref: 'refref1', role: 'media', total_bytes: bytes, buckets: [], largest: [] }] });
-  assert.equal(su.computeSuggestions(mk(0.85 * GB))[0].level, 'danger');
-  assert.equal(su.computeSuggestions(mk(0.6 * GB))[0].level, 'warn');
-  assert.equal(su.computeSuggestions(mk(0.2 * GB))[0].level, 'ok');
-});
-
-test('main project holding published copies triggers a warning', () => {
-  const usage = { storage_limit_bytes: GB, projects: [{ ref: 'mainmain1', role: 'main', total_bytes: MB, buckets: [{ name: 'published-media', bytes: 5 * MB }], largest: [] }] };
-  const s = su.computeSuggestions(usage);
-  assert.ok(s.some(x => x.level === 'warn' && /公开副本/.test(x.text)));
-});
-
-test('large file (>15MB) yields an info suggestion mentioning Bilibili', () => {
-  const usage = { storage_limit_bytes: GB, projects: [{ ref: 'media1', role: 'media', total_bytes: 20 * MB, buckets: [], largest: [{ name: 'community/a/b/c.mp4', bytes: 20 * MB }] }] };
-  const s = su.computeSuggestions(usage);
-  assert.ok(s.some(x => x.level === 'info' && /B 站/.test(x.text)));
-});
-
-test('suggestions are sorted danger-first', () => {
-  const usage = { storage_limit_bytes: GB, projects: [
-    { ref: 'fullfull', role: 'main', total_bytes: 0.9 * GB, buckets: [], largest: [] },
-    { ref: 'small1', role: 'media', total_bytes: MB, buckets: [], largest: [] }
-  ] };
-  const s = su.computeSuggestions(usage);
-  assert.equal(s[0].level, 'danger');
-});
-
-/* ---- buildReport aggregation with a stubbed Storage list API ---- */
-const file = (name, size, mime) => ({ name, id: 'id-' + name, metadata: { size, mimetype: mime } });
-function stubFetch(files) {
-  return async (url) => {
-    const m = String(url).match(/https:\/\/([^/]+)\/storage\/v1\/object\/list\/([^/]+)/);
-    const page = files[m[1] + '|' + m[2]] || [];
-    return { ok: true, json: async () => page };
+test('Daily report publishes bucket aggregates only, with no double counting, file names or invented shared allowance',async()=>{
+  const requests=[];
+  const fetchImpl=async(url,opt)=>{
+    if(String(url).includes('/rest/v1/community_storage_projects'))return {ok:true,json:async()=>[]};
+    const {prefix}=JSON.parse(opt.body);
+    const key=new URL(url).hostname.split('.')[0]+'/'+url.split('/').pop()+'/'+prefix;
+    requests.push(key);
+    const pages={
+      [main+'/community-assets/']:[{id:null,name:'private-owner-prefix'}],
+      [main+'/community-assets/private-owner-prefix']:[
+        {id:'1',name:'private-photo.jpeg',metadata:{size:2000}},
+        {id:'2',name:'private-document',metadata:{}},
+        {id:'3',name:'empty-object',metadata:{size:'0'}}],
+      [media+'/published-media/']:[{id:'4',name:'snapshot.jpg',metadata:{size:'3000'}}]
+    };
+    if (key===main+'/dm-media/') throw Error('confidential-object-name');
+    return {ok:true,json:async()=>pages[key]||[]};
   };
-}
+  const result=await buildReport({...env,MEDIA_SUPABASE_URL_2:env.MEDIA_SUPABASE_URL,
+    MEDIA_SUPABASE_SERVICE_ROLE_KEY_2:'duplicate'},fetchImpl);
+  assert.equal(result.projects.length,2);
+  assert.equal(result.registry_read,true);
+  assert.deepEqual(result.totals,{bytes:5000});
+  assert.equal(result.projects[0].object_count,3);
+  assert.deepEqual(result.projects[0].buckets.find(row=>row.name==='community-assets'),
+    {name:'community-assets',bytes:2000,objects:3,unknown_size:1});
+  assert.deepEqual(result.projects[0].buckets.find(row=>row.name==='dm-media'),{name:'dm-media',error:'unavailable'});
+  assert.equal(requests.filter(key=>key===media+'/published-media/').length,1);
+  assert.doesNotMatch(JSON.stringify(result),/private-owner|private-photo|private-document|confidential-object|storage_limit_bytes|largest/);
+});
 
-test('buildReport aggregates bytes/objects per project and bucket, skips unconfigured media', async () => {
-  const saved = globalThis.fetch;
-  globalThis.fetch = stubFetch({
-    'main123.supabase.co|community-assets': [file('u/a.png', 2000, 'image/png'), file('u/b.jpg', 3000, 'image/jpeg')],
-    'main123.supabase.co|avatars': [file('u/c.jpg', 500, 'image/jpeg')],
-    'main123.supabase.co|dm-media': [],
-    'main123.supabase.co|published-media': [],
-    'med1.supabase.co|published-media': [file('community/x/y/z.png', 4000, 'image/png')]
+test('Daily snapshot counts the registered private bucket even on a legacy media project',async()=>{
+  const sealed=await Storage_SealKey(env.SUPABASE_SERVICE_ROLE_KEY,media,'community-assets','sb_secret_fixture-server-key');
+  const result=await buildReport(env,async(url,opt)=>{
+    if(String(url).includes('/rest/v1/community_storage_projects'))return {ok:true,json:async()=>[
+      {id:'project',kind:'community-assets',project_ref:media,active:true,sealed_key:sealed}
+    ]};
+    if(String(url).includes(media)&&String(url).endsWith('/community-assets')){
+      assert.equal(opt.headers.apikey,'sb_secret_fixture-server-key');
+      assert.equal(opt.headers.Authorization,undefined);
+      return {ok:true,json:async()=>[{id:'object',name:'private-path',metadata:{size:15000}}]};
+    }
+    return {ok:true,json:async()=>[]};
   });
-  try {
-    const report = await buildReport({
-      SUPABASE_URL: 'https://main123.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k',
-      MEDIA_SUPABASE_URL: 'https://med1.supabase.co', MEDIA_SUPABASE_SERVICE_ROLE_KEY: 'k'
-    });
-    assert.equal(report.projects.length, 2);
-    const main = report.projects.find(p => p.role === 'main');
-    assert.equal(main.ref, 'main123');
-    assert.equal(main.total_bytes, 5500);
-    assert.equal(main.object_count, 3);
-    const ca = main.buckets.find(b => b.name === 'community-assets');
-    assert.equal(ca.bytes, 5000); assert.equal(ca.objects, 2);
-    assert.equal(main.buckets.find(b => b.name === 'published-media').bytes, 0);
-    const media = report.projects.find(p => p.role === 'media');
-    assert.equal(media.total_bytes, 4000);
-    assert.equal(report.totals.bytes, 9500);
-    assert.equal(report.storage_limit_bytes, GB);
-  } finally { globalThis.fetch = saved; }
+  assert.equal(result.registry_read,true);
+  assert.equal(result.projects.find(p=>p.ref===media).total_bytes,15000);
+  assert.doesNotMatch(JSON.stringify(result),/sb_secret|private-path|sealed_key/);
 });
 
-test('buildReport records a bucket error without throwing', async () => {
-  const saved = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes('/avatars')) return { ok: false, status: 500 };
-    return { ok: true, json: async () => [] };
-  };
-  try {
-    const report = await buildReport({ SUPABASE_URL: 'https://main123.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' });
-    const main = report.projects[0];
-    const av = main.buckets.find(b => b.name === 'avatars');
-    assert.ok(av.error, 'bucket error recorded');
-    assert.equal(main.total_bytes, 0);
-  } finally { globalThis.fetch = saved; }
+test('Checked-in report contains only project and bucket aggregates',async()=>{
+  const report=JSON.parse(await readFile(new URL('../data/storage-usage.json',import.meta.url),'utf8'));
+  assert.deepEqual(Object.keys(report.totals),['bytes']);
+  for(const project of report.projects){
+    assert.deepEqual(Object.keys(project).sort(),['buckets','object_count','ref','role','total_bytes','unknown_size']);
+    assert.ok(project.buckets.every(row=>Object.keys(row).every(key=>['name','bytes','objects','unknown_size','error'].includes(key))));
+  }
 });
 
-test('buildReport counts objects with missing size metadata', async () => {
-  const saved = globalThis.fetch;
-  globalThis.fetch = stubFetch({ 'm1.supabase.co|community-assets': [{ name: 'u/x.png', id: '1', metadata: {} }] });
-  try {
-    const report = await buildReport({ SUPABASE_URL: 'https://m1.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' });
-    assert.equal(report.projects[0].unknown_size, 1);
-    assert.equal(report.projects[0].total_bytes, 0);
-  } finally { globalThis.fetch = saved; }
+const domModule=process.env.COMMUNITY_DOM_MODULE;
+async function accountSetup(asAdmin,url='https://hsh-personal-blog.pages.dev/account.html#storage'){
+  const {JSDOM}=await import(domModule);
+  const dom=new JSDOM(html,{url,runScripts:'outside-only'}),w=dom.window;
+  const get=id=>w.document.getElementById(id);
+  let admin=asAdmin, user='one', pending;
+  const calls=[];
+  const rows=[
+    {kind:'community-assets',projectRef:main,active:true,usedBytes:1345,objectCount:2,checkedAt:'2026-12-12T00:00:00Z'},
+    {kind:'published-media',projectRef:media,active:false,legacyRoute:true,usedBytes:null,objectCount:null,error:'usage_unavailable'}
+  ];
+  get('storage').hidden=false;
+  w.BlogConfig={SITE_BASE_URL:'https://hsh-personal-blog.pages.dev/'};
+  w.BlogAuth={user:()=>user?{id:user}:null,isAdmin:()=>admin};
+  w.CommunityStorage={request:async input=>{
+    calls.push({...input});
+    if(input.action==='register')return {};
+    return pending || {projects:rows};
+  }};
+  w.fetch=async()=>({ok:true,json:async()=>({generated_at:'2026-12-11T00:00:00Z',projects:[],totals:{bytes:0}})});
+  w.eval(source);
+  await later();
+  return {dom,w,get,calls,rows,
+    submit(){get('storageProjectForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));},
+    session(nextId,nextAdmin){user=nextId;admin=nextAdmin;w.document.dispatchEvent(new w.Event('blog-auth-change'));},
+    pending(value){pending=value;}};
+}
+test('Only an active administrator sees and can register storage routes, including partial usage reads',{skip:!domModule},async()=>{
+  const a=await accountSetup(false);
+  try{
+    assert.equal(a.get('storageProjectFields').disabled,true);
+    a.submit();
+    assert.deepEqual(a.calls,[]);
+    a.session('one',true);await later();
+    assert.match(a.get('storageLive').textContent,/当前写入/);
+    assert.match(a.get('storageLive').textContent,/1,345 字节/);
+    assert.match(a.get('storageLive').textContent,/暂未读到此桶用量/);
+    assert.match(a.get('storageLive').textContent,/沿用发布工作流配置/);
+    assert.doesNotMatch(a.get('storageLive').textContent,/%/);
+    const form=a.get('storageProjectForm');
+    assert.equal(form.method,'post');
+    assert.equal(a.get('storageProjectSecret').type,'password');
+    assert.equal(a.get('storageProjectSecret').name,'');
+    a.get('storageProjectRef').value=media;
+    a.get('storageProjectKind').value='published-media';
+    a.get('storageProjectSecret').value='example-service-secret';
+    a.submit();
+    assert.equal(a.get('storageProjectSecret').value,'');
+    await later();
+    assert.deepEqual(a.calls[1],{action:'register',kind:'published-media',projectRef:media,secret:'example-service-secret'});
+    assert.equal(a.calls[2].action,'projects');
+    assert.match(a.get('storageRegisterStatus').textContent,/已启用项目/);
+    assert.doesNotMatch(a.get('storage').textContent,/example-service-secret/);
+    let finish;
+    a.pending(new Promise(resolve=>{finish=resolve;}));
+    a.get('storageRefresh').click();
+    a.get('storageProjectSecret').value='draft-secret';
+    a.session(null,false);
+    finish({projects:a.rows});await later();
+    assert.equal(a.get('storageProjectSecret').value,'');
+    assert.equal(a.get('storageLive').textContent,'');
+    assert.equal(a.get('storageRegisterStatus').textContent,'');
+    assert.equal(a.get('storageProjectFields').disabled,true);
+  }finally{a.dom.window.close();}
 });
-
-/* ---- jsdom render test: verifies the panel populates and ids line up ---- */
-const domModule = process.env.COMMUNITY_DOM_MODULE;
-test('render populates summary/suggestions/projects and handles empty data', { skip: !domModule && 'Set COMMUNITY_DOM_MODULE for the jsdom render test.' }, async () => {
-  const { JSDOM } = await import(domModule);
-  const dom = new JSDOM('<!doctype html><body><section id="storage"><div id="storageSummary"></div><div id="storageSuggestions"></div><div id="storageProjects"></div><span id="storageUpdated"></span><p id="storageStatus"></p><button id="storageRefresh"></button></section></body>', { url: 'https://blog.invalid/account.html', runScripts: 'outside-only' });
-  const w = dom.window;
-  w.fetch = async () => ({ ok: true, json: async () => ({ storage_limit_bytes: GB, generated_at: '2026-12-06T00:00:00Z', projects: [{ ref: 'mainmain123', role: 'main', total_bytes: 0.85 * GB, object_count: 42, buckets: [{ name: 'community-assets', bytes: 0.85 * GB, objects: 40 }], largest: [{ name: 'u/big.mp4', bytes: 20 * MB }] }] }) });
-  const src = require('node:fs').readFileSync(new URL('../js/storage-usage.js', import.meta.url), 'utf8');
-  w.eval(src);
-  await new Promise(r => setTimeout(r, 30)); // let init()->load()->render settle
-  const usage = w.StorageUsage ? undefined : undefined;
-  // init() ran load() with the stubbed fetch; assert rendered output.
-  assert.match(w.document.getElementById('storageSummary').textContent, /总计 .*GB/);
-  assert.ok(w.document.getElementById('storageSuggestions').textContent.includes('danger') === false);
-  assert.match(w.document.getElementById('storageSuggestions').textContent, /⚠/); // >=80% => danger line
-  assert.match(w.document.getElementById('storageSuggestions').textContent, /B 站/); // large file info
-  assert.match(w.document.getElementById('storageProjects').textContent, /主项目 mainmain/);
-  assert.match(w.document.getElementById('storageProjects').textContent, /community-assets/);
-  assert.match(w.document.getElementById('storageUpdated').textContent, /报告生成于/);
-  // progress bars render (one in summary, one per project card)
-  assert.equal(w.document.getElementById('storageSummary').querySelectorAll('.storage-bar').length, 1);
-  assert.ok(w.document.getElementById('storageProjects').querySelectorAll('.storage-bar').length >= 1);
-  const fill = w.document.querySelector('.storage-bar-fill');
-  assert.ok(fill, 'fill element exists');
-  assert.ok(/%$/.test(fill.style.width), 'fill width is a percentage: ' + fill.style.width);
-  dom.window.close();
+test('Mirror guides the admin to the configured production origin before accepting secrets',{skip:!domModule},async()=>{
+  const a=await accountSetup(true,'https://example.github.io/personal-blog/account.html#storage');
+  try{
+    assert.equal(a.get('storageProjectFields').disabled,true);
+    assert.equal(a.get('storageOriginHint').querySelector('a').href,'https://hsh-personal-blog.pages.dev/account.html#storage');
+    a.submit();
+    assert.deepEqual(a.calls,[]);
+  }finally{a.dom.window.close();}
 });

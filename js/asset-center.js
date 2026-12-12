@@ -5,7 +5,22 @@
   function node(tag,text,cls){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
   function active(t){return t===generation&&!!auth.user();}
   function status(text){$('assetCenterStatus').textContent=text;}
+  async function Asset_ShowQuota(t) {
+    var label=$('assetQuotaUsage');
+    if (!label || !window.CommunityStorage) return;
+    try {
+      var quota=await window.CommunityStorage.quota();
+      if(!active(t))return;
+      if(!quota.enabled){label.textContent='';return;}
+      var used=Number(quota.used_bytes), reserved=Number(quota.reserved_bytes);
+      var total=Number(quota.limit_bytes);
+      label.textContent='个人素材已用 '+(used/1e6).toLocaleString('zh-CN',{maximumFractionDigits:2})+' / '+(total/1e6)+' MB'
+        +(reserved?'，上传中 '+(reserved/1e6).toLocaleString('zh-CN',{maximumFractionDigits:2})+' MB':'')
+        +(used+reserved>=total?'。空间已满，请删除一些图片或其他素材后再上传。':'。');
+    } catch(error) { if(active(t))label.textContent='暂时无法读取个人空间用量。'; }
+  }
   function clear(){generation++;referenceGeneration++;offset=0;orphanOffset=0;referenceOffset=0;referenceAsset=null;timers.forEach(clearTimeout);timers=[];
+    if($('assetQuotaUsage'))$('assetQuotaUsage').textContent='';
     ['assetCenterList','assetOrphanList','assetReferenceList','assetCenterStatus','communityAssetViewer'].forEach(function(id){$(id).replaceChildren();});$('assetSearch').value='';$('assetKind').value='all';}
   function button(row,text,fn,disabled){var b=node('button',text,'btn');b.type='button';b.disabled=!!disabled;row.appendChild(b);b.addEventListener('click',async function(){var t=generation;b.disabled=true;try{auth.requireUser();await fn(t);}catch(e){if(active(t))status(e.message);}finally{if(active(t))b.disabled=!!disabled;}});}
   async function thumbnail(asset,row,t){try{var result=await data.signedAsset(asset.id);if(!active(t))return;var img=node('img');img.className='asset-thumbnail';img.src=result.url;img.alt=asset.original_name;row.prepend(img);timers.push(setTimeout(function(){img.remove();},Math.max(0,result.expiresAt-Date.now())));}catch(e){if(active(t))row.appendChild(node('p','缩略图暂不可用。'));}}
@@ -14,7 +29,7 @@
   }
   async function orphans(t){var rows=await data.orphans(orphanOffset);if(!active(t))return;$('assetOrphanList').replaceChildren();rows.forEach(function(o){var row=node('article',undefined,'public-content-card');row.appendChild(node('p',o.object_path,'public-text'));button(row,'清理此未登记对象',async function(token){await data.deleteOrphan(o.object_id);if(active(token)){orphanOffset=0;await orphans(token);status('未登记对象已通过 Storage API 清理。');}});$('assetOrphanList').appendChild(row);});if(!rows.length)$('assetOrphanList').appendChild(node('p','当前目录没有未登记对象。'));$('assetOrphanPrev').disabled=orphanOffset===0;$('assetOrphanNext').disabled=rows.length<20;}
   async function page(){var t=++generation;$('communityAssetViewer').replaceChildren();timers.forEach(clearTimeout);timers=[];referenceGeneration++;$('assetReferenceList').replaceChildren();referenceAsset=null;$('assetCenterList').replaceChildren();
-    try{auth.requireUser();var rows=await data.assetsPage($('assetSearch').value.trim(),$('assetKind').value,offset);if(!active(t))return;
+    try{auth.requireUser();void Asset_ShowQuota(t);var rows=await data.assetsPage($('assetSearch').value.trim(),$('assetKind').value,offset);if(!active(t))return;
       rows.forEach(function(a){$('assetCenterList').appendChild(window.ResourceManager.card(a,{manage:true,select:function(asset){window.dispatchEvent(new CustomEvent('community-asset-selected',{detail:asset}));status('已选择 '+asset.original_name+'；在编辑器资源选择窗口可插入正文。');},active:function(){return active(t);},status:status,refresh:page,timer:function(timer){timers.push(timer);},references:async function(id){referenceOffset=0;await references(id);},preview:function(result){var viewer=$('communityAssetViewer');viewer.replaceChildren();var link=node('a','查看 '+a.original_name);link.href=result.url;link.target='_blank';link.rel='noopener noreferrer nofollow';viewer.appendChild(link);if(a.mime_type==='video/mp4'){var video=node('video');video.controls=true;video.src=result.url;viewer.appendChild(video);}timers.push(setTimeout(function(){viewer.replaceChildren(node('p','链接已过期，请重新查看。'));},Math.max(0,result.expiresAt-Date.now())));}}));});
       if(!rows.length)$('assetCenterList').appendChild(node('p','没有匹配的资源。'));$('assetPrev').disabled=offset===0;$('assetNext').disabled=rows.length<20;
       await orphans(t);

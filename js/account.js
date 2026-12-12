@@ -66,7 +66,7 @@
     }
     status('欢迎回到账号中心。', 'ok');
     if (window.CommunityUI) window.CommunityUI.refresh();
-    if (window.AssetCenter) window.AssetCenter.refresh();
+    if (!workspace && window.AssetCenter) window.AssetCenter.refresh();
     if (window.AccountComments) window.AccountComments.refresh();
     try {
       var results = await Promise.allSettled([data.getProfile(user.id), data.notificationCount(), data.followerCount(user.id), data.dmUnreadCount()]);
@@ -90,6 +90,9 @@
     activeIdentity = next;
     clear();
     if (initialized) render();
+  });
+  if (workspace) window.addEventListener('workspace-route-change', function(event){
+    if (event.detail?.panel === 'assets' && auth.user() && window.AssetCenter) window.AssetCenter.refresh();
   });
   if (workspace) window.addEventListener('message',function(event){
     if(event.origin!==location.origin || !event.data || event.data.type!=='account-frame-height' || !Number.isFinite(event.data.height))return;

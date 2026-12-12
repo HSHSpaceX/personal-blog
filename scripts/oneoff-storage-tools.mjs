@@ -1,7 +1,7 @@
 /* 一次性存储工具（经 One-off storage tools 工作流触发，凭据只来自 Actions Secrets）：
  *   probe-cloudinary  Cloudinary 凭据冒烟：上传测试图 → 公网读回 → 列表可见 → 删除，全程不留对象。
  *   probe-r2          R2 凭据冒烟：PUT → 公网读回 → DELETE。
- *   purge-legacy      清空 Supabase published-media 桶的旧公开副本（公开后端切换并验证后执行，回收空间）。
+ *   purge-legacy      清理主项目 published-media 中已脱离发布快照的旧公开副本。
  *   purge-orphans     清理媒体项目中「同键存在于多个项目」的孤儿副本（分库/churn 残留）：以快照里每个资源的规范 host 为准，
  *                     某媒体项目上键的规范 host 指向别处即删除；快照未引用的键不动（由 Publisher 常规清理负责）。
  *   audit             只读审计 community-assets：按 MIME 分解、列出所有视频及其是否被修订引用、孤儿对象、最大文件。
@@ -9,6 +9,7 @@
  *                     ON DELETE CASCADE 自动清除）；被任何修订引用的对象绝不动。破坏性：需 CONFIRM=CLEAN。
  * purge-legacy / purge-orphans / purge-unreferenced 是破坏性操作：必须分别显式输入 CONFIRM=PURGE / ORPHANS / CLEAN。 */
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { r2FromEnv } from './r2-storage.mjs';
 import { cloudinaryConfigFromEnv, createCloudinary } from './cloudinary-storage.mjs';
 
@@ -25,15 +26,15 @@ async function lookupRefs(url, hdr) {
     const out = [];
     for (let offset = 0; ; offset += 1000) {
       const res = await fetch(url + path + '&limit=1000&offset=' + offset, { headers: hdr });
-      if (!res.ok) break;
+      if (!res.ok) throw new Error('读取资源引用失败，HTTP ' + res.status);
       const page = await res.json();
       out.push(...page);
       if (page.length < 1000) break;
     }
     return out;
   }
-  const userAssets = await all('/rest/v1/user_assets?select=id,object_path');
-  const refIds = new Set((await all('/rest/v1/revision_assets?select=asset_id')).map(r => r.asset_id));
+  const userAssets = await all('/rest/v1/user_assets?select=id,object_path&order=id');
+  const refIds = new Set((await all('/rest/v1/revision_assets?select=asset_id&order=revision_id,asset_id')).map(r => r.asset_id));
   const map = new Map();
   for (const a of userAssets) map.set(a.object_path, refIds.has(a.id));
   return map;
@@ -55,7 +56,7 @@ if (action === 'audit') {
   }
   await walk('');
   const refByPath = await lookupRefs(url, hdr);
-  const ref = (f) => refByPath.has(f.name) ? refByPath.get(f.name) : null;
+  const ref = (f) => f.name.startsWith('publication-archive/') ? 'publication-archive' : refByPath.has(f.name) ? refByPath.get(f.name) : null;
   const byMime = {};
   for (const f of files) { const cls = f.mime.startsWith('video') ? 'video' : f.mime.startsWith('image') ? 'image' : (f.mime || 'other'); (byMime[cls] = byMime[cls] || { n: 0, bytes: 0 }).n++; byMime[cls].bytes += f.size; }
   console.log('=== community-assets 分解 ===');
@@ -147,8 +148,16 @@ if (action === 'purge-unreferenced') {
   await walk('');
   const refByPath = await lookupRefs(url, hdr);
   const toDelete = [];
+  const cutover=await fetch(url+'/rest/v1/rpc/community_storage_gateway_enabled',{method:'POST',headers:hdr,body:'{}',redirect:'error'});
+  const gateway=await cutover.json();
+  if(!cutover.ok && !(cutover.status===404 && gateway.code==='PGRST202'))throw new Error('无法确认上传模式，请重新运行。');
   for (const f of files) {
+    // Personal originals have two UUID path segments. Site-owned private
+    // publication archives are intentionally independent of the original path.
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|mp4|pdf|txt)$/i.test(f.name)) continue;
     const state = refByPath.has(f.name) ? (refByPath.get(f.name) ? 'referenced' : 'orphan') : 'unregistered';
+    // With reservations enabled, recovery in the media gateway owns pending uploads.
+    if (state === 'unregistered' && gateway===true) continue;
     if (state !== 'referenced') toDelete.push({ ...f, state });
   }
   const unreg = toDelete.filter(f => f.state === 'unregistered');
@@ -168,7 +177,6 @@ if (action === 'purge-unreferenced') {
 /* purge-orphans */
 if (action === 'purge-orphans') {
   if (confirm !== 'ORPHANS') { console.error('purge-orphans 需要 CONFIRM=ORPHANS 才会执行'); process.exit(2); }
-  const { readFile } = await import('node:fs/promises');
   const nodePath = await import('node:path');
   const nodeUrl = await import('node:url');
   const root = nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), '..');
@@ -211,7 +219,7 @@ if (action === 'purge-orphans') {
 }
 
 /* purge-legacy */
-if (confirm !== 'PURGE') { console.error('purge-legacy 需要 CONFIRM=PURGE 才会执行（将清空 Supabase published-media 桶全部对象）'); process.exit(2); }
+if (confirm !== 'PURGE') { console.error('purge-legacy 需要 CONFIRM=PURGE 才会执行。'); process.exit(2); }
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url?.trim() || !key?.trim()) { console.error('缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(2); }
 async function supa(route, init = {}) {
@@ -231,8 +239,12 @@ async function walk(prefix) {
   }
 }
 await walk('');
-console.log('找到', all.length, '个对象');
-for (let i = 0; i < all.length; i += 100) {
-  await supa('/storage/v1/object/published-media', { method: 'DELETE', body: JSON.stringify({ prefixes: all.slice(i, i + 100) }) });
+const snapshot=JSON.parse(await readFile(new URL('../data/community-public.json',import.meta.url),'utf8'));
+const publicRoot=new URL('/storage/v1/object/public/published-media/',url).href;
+const retained=new Set(snapshot.items.flatMap(item=>item.assets.map(asset=>asset.url))
+ .filter(media=>media.startsWith(publicRoot)).map(media=>decodeURIComponent(media.slice(publicRoot.length))));
+const obsolete=all.filter(name=>!retained.has(name));
+for (let i = 0; i < obsolete.length; i += 100) {
+  await supa('/storage/v1/object/published-media', { method: 'DELETE', body: JSON.stringify({ prefixes: obsolete.slice(i, i + 100) }) });
 }
-console.log('已清空 Supabase published-media：', all.length, '个对象。');
+console.log('已清理旧项目中的公开副本',obsolete.length,'个，保留当前发布内容引用的副本',all.length-obsolete.length,'个。');

@@ -5135,3 +5135,7 @@ a.tag-chip:hover {
 .storage-bar-fill.danger { background: #ff3b30; }
 .storage-project { margin-bottom: 12px; }
 .storage-project h3 { font-size: 15px; margin: 0 0 4px; }
+#storageProjectFields { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
+#storageLive h4 { overflow-wrap: anywhere; margin-block: 1em .35em; }
+#storageSnapshot { margin-block-start: 1.25rem; }
+#storageSnapshot summary { cursor: pointer; }

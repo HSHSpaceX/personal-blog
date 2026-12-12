@@ -78,15 +78,20 @@
     return card;
   }
 
+  async function Picker_SignAsset(client, asset) {
+    if (root.CommunityStorage && await root.CommunityStorage.enabled()) return root.CommunityStorage.sign(asset.id);
+    var row = await client.from('user_assets').select('object_path,mime_type,original_name').eq('id', asset.id).maybeSingle();
+    if (row.error) throw row.error;
+    if (!row.data || !row.data.object_path) throw new Error('资源不可访问。');
+    var signed = await client.storage.from('community-assets').createSignedUrl(row.data.object_path, 60);
+    if (signed.error) throw signed.error;
+    return {url:signed.data.signedUrl, asset:row.data};
+  }
+
   async function signedPreview(client, asset, viewer, current) {
     try {
-      var row = await client.from('user_assets').select('object_path').eq('id', asset.id).maybeSingle();
+      var signed = await Picker_SignAsset(client, asset);
       if (current !== token || !viewer.isConnected) return;
-      if (row.error) throw row.error;
-      if (!row.data || !row.data.object_path) throw new Error('资源不可访问。');
-      var signed = await client.storage.from('community-assets').createSignedUrl(row.data.object_path, 60);
-      if (current !== token || !viewer.isConnected) return;
-      if (signed.error) throw signed.error;
       viewer.replaceChildren();
       var media = /^image\//.test(asset.mime_type || '') ? node('img') : node('video');
       if (media.tagName === 'IMG') {
@@ -95,7 +100,7 @@
         media.controls = true;
         media.preload = 'metadata';
       }
-      media.src = signed.data.signedUrl;
+      media.src = signed.url;
       viewer.appendChild(media);
       viewer.appendChild(node('span', (asset.original_name || '资源') + '（预览 60 秒后过期）'));
     } catch (error) {
@@ -105,17 +110,12 @@
 
   async function thumbnail(client, asset, thumb, current) {
     try {
-      var row = await client.from('user_assets').select('object_path').eq('id', asset.id).maybeSingle();
+      var signed = await Picker_SignAsset(client, asset);
       if (current !== token) return;
-      if (row.error) throw row.error;
-      if (!row.data || !row.data.object_path) return;
-      var signed = await client.storage.from('community-assets').createSignedUrl(row.data.object_path, 60);
-      if (current !== token) return;
-      if (signed.error) throw signed.error;
       var img = node('img');
       img.alt = asset.original_name || '图片';
       img.loading = 'lazy';
-      img.src = signed.data.signedUrl;
+      img.src = signed.url;
       thumb.replaceChildren(img);
     } catch (error) {
       /* 缩略图失败时保留占位图标，不影响选择。 */
@@ -208,24 +208,22 @@
   }
 
   async function publish(client, user, asset) {
-    var row = await client.from('user_assets').select('object_path,mime_type,original_name').eq('id', asset.id).maybeSingle();
-    if (row.error) throw row.error;
-    if (!row.data || !row.data.object_path) throw new Error('资源不可访问。');
-    var signed = await client.storage.from('community-assets').createSignedUrl(row.data.object_path, 60);
-    if (signed.error) throw signed.error;
-    var response = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+    var signed = await Picker_SignAsset(client, asset);
+    if (root.BlogAuth.user()?.id !== user.id) throw new Error('账号已切换。');
+    var response = await fetch(signed.url, { cache: 'no-store' });
     if (!response.ok) throw new Error('读取资源失败（' + response.status + '）。');
     var blob = await response.blob();
-    if (!blob.type) blob = new Blob([blob], { type: row.data.mime_type || asset.mime_type || 'image/jpeg' });
+    if (!blob.type) blob = new Blob([blob], { type: signed.asset?.mime_type || asset.mime_type || 'image/jpeg' });
     blob = await compress(blob);
     var ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[blob.type] || 'jpg';
     var path = user.id + '/comments/' + uuid() + '.' + ext;
+    if (root.BlogAuth.user()?.id !== user.id) throw new Error('账号已切换。');
     var uploaded = await client.storage.from(PUBLIC_BUCKET).upload(path, blob, { contentType: blob.type, upsert: false });
     if (uploaded.error) throw uploaded.error;
     var pub = client.storage.from(PUBLIC_BUCKET).getPublicUrl(path);
     var url = pub.data && pub.data.publicUrl;
     if (!isPublicUrl(url || '')) throw new Error('公开图片地址无效。');
-    return { url: url, name: row.data.original_name || asset.original_name || '图片', mime: blob.type };
+    return { url: url, name: signed.asset?.original_name || asset.original_name || '图片', mime: blob.type };
   }
 
   async function select(client, asset, button, current) {

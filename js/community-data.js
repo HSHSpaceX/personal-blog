@@ -69,6 +69,15 @@
       catch (error) { /* 压缩异常不阻塞上传 */ }
       Community_CheckActor(actor);
     }
+    if (window.CommunityStorage && await window.CommunityStorage.enabled()) {
+      Community_CheckActor(actor);
+      if (file.size > 30000000) throw Error('个人空间上限为 30 MB，请删除一些图片或其他素材后再上传。');
+      var stored = await window.CommunityStorage.request({action:'upload'}, file, schema.sanitizeAssetName(file.name,file.type));
+      Community_CheckActor(actor);
+      if (!schema.uuid(stored.id)) throw Error('上传结果未确认，请先刷新资源中心。');
+      return stored.id;
+    }
+    Community_CheckActor(actor);
     var path = actor.id + '/' + crypto.randomUUID() + '.' + schema.mime[file.type];
     if(file.size>6*1024*1024)await window.CommunityUpload.upload(file,{url:window.BlogConfig.SUPABASE_URL,anonKey:window.BlogConfig.SUPABASE_PUBLISHABLE_KEY,path:path,session:async function(){return value(await db.auth.getSession()).session;},checkIdentity:function(){Community_CheckActor(actor);}});
     else value(await db.storage.from('community-assets').upload(path,file,{contentType:file.type,upsert:false}));
@@ -85,6 +94,12 @@
   }
   async function signedAsset(id) {
     var actor=Community_CaptureActor(),db=await client();Community_CheckActor(actor);
+    if (window.CommunityStorage && await window.CommunityStorage.enabled()) {
+      Community_CheckActor(actor);
+      var link = await window.CommunityStorage.sign(id);
+      Community_CheckActor(actor);
+      return link;
+    }
     var asset=value(await db.from('user_assets').select('id,original_name,mime_type,object_path').eq('id',id).maybeSingle());
     if (!asset) throw Error('资源不可访问。');
     Community_CheckActor(actor);var issuedAt=Date.now();var result=value(await db.storage.from('community-assets').createSignedUrl(asset.object_path,60));Community_CheckActor(actor);if(Date.now()>=issuedAt+60000)throw Error('链接已过期，请重试。');
@@ -115,7 +130,17 @@
     assetsPage:function(search,kind,offset){return rpc('community_assets_page',{p_search:search,p_kind:kind,p_limit:20,p_offset:offset});},
     renameAsset:function(id,name){return rpc('community_rename_asset',{p_asset_id:id,p_name:name});},
     assetReferences:function(id,offset){return rpc('community_asset_references',{p_asset_id:id,p_limit:20,p_offset:offset});},
-    deleteAsset:function(id){return removePrivate('community_prepare_asset_delete',{p_asset_id:id});},
+    deleteAsset:async function(id){
+      var actor=Community_CaptureActor();
+      if(window.CommunityStorage && await window.CommunityStorage.enabled()){
+        Community_CheckActor(actor);
+        await window.CommunityStorage.request({action:'delete',id:id});
+        Community_CheckActor(actor);
+        return;
+      }
+      Community_CheckActor(actor);
+      return removePrivate('community_prepare_asset_delete',{p_asset_id:id});
+    },
     orphans:function(offset){return rpc('community_orphan_assets',{p_limit:20,p_offset:offset});},
     deleteOrphan:function(id){return removePrivate('community_prepare_orphan_delete',{p_object_id:id});},
     submit:function (id) {return Community_PublishMutation('community_submit_revision',{p_revision_id:id});},listReviews:listReviews,

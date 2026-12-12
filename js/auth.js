@@ -7,6 +7,9 @@
   var role = 'guest';
   var loading = null;
   var refreshing = null;
+  var refreshingToken = null;
+  var verifiedToken = null;
+  var verifiedAt = 0;
   var revision = 0;
   var signedOut = false;
   var verifiedVisitor = null;
@@ -31,6 +34,15 @@
   function Auth_ClearSiteVisitor() {
     verifiedVisitor = null;
     visitAttempt = null;
+    verifiedToken = null;
+  }
+
+  function Auth_DiscardIdentity() {
+    revision++;
+    user = null; role = 'guest';
+    refreshing = null; refreshingToken = null;
+    Auth_ClearSiteVisitor();
+    notify();
   }
 
   async function Auth_RecordSiteVisit(retrying) {
@@ -56,17 +68,37 @@
     }
   }
 
-  function refresh() {
-    // SDK INITIAL_SESSION/SIGNED_IN events may overlap ready()/signIn().
-    // All callers must await the same verified identity before gating pages.
-    if (!refreshing) refreshing = refreshIdentity().finally(function () { refreshing = null; });
-    return refreshing;
-  }
-  async function refreshIdentity() {
-    if (!client || signedOut) { user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); return; }
+  async function refresh(force) {
+    if (!client || signedOut) return;
+    var generation = revision;
+    var token;
+    try {
+      // A locally stored token only identifies the verification request. The Auth
+      // server supplies the user and the role comes from the protected database.
+      token = check(await client.auth.getSession()).session?.access_token;
+    } catch (error) {
+      if (generation === revision) Auth_DiscardIdentity();
+      throw error;
+    }
+    if (signedOut) return;
+    if (generation !== revision) return refreshing;
+    if (!token) {
+      Auth_DiscardIdentity();
+      return;
+    }
+    if (refreshing && refreshingToken === token) return refreshing;
+    if (!force && verifiedToken === token && Date.now() - verifiedAt < 60000) return;
     var attempt = ++revision;
+    refreshingToken = token;
+    var pending = refreshIdentity(token, attempt).finally(function () {
+      if (refreshing === pending) { refreshing = null; refreshingToken = null; }
+    });
+    refreshing = pending;
+    return pending;
+  }
+  async function refreshIdentity(token, attempt) {
     var result;
-    try { result = await client.auth.getUser(); }
+    try { result = await client.auth.getUser(token); }
     catch (error) { result = { error: error }; }
     if (attempt !== revision || signedOut) return;
     // A configured public page has no session until an invited user logs in.
@@ -90,6 +122,8 @@
     }
     if (attempt !== revision || signedOut) return;
     user = nextUser; role = nextRole;
+    verifiedToken = nextUser ? token : null;
+    verifiedAt = Date.now();
     notify();
   }
   function ready() {
@@ -110,9 +144,14 @@
         client = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_PUBLISHABLE_KEY, {
           auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
         });
-        client.auth.onAuthStateChange(function (event) {
-          if (event === 'SIGNED_OUT') { revision++; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify(); }
-          setTimeout(function () { refresh().catch(function () { /* refresh already clears invalid identity */ }); }, 0);
+        client.auth.onAuthStateChange(function (event, session) {
+          if (event === 'SIGNED_OUT') { Auth_DiscardIdentity(); return; }
+          // Invalidate private UI immediately when another tab changes accounts.
+          if (session?.user?.id && ((user && user.id !== session.user.id) ||
+              (refreshing && refreshingToken !== session.access_token))) {
+            Auth_DiscardIdentity();
+          }
+          setTimeout(function () { refresh(event === 'USER_UPDATED' || event === 'MFA_CHALLENGE_VERIFIED').catch(function () { /* invalid identity is cleared */ }); }, 0);
         });
       }
       await refresh();
@@ -131,7 +170,7 @@
     requireAdmin: function () { requireUser(); if (role !== 'admin') throw new Error('仅管理员可执行此操作。'); },
     signIn: async function (email, password) { await ready(); check(await requireClient().auth.signInWithPassword({ email: email, password: password })); signedOut = false; await refresh(); },
     signOut: async function () {
-      signedOut = true; revision++; user = null; role = 'guest'; Auth_ClearSiteVisitor(); notify();
+      signedOut = true; Auth_DiscardIdentity();
       if (client) check(await client.auth.signOut({ scope: 'local' }));
     },
     resetPassword: async function (email) { await ready(); check(await requireClient().auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html?reset=1', config.SITE_BASE_URL).href })); },

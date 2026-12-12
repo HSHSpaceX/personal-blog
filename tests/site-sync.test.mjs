@@ -20,13 +20,13 @@ function Sync_Request({ method = 'POST', requestOrigin = origin, siteOrigin = or
   return new Request(siteOrigin + route, { method, headers, body });
 }
 
-test('Pages routes only sync API traffic to the Worker and keeps the button in the admin-only settings panel', async () => {
+test('Pages routes the sync and storage APIs and keeps the sync button in the admin-only settings panel', async () => {
   const [routeFile, account, workflow] = await Promise.all([
     readFile(new URL('../_routes.json', import.meta.url), 'utf8'),
     readFile(new URL('../account.html', import.meta.url), 'utf8'),
     readFile(new URL('../.github/workflows/sync-community-public.yml', import.meta.url), 'utf8')
   ]);
-  assert.deepEqual(JSON.parse(routeFile), { version: 1, include: [route], exclude: [] });
+  assert.deepEqual(JSON.parse(routeFile), { version: 1, include: [route, '/api/community-storage'], exclude: [] });
   const panel = account.match(/<section\b[^>]*\bid="site-settings"[^>]*>[\s\S]*?<\/section>/)?.[0] || '';
   assert.match(panel, /data-admin-panel="true"/);
   assert.match(panel, /<button[^>]*\bid="siteSyncTrigger"[^>]*\bdisabled/);

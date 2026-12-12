@@ -99,6 +99,13 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
       'community_coin_statement','community_grant_points','community_target_points','community_comment_points',
       'community_points_sent','community_point_totals','community_profile_facts','community_record_site_visit',
       'community_queue_sync_request','community_claim_sync_request',
+      'community_storage_set_project','community_guard_remote_asset','community_lock_asset_original',
+      'community_storage_commit_move','community_storage_finish_move','community_storage_enable_gateway',
+      'community_storage_gateway_enabled','community_storage_pending_delete_bytes','community_storage_usage',
+      'community_storage_quota','community_storage_reserve','community_storage_finalize',
+      'community_storage_recover_uploads','community_storage_cancel','community_remember_published_assets',
+      'community_get_asset_delete_plan','community_asset_delete_plan','community_prepare_library_removal','community_finish_remote_asset_delete',
+      'community_storage_is_move_source','community_storage_cleanup_target','community_prepare_library_removal_locked',
       'community_guard_comment_trash','community_create_album','community_public_target_before_deletion','community_review_count','community_capabilities','community_create_draft','community_delete_moment','community_deleted_export','community_guard_deleted_content','community_guard_new_category','community_release_preflight','community_restore_comment','community_review_entry','community_review_queue','private_object_can_insert','private_object_finish_deletes','private_object_guard_registration','private_object_prepare_delete',
       'is_admin', 'is_admin_id', 'on_auth_user_created', 'like_counts', 'follower_count', 'user_like_count',
       'notify_comment_approved', 'notify_comment_reply', 'notify_comment_like', 'notify_follow',
@@ -123,6 +130,14 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
     for (const role of ['anon','authenticated']) {
       const privileges=await db.query("select has_function_privilege($1,'public.community_check_document_cover()','EXECUTE') allowed",[role]);
       assert.equal(privileges.rows[0].allowed,false); assertions++;
+      for (const rpc of ['community_storage_set_project(text,text,text)','community_storage_commit_move(uuid,uuid,uuid,text)',
+        'community_storage_enable_gateway()','community_storage_reserve(uuid,uuid,text,text,text,bigint)',
+        'community_storage_finalize(uuid)','community_storage_cancel(uuid)','community_prepare_library_removal(uuid,uuid,text,uuid)',
+        'community_finish_remote_asset_delete(uuid,uuid)','community_get_asset_delete_plan(uuid,uuid)',
+        'community_prepare_library_removal_locked(uuid,uuid,text,uuid)','community_storage_cleanup_target(uuid,uuid)']) {
+        assert.equal((await db.query('select has_function_privilege($1,$2,\'EXECUTE\') ok',[role,'public.'+rpc])).rows[0].ok,false,rpc);
+        assertions++;
+      }
     }
     // Auth deletion must preserve legacy content and clear FK identities even
     // when the account has a reply to its own pending comment.
