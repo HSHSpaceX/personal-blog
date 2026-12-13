@@ -4212,16 +4212,27 @@ a.tag-chip:hover {
 }
 
 .archive-cat-icon {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--glass-border);
+}
+/* 分类页英雄卡标题行 + 类目图标 */
+.cat-hero-title { display: flex; align-items: center; gap: 12px; }
+.cat-hero-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   overflow: hidden;
   flex: 0 0 auto;
   background: linear-gradient(135deg, var(--glass-selected-fill), var(--glass-shade));
   border: 1px solid var(--glass-border);
   box-shadow: inset 0 1px 0 var(--glass-shine);
 }
+.cat-hero-icon img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
 
 .archive-cat-icon img {
   width: 100%;

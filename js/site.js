@@ -545,9 +545,8 @@
           var count = counts[cat.name] || 0;
           var commentCount = commentCounts[cat.name] || 0;
           return '<a class="archive-cat-row" href="' + categoryUrl(cat.name) + '">' +
-            '<div class="archive-cat-info"><div class="archive-cat-head">' +
-            (cat.icon ? '<span class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></span>' : '') +
-            '<strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
+            (cat.icon ? '<div class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></div>' : '') +
+            '<div class="archive-cat-info"><div class="archive-cat-head"><strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
             (commentCount ? '<span class="archive-cat-new">' + commentCount + ' 条评论</span>' : '') + '</div>' +
             (cat.desc ? '<p class="archive-cat-desc">' + escapeHtml(cat.desc) + '</p>' : '') +
             (count ? '<p class="cat-card-count">' + count + ' 篇文章</p>' : '<p class="archive-empty">暂无文章</p>') +
@@ -579,6 +578,12 @@
         groups.forEach(function (g) { (g.cats || []).forEach(function (c) { if (c.name === activeCategory) heroCat = c; }); });
         var heroName = document.getElementById('catHeroName');
         if (heroName) heroName.textContent = activeCategory;
+        var heroIcon = document.getElementById('catHeroIcon');
+        if (heroIcon) {
+          var iconImg = heroIcon.querySelector('img');
+          if (heroCat && heroCat.icon && iconImg) { iconImg.src = heroCat.icon; heroIcon.hidden = false; }
+          else heroIcon.hidden = true;
+        }
         var heroDesc = document.getElementById('catHeroDesc');
         if (heroDesc) { heroDesc.textContent = (heroCat && heroCat.desc) || ''; heroDesc.hidden = !heroDesc.textContent; }
         var heroPosts = document.getElementById('catStatPosts');
