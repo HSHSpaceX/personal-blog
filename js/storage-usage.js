@@ -2,7 +2,7 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  var generation = 0, latestRead = 0, owner = '', loading = false, submitting = false;
+  var generation = 0, latestRead = 0, owner = '', loading = false, submitting = false, registryReady = false;
   var kinds = {'community-assets': '个人素材', 'published-media': '发布副本'};
 
   function Storage_FormatBytes(bytes) {
@@ -30,8 +30,8 @@
   function Storage_Current(ticket) { return ticket === generation && owner && owner === Storage_Identity(); }
   function Storage_Canonical() { return new URL(window.BlogConfig.SITE_BASE_URL).origin === location.origin; }
   function Storage_Controls() {
-    $('storageProjectFields').disabled = !owner || submitting || !Storage_Canonical();
-    $('storageRefresh').disabled = !owner || loading || !Storage_Canonical();
+    $('storageProjectFields').disabled = !owner || !registryReady || loading || submitting || !Storage_Canonical();
+    $('storageRefresh').disabled = !owner || loading || submitting || !Storage_Canonical();
   }
 
   function Storage_RenderLive(rows) {
@@ -69,6 +69,7 @@
       if (!Storage_Current(ticket) || read !== latestRead) return;
       if (!Array.isArray(report.projects) || !report.projects.length) throw Error('Invalid report');
       Storage_RenderLive(report.projects);
+      registryReady = true;
       if (report.projects.some(function (row) { return row.error; })) {
         Storage_Status('storageStatus', '部分存储桶无法读取，可参考下方带日期的每日快照。', 'err');
         $('storageSnapshot').open = true;
@@ -77,9 +78,11 @@
       Storage_Status('storageStatus', '用量按存储桶统计。套餐额度与本月流量可在 Supabase 组织的 Usage 页面查看。');
     } catch (error) {
       if (!Storage_Current(ticket) || read !== latestRead) return;
+      registryReady = false;
+      $('storageProjectSecret').value = '';
       $('storageLive').replaceChildren();
       var reason = window.CommunityStorage.adminMessage?.(error) || '暂未读到最新用量，请稍后刷新。';
-      Storage_Status('storageStatus', reason + '下方每日快照仅供参考。', 'err');
+      Storage_Status('storageStatus', reason + '下方每日快照仅供参考。刷新用量并读到项目清单后，才可添加项目。', 'err');
       $('storageSnapshot').open = true;
     } finally {
       if (Storage_Current(ticket) && read === latestRead) { loading = false; Storage_Controls(); }
@@ -88,7 +91,10 @@
 
   async function Storage_Register(event) {
     event.preventDefault();
-    if (submitting || !Storage_Current(generation) || !Storage_Canonical()) return;
+    if (submitting || loading || !registryReady || !Storage_Current(generation) || !Storage_Canonical()) {
+      $('storageProjectSecret').value = '';
+      return;
+    }
     var ref = $('storageProjectRef').value.trim(), kind = $('storageProjectKind').value;
     if (!Object.hasOwn(kinds, kind) || !/^[a-z0-9]{20}$/.test(ref) || !$('storageProjectSecret').value.trim()) {
       Storage_Status('storageRegisterStatus', '请填写项目编号及该项目的服务端密钥。', 'err');
@@ -150,6 +156,7 @@
     owner = next;
     loading = false;
     submitting = false;
+    registryReady = false;
     $('storageProjectForm').reset();
     $('storageProjectSecret').value = '';
     $('storageSnapshot').open = false;

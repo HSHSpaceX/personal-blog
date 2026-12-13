@@ -1,4 +1,5 @@
 name: Move private community assets to Blog media
+run-name: ${{ inputs.mode == 'check-gateway' && 'Check Pages storage credentials (read-only)' || format('Community assets - {0}', inputs.mode) }}
 on:
   workflow_dispatch:
     inputs:
@@ -20,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   migrate:
+    name: ${{ inputs.mode == 'check-gateway' && 'Check storage access' || 'Process community assets' }}
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -30,7 +32,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify Pages credentials without accessing private files
+        if: inputs.mode == 'check-gateway'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/move-community-assets.mjs check-gateway
       - name: Process registered private originals
+        if: inputs.mode != 'check-gateway'
         env:
           MOVE_MODE: ${{ inputs.mode }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
