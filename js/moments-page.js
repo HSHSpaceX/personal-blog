@@ -291,6 +291,17 @@
       '</article>';
     }).join('');
     document.dispatchEvent(new Event('moments-feed-render'));
+    /* 不展开评论也显示浏览量：只读拉取每条当前计数。 */
+    if (window.PageViews) {
+      list.querySelectorAll('[data-moment-views]').forEach(function (chip) {
+        window.PageViews.count('moment:' + chip.getAttribute('data-moment-views')).then(function (n) {
+          if (typeof n !== 'number') return;
+          var count = chip.querySelector('[data-moment-view-count]');
+          if (count) count.textContent = String(n);
+          chip.hidden = false;
+        });
+      });
+    }
     refreshLikeCounts();
     Moment_RefreshCounts();
     if (window.SiteLightbox) window.SiteLightbox.watch(list);
@@ -306,23 +317,13 @@
       }
       var commentBtn = event.target.closest('[data-comments]');
       if (commentBtn) {
-        var cid = commentBtn.getAttribute('data-comments');
-        var panel = document.getElementById('comments-' + cid);
-        var opening = !panel || panel.hidden;
-        toggleComments(cid);
-        if (opening) Moment_ReportView(commentBtn.closest('.moment-card'));
+        toggleComments(commentBtn.getAttribute('data-comments'));
         return;
       }
-      /* 点击动态卡片空白处（非控件、非选文字）= 打开这条动态，记一次浏览。 */
+      /* 点击动态卡片空白处（非控件、非选文字）= 记一次浏览；不自动展开评论。 */
       var card = event.target.closest('.moment-card');
       if (card && !event.target.closest('button, a, input, textarea, video, select') && !(window.getSelection && String(window.getSelection()).length)) {
-        var comment = card.querySelector('[data-comments]');
-        if (comment) {
-          var cid2 = comment.getAttribute('data-comments');
-          var panel2 = document.getElementById('comments-' + cid2);
-          if (panel2 && panel2.hidden) toggleComments(cid2);
-          Moment_ReportView(card);
-        }
+        Moment_ReportView(card);
         return;
       }
       var toggleBtn = event.target.closest('.comment-collapse-toggle');

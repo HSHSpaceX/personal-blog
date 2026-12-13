@@ -33,6 +33,23 @@
       .then(function (value) { return typeof value === 'number' ? value : null; })
       .catch(function () { return null; });
   }
+  /* 只读当前计数（不累加）：无行返回 0，后端不可用返回 null。 */
+  function count(key) {
+    var config = root.BlogConfig;
+    if (!config || !config.SUPABASE_URL || !root.fetch) return Promise.resolve(null);
+    var url = config.SUPABASE_URL + '/rest/v1/page_views?select=views&page_key=eq.' + encodeURIComponent(key) + '&limit=1';
+    return root.fetch(url, {
+      headers: {
+        apikey: config.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: 'Bearer ' + config.SUPABASE_PUBLISHABLE_KEY
+      }
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (rows) {
+        if (rows === null) return null;
+        return Array.isArray(rows) && rows.length ? Number(rows[0].views) : 0;
+      })
+      .catch(function () { return null; });
+  }
   function showPageCount(count) {
     root.document.querySelectorAll('[data-page-views]').forEach(function (el) {
       el.textContent = String(count);
@@ -48,7 +65,7 @@
     if (!key) return;
     hit(key).then(function (n) { if (typeof n === 'number') showPageCount(n); });
   }
-  root.PageViews = { hit: hit };
+  root.PageViews = { hit: hit, count: count };
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', init);
   else init();
 })(typeof window === 'object' ? window : globalThis);
