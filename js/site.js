@@ -468,7 +468,12 @@
     var specialEl = document.getElementById('dashSpecialList');
     var specialCard = document.getElementById('communitySpecial');
     if (!latestEl && !repliesEl && !featuredEl && !specialEl && !specialCard) return;
-    var sorted = posts.slice().sort(Featured_CompareDate);
+    /* 卡片内条目自上而下按新→旧（以展示日期 date 排序）。 */
+    var sorted = posts.slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || '')) ||
+        String(b.published_at || '').localeCompare(String(a.published_at || '')) ||
+        String(a.slug).localeCompare(String(b.slug));
+    });
     var postRow = function (post) {
       return Dash_Item(postUrl(post.slug), Dash_Avatar(post), post.title, formatDate(post.date));
     };
@@ -540,8 +545,9 @@
           var count = counts[cat.name] || 0;
           var commentCount = commentCounts[cat.name] || 0;
           return '<a class="archive-cat-row" href="' + categoryUrl(cat.name) + '">' +
-            (cat.icon ? '<div class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></div>' : '') +
-            '<div class="archive-cat-info"><div class="archive-cat-head"><strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
+            '<div class="archive-cat-info"><div class="archive-cat-head">' +
+            (cat.icon ? '<span class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></span>' : '') +
+            '<strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
             (commentCount ? '<span class="archive-cat-new">' + commentCount + ' 条评论</span>' : '') + '</div>' +
             (cat.desc ? '<p class="archive-cat-desc">' + escapeHtml(cat.desc) + '</p>' : '') +
             (count ? '<p class="cat-card-count">' + count + ' 篇文章</p>' : '<p class="archive-empty">暂无文章</p>') +
