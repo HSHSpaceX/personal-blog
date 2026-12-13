@@ -165,6 +165,18 @@
     if (num) num.textContent = String(commentCount(id));
   }
 
+  /* 点开动态记一次浏览：上报并更新该条的浏览量芯片。 */
+  function Moment_ReportView(card) {
+    var chip = card && card.querySelector('[data-moment-views]');
+    if (!chip || !window.PageViews) return;
+    window.PageViews.hit('moment:' + chip.getAttribute('data-moment-views')).then(function (n) {
+      if (typeof n !== 'number') return;
+      var count = chip.querySelector('[data-moment-view-count]');
+      if (count) count.textContent = String(n);
+      chip.hidden = false;
+    });
+  }
+
   function toggleComments(id) {
     var panel = document.getElementById('comments-' + id);
     if (!panel) return;
@@ -294,7 +306,23 @@
       }
       var commentBtn = event.target.closest('[data-comments]');
       if (commentBtn) {
-        toggleComments(commentBtn.getAttribute('data-comments'));
+        var cid = commentBtn.getAttribute('data-comments');
+        var panel = document.getElementById('comments-' + cid);
+        var opening = !panel || panel.hidden;
+        toggleComments(cid);
+        if (opening) Moment_ReportView(commentBtn.closest('.moment-card'));
+        return;
+      }
+      /* 点击动态卡片空白处（非控件、非选文字）= 打开这条动态，记一次浏览。 */
+      var card = event.target.closest('.moment-card');
+      if (card && !event.target.closest('button, a, input, textarea, video, select') && !(window.getSelection && String(window.getSelection()).length)) {
+        var comment = card.querySelector('[data-comments]');
+        if (comment) {
+          var cid2 = comment.getAttribute('data-comments');
+          var panel2 = document.getElementById('comments-' + cid2);
+          if (panel2 && panel2.hidden) toggleComments(cid2);
+          Moment_ReportView(card);
+        }
         return;
       }
       var toggleBtn = event.target.closest('.comment-collapse-toggle');

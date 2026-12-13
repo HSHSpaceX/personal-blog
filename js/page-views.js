@@ -42,27 +42,13 @@
       el.hidden = false;
     });
   }
-  /* 动态页：每条动态一个计数芯片。 */
-  function reportMoments() {
-    root.document.querySelectorAll('[data-moment-views]').forEach(function (el) {
-      if (el.dataset.momentViewReported) return;
-      el.dataset.momentViewReported = '1';
-      hit('moment:' + el.getAttribute('data-moment-views')).then(function (n) {
-        if (typeof n !== 'number') return;
-        var count = el.querySelector('[data-moment-view-count]');
-        if (count) count.textContent = String(n);
-        el.hidden = false;
-      });
-    });
-  }
+  /* 动态/画册的逐条计数由各自页面在「点开」时调用 PageViews.hit 上报。 */
   function init() {
-    root.document.addEventListener('moments-feed-render', reportMoments);
-    reportMoments();
     var key = pageKey();
     if (!key) return;
     hit(key).then(function (n) { if (typeof n === 'number') showPageCount(n); });
   }
-  root.PageViews = { hit: hit, reportMoments: reportMoments };
+  root.PageViews = { hit: hit };
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', init);
   else init();
 })(typeof window === 'object' ? window : globalThis);
