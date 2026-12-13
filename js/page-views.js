@@ -15,7 +15,6 @@
     }
     var post = /\/posts\/([^/]+?)(?:\.html)?$/.exec(path);
     if (post) return 'post:' + post[1];
-    if (/\/gallery(?:\.html)?$/.test(path)) return 'gallery';
     return null;
   }
   function hit(key) {

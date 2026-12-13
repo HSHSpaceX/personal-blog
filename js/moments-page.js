@@ -317,15 +317,15 @@
       }
       var commentBtn = event.target.closest('[data-comments]');
       if (commentBtn) {
-        toggleComments(commentBtn.getAttribute('data-comments'));
+        var cid = commentBtn.getAttribute('data-comments');
+        var panel = document.getElementById('comments-' + cid);
+        var opening = !panel || panel.hidden;
+        toggleComments(cid);
+        /* 点评论才记一次浏览。 */
+        if (opening) Moment_ReportView(commentBtn.closest('.moment-card'));
         return;
       }
-      /* 点击动态卡片空白处（非控件、非选文字）= 记一次浏览；不自动展开评论。 */
-      var card = event.target.closest('.moment-card');
-      if (card && !event.target.closest('button, a, input, textarea, video, select') && !(window.getSelection && String(window.getSelection()).length)) {
-        Moment_ReportView(card);
-        return;
-      }
+
       var toggleBtn = event.target.closest('.comment-collapse-toggle');
       if (toggleBtn) {
         var repliesDiv = toggleBtn.nextElementSibling;

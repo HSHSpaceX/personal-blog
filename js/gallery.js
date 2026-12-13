@@ -114,17 +114,7 @@
     $('albumTitle').textContent = album.title;
     document.title=album.title+' - 拾光手记';
     Gallery_Metadata(album);
-    /* 点开画册记一次浏览。 */
-    if (window.PageViews) {
-      window.PageViews.hit('gallery:album:' + album.id).then(function (n) {
-        if (typeof n !== 'number') return;
-        var chip = $('albumViews');
-        if (!chip) return;
-        var count = chip.querySelector('[data-album-view-count]');
-        if (count) count.textContent = String(n);
-        chip.hidden = false;
-      });
-    }
+
     if(album.visibility!=='private'){
       var encourage=window.Encouragements;
       if(encourage)actions.append(encourage.shareButton(albumURL(album),album.title,'分享这本图册'),encourage.contentButton('album',album));
