@@ -3,11 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Stage private copies, verify current inventory, switch locations, or clean up retained originals
+        description: Check Pages access (read only), stage copies, verify inventory, switch locations or clean up originals
         required: true
         type: choice
         default: stage
         options:
+          - check-gateway
           - stage
           - verify
           - move

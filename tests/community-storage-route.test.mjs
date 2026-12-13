@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { onRequest, Storage_Register } from '../functions/api/community-storage.js';
 import { Storage_IsServerKey, Storage_LoadProjects, Storage_ReadinessProof, Storage_SealKey } from '../lib/community-storage.mjs';
-import { Storage_MoveOne } from '../scripts/move-community-assets.mjs';
+import { Storage_Main, Storage_MoveOne } from '../scripts/move-community-assets.mjs';
 import { SITE_BASE_URL, SUPABASE_URL } from '../site.config.mjs';
 
 const origin = new URL(SITE_BASE_URL).origin;
@@ -44,6 +44,7 @@ function Storage_Mock(t, handler) {
     if (endpoint.origin === media) {
       assert.equal(opts.headers.apikey, key);
       assert.equal(opts.headers.Authorization, undefined);
+      assert.equal(opts.headers['User-Agent'], 'hsh-personal-blog-storage/1.0');
     }
     return handler(endpoint,opts);
   });
@@ -221,6 +222,37 @@ test('only the matching deployed gateway can prove readiness to the move workflo
   assert.equal((await onRequest({request:request('bad'),env})).status,403);
   const response = await onRequest({request:request(await Storage_ReadinessProof(primaryKey,id,'probe')),env});
   assert.deepEqual(await response.json(),{proof:await Storage_ReadinessProof(primaryKey,id,'ready')});
+});
+test('gateway diagnostic reads one registry row and proves the binding without media access or writes',async t => {
+  const config = {
+    GITHUB_ACTIONS:'true', GITHUB_REF:'refs/heads/main', GITHUB_EVENT_NAME:'workflow_dispatch',
+    SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY:key
+  };
+  let binding = key;
+  const calls = [];
+  t.mock.method(globalThis,'fetch',async (url,opts) => {
+    const endpoint = new URL(url);
+    calls.push(endpoint.pathname);
+    assert.equal(opts.redirect,'error');
+    if (endpoint.origin === SUPABASE_URL) {
+      assert.equal(endpoint.search,'?select=id&limit=1');
+      assert.equal(opts.method || 'GET','GET');
+      assert.equal(opts.headers['User-Agent'],'hsh-personal-blog-storage/1.0');
+      assert.equal(opts.headers.Authorization,undefined);
+      return Response.json([]);
+    }
+    assert.equal(endpoint.origin,origin);
+    assert.equal(opts.method,'POST');
+    assert.ok(endpoint.searchParams.has('readiness'));
+    assert.ok(!JSON.stringify(opts.headers).includes(key));
+    assert.equal(opts.body,undefined);
+    return onRequest({request:new Request(endpoint,opts),env:{SUPABASE_SERVICE_ROLE_KEY:binding}});
+  });
+  await assert.rejects(Storage_Main('check-gateway',{...config,GITHUB_REF:'refs/heads/other'}),/RUN_FROM_MAIN/);
+  await Storage_Main('check-gateway',config);
+  binding = primaryKey;
+  await assert.rejects(Storage_Main('check-gateway',config),/PAGES_PRIMARY_KEY_NOT_MATCHED/);
+  assert.deepEqual(calls,Array(2).fill(['/rest/v1/community_storage_projects','/api/community-storage']).flat());
 });
 test('remote upload reserves actual owner and byte length then finalizes after immutable write',async t => {
   const calls = [];

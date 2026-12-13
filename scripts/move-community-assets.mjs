@@ -40,7 +40,9 @@ async function Storage_ConfirmGateway(primary) {
   const endpoint = new URL('/api/community-storage', SITE_BASE_URL);
   endpoint.searchParams.set('readiness', nonce);
   const probe = await fetch(endpoint, { method:'POST', headers:{ Origin:endpoint.origin, 'X-Storage-Probe':await Storage_ReadinessProof(primary.key, nonce, 'probe') }, redirect:'error', signal:AbortSignal.timeout(15000) });
-  if (!probe.ok || (await probe.json()).proof !== await Storage_ReadinessProof(primary.key, nonce, 'ready')) Storage_Error('PAGES_STORAGE_GATEWAY_NOT_READY');
+  const data = await probe.json().catch(() => null);
+  if (probe.status === 403 && data?.code === 'probe_unavailable') Storage_Error('PAGES_PRIMARY_KEY_NOT_MATCHED');
+  if (!probe.ok || data?.proof !== await Storage_ReadinessProof(primary.key, nonce, 'ready')) Storage_Error('PAGES_STORAGE_GATEWAY_NOT_READY');
 }
 
 async function Storage_CopyAndVerify(primary, destination, asset) {
@@ -210,14 +212,21 @@ export async function Storage_CleanupOne(primary, destination, moved) {
   await Storage_Command(primary, 'community_storage_finish_move', { p_asset:moved.asset_id, p_source_object:moved.source_object_id });
 }
 
-async function Storage_Main(mode) {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REF !== 'refs/heads/main' ||
-      process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !['stage','verify','move','cleanup'].includes(mode)) Storage_Error('RUN_FROM_MAIN_MANUAL_WORKFLOW');
-  const primary = { url:SUPABASE_URL, key:process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() };
-  const destination = { url:Storage_ProjectURL(destinationRef), key:process.env.MEDIA_SUPABASE_SERVICE_ROLE_KEY?.trim() };
-  if (process.env.SUPABASE_URL?.trim().replace(/\/$/,'') !== primary.url ||
-      process.env.MEDIA_SUPABASE_URL?.trim().replace(/\/$/,'') !== destination.url ||
-      !Storage_IsServerKey(primary.key,new URL(primary.url).hostname.split('.')[0]) ||
+export async function Storage_Main(mode, env = process.env) {
+  if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REF !== 'refs/heads/main' ||
+      env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !['check-gateway','stage','verify','move','cleanup'].includes(mode)) Storage_Error('RUN_FROM_MAIN_MANUAL_WORKFLOW');
+  const primary = { url:SUPABASE_URL, key:env.SUPABASE_SERVICE_ROLE_KEY?.trim() };
+  if (env.SUPABASE_URL?.trim().replace(/\/$/,'') !== primary.url ||
+      !Storage_IsServerKey(primary.key,new URL(primary.url).hostname.split('.')[0])) Storage_Error('CHECK_PINNED_PROJECTS_AND_KEYS');
+  if (mode === 'check-gateway') {
+    // Check one small registry read and the existing signed Pages challenge only.
+    await Storage_Query(primary, 'community_storage_projects?select=id&limit=1');
+    await Storage_ConfirmGateway(primary);
+    console.log('PAGES_PRIMARY_KEY_MATCHED');
+    return;
+  }
+  const destination = { url:Storage_ProjectURL(destinationRef), key:env.MEDIA_SUPABASE_SERVICE_ROLE_KEY?.trim() };
+  if (env.MEDIA_SUPABASE_URL?.trim().replace(/\/$/,'') !== destination.url ||
       !Storage_IsServerKey(destination.key,destinationRef)) Storage_Error('CHECK_PINNED_PROJECTS_AND_KEYS');
   if (mode === 'stage') {
     const { count, bytes } = await Storage_Stage(primary,destination);
