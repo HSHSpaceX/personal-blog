@@ -13,7 +13,7 @@
       if (tag) return 'archive:tag:' + tag;
       return 'archive';
     }
-    var post = /\/posts\/([^/]+)\.html$/.exec(path);
+    var post = /\/posts\/([^/]+?)(?:\.html)?$/.exec(path);
     if (post) return 'post:' + post[1];
     if (/\/gallery(?:\.html)?$/.test(path)) return 'gallery';
     return null;
