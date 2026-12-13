@@ -543,6 +543,7 @@
             (cat.icon ? '<div class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></div>' : '') +
             '<div class="archive-cat-info"><div class="archive-cat-head"><strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
             (commentCount ? '<span class="archive-cat-new">' + commentCount + ' 条评论</span>' : '') + '</div>' +
+            (cat.desc ? '<p class="archive-cat-desc">' + escapeHtml(cat.desc) + '</p>' : '') +
             (count ? '<p class="cat-card-count">' + count + ' 篇文章</p>' : '<p class="archive-empty">暂无文章</p>') +
             '<span class="capsule-slot" data-cat="' + escapeHtml(cat.name) + '"></span>' +
             '</div></a>';

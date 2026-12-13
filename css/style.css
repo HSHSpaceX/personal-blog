@@ -4151,22 +4151,35 @@ a.tag-chip:hover {
 }
 
 .archive-cat-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 16px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 16px;
   color: inherit;
   text-decoration: none;
-  transition: background 0.15s ease;
-  border-radius: 14px;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 8px 24px var(--glass-glow);
+  overflow: hidden;
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.archive-cat-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 10% -10%, var(--glass-shine), transparent 55%);
+  opacity: .55;
 }
 
 .archive-cat-row:hover {
-  background: var(--glass-strong);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  border-color: var(--glass-selected-border);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 14px 34px var(--glass-glow);
 }
 
 .archive-cat-head,
@@ -4230,6 +4243,15 @@ a.tag-chip:hover {
 .archive-cat-head strong {
   font-size: 16px;
   font-weight: 700;
+}
+
+.archive-cat-desc {
+  position: relative;
+  z-index: 2;
+  margin: 2px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
 }
 
 .archive-cat-count {
