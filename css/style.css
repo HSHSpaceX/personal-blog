@@ -5366,3 +5366,16 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* SEO 静态兜底链接：仅对爬虫可见，视觉上完全隐藏 */
+.seo-static-links {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

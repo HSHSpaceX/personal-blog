@@ -107,7 +107,7 @@ for (const [file, route, title, description] of publicPages) {
     title, description, address: url(route), image: url('assets/covers/cover-travel.jpg')
   });
   if (file === 'index.html') output = staticLinks(output, 'postGrid', fallback);
-  if (file === 'archive.html') output = staticLinks(output, 'archiveCategories', fallback);
+  if (file === 'archive.html') output = one(output, new RegExp('(<div[^>]*id="archiveCategories"[^>]*>)[\\s\\S]*?(<\\/div>)'), (match, open) => open + '\n<div class="seo-static-links" aria-hidden="true">\n' + fallback + '\n</div>', 'archiveCategories');
   if (file === 'timeline.html') output = staticLinks(output, 'timelineList', fallback);
   if (file === 'featured.html') output = staticLinks(output, 'featuredGrid', posts.filter(p=>p.featured).map(post=>`<a href="${html(postPath(post))}">${html(post.title)}</a>`).join('\n'));
   if(siteCopy&&file==='index.html')for(const key of ['introTitle','introText','aboutTitle','aboutText'])output=one(output,new RegExp('(<(?:h1|h2|p)[^>]*id="'+key+'"[^>]*>)[\\s\\S]*?(</(?:h1|h2|p)>)'),(_,start,end)=>start+html(siteCopy[key])+end,key);
