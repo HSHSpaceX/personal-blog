@@ -27,7 +27,8 @@ test('staging paginates owner-registered originals and rechecks existing immutab
   t.mock.method(globalThis,'fetch',async (url,opts) => {
     const endpoint = new URL(url);
     const route = endpoint.pathname;
-    assert.equal(opts.redirect,'error');
+    // Bucket verification shares the Pages transport. The CLI uses native fetch.
+    assert.equal(opts.redirect,route.startsWith('/storage/v1/bucket')?'manual':'error');
     if(endpoint.origin === primary.url) {
       assert.equal(opts.headers.apikey,primary.key);
       assert.equal(opts.method,undefined,'source only receives read requests');

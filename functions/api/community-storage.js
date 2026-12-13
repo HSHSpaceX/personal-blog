@@ -1,5 +1,5 @@
 import { GITHUB_OWNER, SITE_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../site.config.mjs';
-import { Storage_Headers, Storage_IsServerKey, Storage_LoadProjects, Storage_ProjectURL, Storage_ReadinessProof, Storage_SealKey, Storage_SelectProject } from '../../lib/community-storage.mjs';
+import { StorageError, Storage_Fetch, Storage_Headers, Storage_IsServerKey, Storage_LoadProjects, Storage_ProjectURL, Storage_ReadinessProof, Storage_SealKey, Storage_SelectProject } from '../../lib/community-storage.mjs';
 
 const canonical = new URL(SITE_BASE_URL).origin;
 const allowedOrigins = new Set([canonical, 'https://' + GITHUB_OWNER.toLowerCase() + '.github.io']);
@@ -8,13 +8,10 @@ const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'web
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const limit = 30000000;
 
-class StorageError extends Error {
-  constructor(status, code) { super(code); this.status = status; }
-}
 function Storage_Reject(status, code) { throw new StorageError(status, code); }
 function Storage_JSON(value) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }; }
 function Storage_Call(project, path, options = {}) {
-  return fetch(project.url + path, { ...options, headers: { ...Storage_Headers(project.key), ...options.headers }, redirect: 'error', signal: AbortSignal.timeout(60000) });
+  return Storage_Fetch(project.url + path, { ...options, headers: { ...Storage_Headers(project.key), ...options.headers }, signal: AbortSignal.timeout(60000) });
 }
 async function Storage_RPC(project, name, args, authorization) {
   const options = Storage_JSON(args);
@@ -128,7 +125,10 @@ async function Storage_Upload(ctx) {
   const args = { p_reservation: reservation };
   let id;
   try { id = await Storage_RPC(primary, 'community_storage_finalize', args); }
-  catch { id = await Storage_RPC(primary, 'community_storage_finalize', args); }
+  catch (error) {
+    if (error.status === 402) throw error;
+    id = await Storage_RPC(primary, 'community_storage_finalize', args);
+  }
   return { id };
 }
 
@@ -180,6 +180,7 @@ async function Storage_Delete(ctx, id) {
 export async function Storage_EnsureBucket(project, kind) {
   let res = await Storage_Call(project, '/storage/v1/bucket/' + kind);
   if (!res.ok) {
+    if (res.status === 429 || res.status >= 500) Storage_Reject(503, 'storage_unavailable');
     const detail = await res.json().catch(() => ({}));
     if (!(res.status === 404 || (res.status === 400 && /bucket not found/i.test(detail.message)))) Storage_Reject(400, 'project_key_rejected');
     const created = await Storage_Call(project, '/storage/v1/bucket', Storage_JSON({
@@ -234,7 +235,10 @@ async function Storage_Projects(primary, projects) {
   return { projects: await Promise.all(rows.map(async row => {
     const result = { id: row.id, kind: row.kind, projectRef: row.projectRef, active: row.active, legacyRoute: !!row.legacyRoute };
     try { return { ...result, ...await Storage_Measure(row, row.kind) }; }
-    catch { return { ...result, usedBytes: null, objectCount: null, checkedAt: null, error: 'usage_unavailable' }; }
+    catch (error) {
+      return { ...result, usedBytes: null, objectCount: null, checkedAt: null,
+        error: error.status === 402 ? 'provider_restricted' : 'usage_unavailable' };
+    }
   })) };
 }
 
@@ -263,7 +267,10 @@ export async function onRequest({ request, env }) {
   const primary = { url: SUPABASE_URL, key, id: null, projectRef: new URL(SUPABASE_URL).hostname.split('.')[0] };
   try {
     const user = await Storage_Call(publicProject, '/auth/v1/user', { headers: { Authorization: authorization } });
-    if (!user.ok) return reply(user.status < 500 ? 401 : 503, { code: user.status < 500 ? 'session_required' : 'storage_unavailable' });
+    if (!user.ok) {
+      const invalid = user.status === 401 || user.status === 403;
+      return invalid ? reply(401, { code: 'session_required' }) : reply(503, { code: 'storage_unavailable' });
+    }
     const actor = (await user.json()).id;
     if (!uuid.test(actor)) return reply(401, { code: 'session_required' });
     const upload = new URL(request.url).searchParams.get('action') === 'upload';

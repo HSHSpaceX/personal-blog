@@ -3,6 +3,26 @@
 
   var auth = window.BlogAuth;
   var routeCheck = null;
+  // Only fixed messages can reach the admin panel. Never echo a provider
+  // response, which could contain credentials or private object names.
+  var adminErrors = Object.freeze({
+    provider_restricted: 'Supabase 已限制这个项目的请求，请查看组织用量和账单通知。',
+    storage_not_configured: '站点尚未配置主项目的服务端密钥，请在 Cloudflare 检查正式环境配置。',
+    storage_unavailable: '暂时无法连接存储服务，请稍后刷新用量。',
+    session_required: '登录已过期，请重新登录。',
+    admin_required: '仅管理员可以管理存储项目。',
+    origin_forbidden: '请从正式站点的账号中心管理存储项目。',
+    invalid_project: '项目编号或服务端密钥格式不正确，请核对后重试。',
+    primary_already_registered: '主项目已登记，无需重复添加。',
+    project_key_rejected: '目标项目未通过验证，请核对项目编号及其服务端密钥。',
+    bucket_visibility: '存储桶配置不匹配。个人素材桶应为私有且关闭版本控制，发布副本桶应为公开。',
+    bucket_unavailable: '无法创建或读取目标存储桶，请检查该项目的存储权限。'
+  });
+  function Storage_AdminError(code) {
+    var error = new Error(adminErrors[code]);
+    error.storageCode = code;
+    return error;
+  }
   document.addEventListener('blog-auth-change', function () { routeCheck = null; });
 
   async function Storage_ReadQuota() {
@@ -38,7 +58,7 @@
       throw Error('请从正式站点的账号中心管理存储项目。');
     }
     var session = await auth.client().auth.getSession();
-    if (session.error || !session.data?.session?.access_token || session.data.session.user?.id !== userId || auth.user()?.id !== userId) throw Error('请重新登录。');
+    if (session.error || !session.data?.session?.access_token || session.data.session.user?.id !== userId || auth.user()?.id !== userId) throw Storage_AdminError('session_required');
     if (file) {
       endpoint.searchParams.set('action', 'upload');
       endpoint.searchParams.set('name', name);
@@ -57,13 +77,22 @@
     var result = await response.json().catch(function () { return {}; });
     if (!response.ok) {
       var code = String(result.code || result.error || '').toLowerCase();
+      if (response.status === 402) throw Storage_AdminError('provider_restricted');
+      if (payload.action === 'projects' || payload.action === 'register') {
+        if (Object.hasOwn(adminErrors, code)) throw Storage_AdminError(code);
+        if (response.status === 401) throw Storage_AdminError('session_required');
+        if (response.status === 403) throw Storage_AdminError('admin_required');
+        throw Storage_AdminError('storage_unavailable');
+      }
       if (code.includes('quota') || (file && response.status === 413)) throw Error('个人空间上限为 30 MB，请删除一些图片或其他素材后再上传。');
       if (code.includes('referenc') || code.includes('archive') || code.includes('publish') || response.status === 409) throw Error('素材仍被引用或发布副本尚未就绪，请查看引用后重试。');
       if (response.status === 408) throw Error('上传超时，请重新选择文件后重试。');
       if (response.status === 401) throw Error('登录已过期，请重新登录。');
       if (response.status === 403) throw Error('当前账号无权执行此操作。');
-      if (payload.action === 'register') throw Error('项目添加失败，请检查项目编号、服务端密钥和存储桶设置。');
       throw Error('存储服务暂不可用，请稍后刷新重试。');
+    }
+    if (payload.action === 'register' && (result.active !== true || result.kind !== payload.kind || result.projectRef !== payload.projectRef)) {
+      throw Storage_AdminError('storage_unavailable');
     }
     return result;
   }
@@ -79,5 +108,6 @@
   }
 
   window.CommunityStorage = Object.freeze({ quota:Storage_ReadQuota, enabled:Storage_UsesGateway,
+    adminMessage:function (error) { return Object.hasOwn(adminErrors, error?.storageCode) ? adminErrors[error.storageCode] : ''; },
     request:Storage_Request, sign:Storage_SignAsset });
 })();

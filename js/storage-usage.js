@@ -49,6 +49,7 @@
         var title = label + ' · ' + project.projectRef;
         card.appendChild(Storage_Element('h4', title));
         var measured = valid ? Storage_FormatBytes(project.usedBytes) + ' · ' + project.usedBytes.toLocaleString('zh-CN') + ' 字节 · ' + project.objectCount + ' 个文件' : '暂未读到此桶用量，请刷新重试。';
+        if (project.error === 'provider_restricted') measured = 'Supabase 已限制此项目的请求，请查看组织用量和账单通知。';
         card.appendChild(Storage_Element('p', measured));
         if (valid && project.checkedAt) card.appendChild(Storage_Element('p', '读取于 ' + new Date(project.checkedAt).toLocaleString('zh-CN'), 'muted'));
       });
@@ -66,11 +67,20 @@
     try {
       var report = await window.CommunityStorage.request({action:'projects'});
       if (!Storage_Current(ticket) || read !== latestRead) return;
-      if (!Array.isArray(report.projects)) throw Error('Invalid report');
+      if (!Array.isArray(report.projects) || !report.projects.length) throw Error('Invalid report');
       Storage_RenderLive(report.projects);
+      if (report.projects.some(function (row) { return row.error; })) {
+        Storage_Status('storageStatus', '部分存储桶无法读取，可参考下方带日期的每日快照。', 'err');
+        $('storageSnapshot').open = true;
+        return;
+      }
       Storage_Status('storageStatus', '用量按存储桶统计。套餐额度与本月流量可在 Supabase 组织的 Usage 页面查看。');
     } catch (error) {
-      if (Storage_Current(ticket) && read === latestRead) Storage_Status('storageStatus', '暂未读到最新用量。可刷新重试或展开每日快照。', 'err');
+      if (!Storage_Current(ticket) || read !== latestRead) return;
+      $('storageLive').replaceChildren();
+      var reason = window.CommunityStorage.adminMessage?.(error) || '暂未读到最新用量，请稍后刷新。';
+      Storage_Status('storageStatus', reason + '下方每日快照仅供参考。', 'err');
+      $('storageSnapshot').open = true;
     } finally {
       if (Storage_Current(ticket) && read === latestRead) { loading = false; Storage_Controls(); }
     }
@@ -96,7 +106,9 @@
       Storage_Status('storageRegisterStatus', kinds[kind] + '已启用项目 ' + ref + '。', 'ok');
       await Storage_Load(true);
     } catch (error) {
-      if (Storage_Current(ticket)) Storage_Status('storageRegisterStatus', '未确认启用。请刷新检查当前项目，并核对项目编号、密钥和存储桶设置。', 'err');
+      if (!Storage_Current(ticket)) return;
+      var reason = window.CommunityStorage.adminMessage?.(error) || '请先刷新用量，确认当前写入项目后再重试。';
+      Storage_Status('storageRegisterStatus', '未确认启用。' + reason, 'err');
     } finally {
       payload.secret = '';
       if (Storage_Current(ticket)) { submitting = false; Storage_Controls(); }

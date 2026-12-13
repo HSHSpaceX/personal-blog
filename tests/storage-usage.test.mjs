@@ -156,3 +156,31 @@ test('Mirror guides the admin to the configured production origin before accepti
     assert.deepEqual(a.calls,[]);
   }finally{a.dom.window.close();}
 });
+test('an unavailable live inventory keeps the dated snapshot distinct and never prints a raw error',{skip:!domModule},async()=>{
+  const a=await accountSetup(true);
+  try{
+    const {get,w}=a;
+    assert.equal(get('storageSnapshot').open,true);
+    assert.match(get('storageStatus').textContent,/部分存储桶/);
+    w.CommunityStorage.request=async()=>{throw Error('fixture-only-private-data');};
+    w.CommunityStorage.adminMessage=()=> 'Supabase 已限制这个项目的请求。';
+    get('storageRefresh').click();
+    await later();
+    assert.equal(get('storageLive').textContent,'');
+    assert.match(get('storageStatus').textContent,/限制.*快照/);
+    assert.match(get('storageUpdated').textContent,/快照生成于/);
+    get('storageProjectRef').value=media;
+    get('storageProjectSecret').value='fixture-only-private-data';
+    a.submit();
+    await later();
+    assert.equal(get('storageProjectSecret').value,'');
+    assert.match(get('storageRegisterStatus').textContent,/未确认启用.*限制/);
+    assert.doesNotMatch(get('storage').textContent,/fixture-only-private-data/);
+    a.session(null,false);
+    assert.equal(get('storageSnapshot').open,false);
+    assert.equal(get('storageUpdated').textContent,'');
+    // Closing <details> queues a toggle event. Let it run before destroying the DOM.
+    await later();
+    assert.equal(get('storageUpdated').textContent,'');
+  }finally{a.dom.window.close();}
+});

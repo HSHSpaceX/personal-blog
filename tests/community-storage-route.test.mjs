@@ -28,7 +28,7 @@ function Storage_Request(data, overrides = {}) {
 function Storage_Mock(t, handler) {
   return t.mock.method(globalThis,'fetch',async (url, opts) => {
     const endpoint = new URL(url);
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'manual');
     if (endpoint.pathname === '/auth/v1/user') {
       assert.equal(opts.headers.Authorization, token);
       return Response.json({ id:user });
@@ -90,6 +90,78 @@ test('admin usage totals count paginated bytes without media downloads or reveal
   const published = projects.find(row=>row.kind==='published-media');
   assert.equal(published.active,false);assert.equal(published.legacyRoute,true);
   assert.ok(!JSON.stringify(projects).includes(key));
+});
+test('Pages refuses redirects from Auth, the registry and the destination before any writes',async t=>{
+  const payload = {action:'register', kind:'community-assets', projectRef:ref, secret:key};
+  const registryPath = '/rest/v1/community_storage_projects';
+  const calls = [];
+  let blocked;
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    const route = new URL(url).pathname;
+    calls.push(route);
+    if (opts.redirect !== 'manual') throw Error('unsupported redirect mode');
+    if (route === blocked) return Response.redirect('https://untrusted.invalid/',307);
+    if (route === '/auth/v1/user') return Response.json({id:user});
+    if (route === '/rest/v1/rpc/is_admin') return Response.json(true);
+    throw Error('unexpected request');
+  });
+  for (blocked of ['/auth/v1/user',registryPath,'/storage/v1/bucket/community-assets']) {
+    calls.length=0;
+    const request = Storage_Request(blocked === registryPath ? {action:'projects'} : payload);
+    const response = await onRequest({request,env});
+    assert.equal(response.status,503);
+    assert.deepEqual(await response.json(),{code:'storage_unavailable'});
+    assert.deepEqual(calls,blocked === '/auth/v1/user' ? [blocked] : ['/auth/v1/user','/rest/v1/rpc/is_admin',blocked]);
+  }
+});
+test('a Supabase restriction does not become a login or project key error',async t=>{
+  let blocked;
+  t.mock.method(globalThis,'fetch',async url=>{
+    const route=new URL(url).pathname;
+    if (route === blocked) return Response.json({message:'private upstream details'},{status:402});
+    if (route === '/auth/v1/user') return Response.json({id:user});
+    if (route === '/rest/v1/rpc/is_admin') return Response.json(true);
+    if (route === '/rest/v1/community_storage_projects') return Response.json([]);
+    return Response.json({objects:[],hasNext:false});
+  });
+  for (blocked of ['/auth/v1/user','/rest/v1/community_storage_projects','/storage/v1/bucket/community-assets']) {
+    const action=blocked.startsWith('/storage/')?'register':'projects';
+    const response=await onRequest({request:Storage_Request({action,kind:'community-assets',projectRef:ref,secret:key}),env});
+    assert.equal(response.status,402);
+    assert.deepEqual(await response.json(),{code:'provider_restricted'});
+  }
+  blocked='/storage/v1/object/list-v2/community-assets';
+  const response=await onRequest({request:Storage_Request({action:'projects'}),env});
+  const {projects}=await response.json();
+  assert.equal(projects[0].error,'provider_restricted');
+  assert.equal(projects[0].usedBytes,null);
+  assert.equal(projects[1].usedBytes,0);
+});
+test('Pages admin registration validates the destination and enables only the requested storage kind',async t=>{
+  const routes=[];
+  let kind;
+  Storage_Mock(t,(url,opts)=>{
+    routes.push(url.pathname);
+    if(url.pathname.endsWith('/is_admin'))return Response.json(true);
+    if(url.origin===media)return Response.json({id:kind,public:kind==='published-media'});
+    if(url.pathname.endsWith('/community_storage_set_project')){
+      const body=JSON.parse(opts.body);
+      assert.equal(body.p_kind,kind);
+      assert.equal(body.p_ref,ref);
+      assert.ok(body.p_sealed_key && !opts.body.includes(key));
+      return Response.json(project);
+    }
+    return new Response(null,{status:204});
+  });
+  for(kind of ['community-assets','published-media']){
+    routes.length=0;
+    const response=await onRequest({request:Storage_Request({action:'register',kind,projectRef:ref,secret:key}),env});
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),{id:project,kind,projectRef:ref,active:true});
+    const expected=['/rest/v1/rpc/is_admin','/storage/v1/bucket/'+kind,'/rest/v1/rpc/community_storage_set_project'];
+    if(kind==='community-assets')expected.push('/rest/v1/rpc/community_storage_enable_gateway');
+    assert.deepEqual(routes,expected);
+  }
 });
 test('activation verifies private bucket visibility before persisting the encrypted credential',async t => {
   let visible = true;

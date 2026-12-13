@@ -41,3 +41,24 @@ test('registry credentials never leave a mirror and preview must be a signed Sup
   assert.equal(requests.length,0);
   await assert.rejects(fixture({response:{url:'https://example.com/file',expiresAt:Date.now()+60000}}).storage.sign('fixture'));
 });
+test('admin storage errors are limited to known text, and an unconfirmed registration stays unconfirmed',async()=>{
+  const payload = {action:'register',kind:'community-assets',projectRef:'a'.repeat(20),secret:'fixture-only'};
+  for (const [response,expected] of [
+    [{status:402},/限制/],[{status:401},/登录/],
+    [{status:503,code:'storage_not_configured'},/Cloudflare/],
+    [{status:409,code:'bucket_visibility'},/存储桶配置/],
+    [{status:400,code:'project_key_rejected'},/目标项目/],
+    [{status:500,code:'fixture-only'},/稍后刷新/],
+    [{active:true,kind:payload.kind,projectRef:'b'.repeat(20)},/稍后刷新/]
+  ]) {
+    const {storage}=fixture({response});
+    await assert.rejects(storage.request(payload),error=>{
+      assert.match(storage.adminMessage(error),expected);
+      assert.doesNotMatch(storage.adminMessage(error),/fixture-only/);
+      return true;
+    });
+    assert.equal(storage.adminMessage(Error('fixture-only')),'');
+  }
+  const {storage}=fixture({response:{active:true,kind:payload.kind,projectRef:payload.projectRef}});
+  assert.equal((await storage.request(payload)).active,true);
+});
