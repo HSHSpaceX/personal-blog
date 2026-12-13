@@ -15,7 +15,7 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612131000">
+  <link rel="stylesheet" href="css/style.css?v=202612131300">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
 </head>
@@ -70,7 +70,6 @@
       <div class="container">
         <p class="eyebrow">ARCHIVE</p>
         <h1>归档</h1>
-        <div class="archive-stats" id="archiveStats"></div>
         <div class="archive-all-tags" id="archiveAllTags"></div>
         <div class="archive-categories" id="archiveCategories">
           <a href="posts/post-austria-history.html">拾光手记 —— 建站记录纪实</a>
@@ -78,6 +77,38 @@
           <a href="posts/c-cb851eff-0f01-488f-b469-3f838815beca.html">同一盘棋，三种算法：中日韩围棋规则到底差在哪</a>
           <a href="posts/c-444a33dd-0def-428f-a696-e1477c7c4672.html">《诗经》与《左传》中的“执子之手”</a>
 </div>
+      </div>
+    </section>
+
+    <section class="archive-dash band" id="archiveDash">
+      <div class="container">
+        <article class="dash-notice" id="communityNotice" hidden>
+          <span class="dash-notice-badge">社区公告</span>
+          <div class="dash-notice-body"></div>
+        </article>
+        <div class="dash-grid">
+          <section class="dash-card" aria-labelledby="dashLatestPostsTitle">
+            <header class="dash-head">
+              <h2 class="dash-title" id="dashLatestPostsTitle">最新发表</h2>
+              <a class="dash-more" href="timeline.html">更多<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+            </header>
+            <div class="dash-list" id="dashLatestPostsList"><p class="dash-empty">加载中…</p></div>
+          </section>
+          <section class="dash-card" aria-labelledby="dashLatestRepliesTitle">
+            <header class="dash-head">
+              <h2 class="dash-title" id="dashLatestRepliesTitle">最新回复</h2>
+              <a class="dash-more" href="timeline.html?tab=comments">更多<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+            </header>
+            <div class="dash-list" id="dashLatestRepliesList"><p class="dash-empty">加载中…</p></div>
+          </section>
+          <section class="dash-card" aria-labelledby="dashFeaturedTitle">
+            <header class="dash-head">
+              <h2 class="dash-title" id="dashFeaturedTitle">精选</h2>
+              <a class="dash-more" href="featured.html">更多<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+            </header>
+            <div class="dash-list" id="dashFeaturedList"><p class="dash-empty">加载中…</p></div>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -109,6 +140,6 @@
   <script src="js/boot.js?v=202612010001"></script>
   <script src="js/public-cards.js?v=202612120008"></script>
   <script src="js/levels.js?v=202612030001"></script>
-  <script src="js/site.js?v=202612131000"></script>
+  <script src="js/site.js?v=202612131300"></script>
 </body>
 </html>

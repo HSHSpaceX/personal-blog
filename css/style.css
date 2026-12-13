@@ -5229,3 +5229,144 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
   margin-top: 8px;
 }
 .tcc-foot .comment-capsule { margin-top: 0; }
+
+/* ===== 归档页仪表盘：社区公告 + 三张液态玻璃卡片 ===== */
+.archive-dash .container { display: block; }
+.dash-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--glass-selected-border);
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--glass-selected-fill), var(--glass) 65%);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 14px 36px var(--glass-glow);
+}
+.dash-notice-badge {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--glass-primary-fill);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.dash-notice-body { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.dash-notice-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.dash-notice-item strong { color: var(--ink); font-size: 15px; }
+.dash-notice-item p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; flex: 1 1 240px; }
+.dash-notice-item a { color: var(--link); font-size: 13px; font-weight: 600; text-decoration: none; }
+.dash-notice-item a:hover { text-decoration: underline; }
+.dash-notice-date { color: var(--muted); font-size: 12px; }
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.dash-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 18px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 18px 44px var(--glass-glow);
+  overflow: hidden;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+/* 顶部流光：液态玻璃的高光扫光 */
+.dash-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 12% -10%, var(--glass-shine), transparent 55%),
+    linear-gradient(155deg, var(--glass-shade), transparent 45%);
+  opacity: .8;
+}
+/* 内侧细边框光 */
+.dash-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.dash-card:hover {
+  transform: translateY(-4px);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 26px 60px var(--glass-glow);
+}
+.dash-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dash-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+.dash-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: var(--link);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--glass-shade);
+  border: 1px solid transparent;
+  transition: background .2s ease, border-color .2s ease;
+}
+.dash-more svg { width: 13px; height: 13px; }
+.dash-more:hover { background: var(--glass-selected-fill); border-color: var(--glass-selected-border); }
+.dash-list { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.dash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background .18s ease;
+}
+.dash-item:hover { background: var(--glass-shade); }
+.dash-avatar {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--glass-shine), 0 2px 8px var(--glass-glow);
+}
+.dash-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.dash-item:hover .dash-item-text { color: var(--link); }
+.dash-item-sub { flex: 0 0 auto; color: var(--muted); font-size: 11.5px; }
+.dash-empty { margin: 8px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+@media (max-width: 900px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-notice { flex-direction: column; }
+}

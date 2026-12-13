@@ -436,12 +436,77 @@
     Comment_RefreshFeed();
   }
 
+  /* —— 归档页仪表盘：社区公告特殊卡片 + 最新发表/最新回复/精选 三张液态玻璃卡片 —— */
+  function Dash_Item(href, avatar, title, sub) {
+    return '<a class="dash-item" href="' + escapeHtml(href) + '">' +
+      '<img class="dash-avatar" src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
+      '<span class="dash-item-text">' + escapeHtml(title) + '</span>' +
+      (sub ? '<span class="dash-item-sub">' + escapeHtml(sub) + '</span>' : '') +
+      '</a>';
+  }
+  function Dash_Avatar(post) {
+    var url = Post_AuthorProfile(post).avatar_url || '';
+    return /^https:\/\//.test(url) ? url : 'assets/icon.jpg';
+  }
+  function Dash_Fill(el, rows, emptyText) {
+    if (!el) return;
+    el.innerHTML = rows.length ? rows.join('') : '<p class="dash-empty">' + emptyText + '</p>';
+  }
+  function Dash_SafeLink(href) {
+    var url = String(href || '');
+    return /^https:\/\//.test(url) || /^[A-Za-z0-9_\-./?#=&%~]+(\.html)?(#.*)?$/.test(url) ? url : '';
+  }
+  function renderArchiveDash() {
+    var latestEl = document.getElementById('dashLatestPostsList');
+    var repliesEl = document.getElementById('dashLatestRepliesList');
+    var featuredEl = document.getElementById('dashFeaturedList');
+    var noticeEl = document.getElementById('communityNotice');
+    if (!latestEl && !repliesEl && !featuredEl && !noticeEl) return;
+    var sorted = posts.slice().sort(Featured_CompareDate);
+    var postRow = function (post) {
+      return Dash_Item(postUrl(post.slug), Dash_Avatar(post), post.title, formatDate(post.date));
+    };
+    if (latestEl) Dash_Fill(latestEl, sorted.slice(0, 10).map(postRow), '暂无文章');
+    if (featuredEl) Dash_Fill(featuredEl, sorted.filter(function (post) { return post.featured === true; }).slice(0, 10).map(postRow), '暂无精选文章');
+    if (repliesEl) {
+      if (window.BlogData && window.BlogData.listLatestComments) {
+        window.BlogData.listLatestComments(10).then(function (rows) {
+          Dash_Fill(repliesEl, (rows || []).map(function (item) {
+            var src = Comment_Source(item);
+            if (!src) return '';
+            return Dash_Item(src.commentHref || src.link, item.avatar || 'assets/avatar-default.jpg', src.title, item.time);
+          }).filter(Boolean), '暂无评论');
+        }).catch(function () { Dash_Fill(repliesEl, [], '评论加载失败'); });
+      } else {
+        Dash_Fill(repliesEl, [], '暂无评论');
+      }
+    }
+    if (noticeEl && window.fetch) {
+      window.fetch('data/announcement.json', { cache: 'no-store' }).then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
+        var items = (data && data.items) || [];
+        var body = noticeEl.querySelector('.dash-notice-body');
+        if (!body) return;
+        body.innerHTML = items.slice(0, 3).map(function (item) {
+          var text = String(item.text || item.body || '').replace(/\s+/g, ' ').trim();
+          var link = Dash_SafeLink(item.link);
+          return '<div class="dash-notice-item">' +
+            (item.title ? '<strong>' + escapeHtml(item.title) + '</strong>' : '') +
+            (text ? '<p>' + escapeHtml(text) + '</p>' : '') +
+            (link ? '<a href="' + escapeHtml(link) + '">' + escapeHtml(item.linkText || '查看详情') + '</a>' : '') +
+            (item.date ? '<span class="dash-notice-date">' + escapeHtml(item.date) + '</span>' : '') +
+            '</div>';
+        }).join('');
+        noticeEl.hidden = !items.length;
+      }).catch(function () { noticeEl.hidden = true; });
+    }
+  }
+
   function renderArchive() {
     var listEl = document.getElementById('archiveList');
     var catWrap = document.getElementById('archiveCategories');
-    var statsEl = document.getElementById('archiveStats');
     var allTagsEl = document.getElementById('archiveAllTags');
     if (!listEl || !catWrap) return;
+    renderArchiveDash();
 
     var params = new URLSearchParams(window.location.search);
     var activeCategory = params.get('category') || '';
@@ -460,9 +525,6 @@
       commentCounts[post.category] = (commentCounts[post.category] || 0) + (comments[post.slug] || []).length;
     });
     var tags = Array.from(new Set(posts.flatMap(function (post) { return post.tags || []; }))).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
-    var latestDate = posts.map(function (post) { return post.date; }).sort().pop();
-    if (statsEl) statsEl.innerHTML = '<strong>' + posts.length + '</strong> 篇文章 · <strong>' + categoryNames.length + '</strong> 个分类' +
-      (latestDate ? ' · 最近更新 ' + formatDate(latestDate) : '');
 
     if (allTagsEl) {
       // 「全部标签」区块按站长要求不再展示。
@@ -491,7 +553,6 @@
       return;
     }
     catWrap.style.display = 'none';
-    if (statsEl) statsEl.style.display = 'none';
     if (listSection) listSection.style.display = '';
 
     var group = groups.find(function (item) { return item.title === activeCategory; });
