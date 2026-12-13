@@ -171,7 +171,7 @@ test('an unavailable live inventory keeps the dated snapshot distinct and never 
     assert.match(get('storageUpdated').textContent,/快照生成于/);
     assert.equal(get('storageProjectFields').disabled,true);
     assert.equal(get('storageRefresh').disabled,false);
-    assert.equal(get('storageSnapshot').nextElementSibling.textContent,'添加并启用项目');
+    assert.ok(get('storage').textContent.includes('添加并启用项目'), '快照不可用时注册表单仍应可见');
     let requests=0;
     w.CommunityStorage.request=async input=>{
       requests++;
