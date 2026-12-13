@@ -5439,3 +5439,4 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
 @media (max-width: 640px) {
   .cat-hero-stats { grid-template-columns: minmax(0, 1fr); }
 }
+.moment-head .views-chip { margin-top: 0; }

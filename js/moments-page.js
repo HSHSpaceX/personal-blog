@@ -243,6 +243,7 @@
           '<div class="moment-head">' +
             '<a class="moment-name" href="'+escapeHtml(authorLink)+'">'+escapeHtml(displayName)+' / @'+escapeHtml(author.username||'')+'</a>' +
             '<span class="moment-time" title="' + escapeHtml(item.time || '') + '">' + escapeHtml(timeAgo(item.time)) + '</span>' +
+            '<span class="views-chip moment-views" data-moment-views="' + escapeHtml((item.community ? 'community-' : '') + item.id) + '" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span data-moment-view-count>0</span>&nbsp;次浏览</span>' +
           '</div>' +
           (item.document&&window.CommunityPublic ? '<div class="moment-text prose">'+window.CommunityPublic.bodyHTML(item.public_item)+'</div>' : (item.text ? '<p class="moment-text">' + escapeHtml(item.text).replace(/\n/g, '<br>') + '</p>' : '')) +
           (item.media && item.media.length
