@@ -146,13 +146,29 @@
     }
     return Capsule_Promise;
   }
+  /* 胶囊预览只展示纯文本：剥离代码块/图片/链接等 Markdown 记号，压缩空白并截断。
+     原始 Markdown 含超长不可断 URL（nowrap 下会撑爆卡片栅格），且直接展示可读性差。 */
+  function Capsule_Plain(content) {
+    var text = String(content || '');
+    text = text.replace(/```[\s\S]*?```/g, ' [代码] ');
+    text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, function (match, alt) { return alt.trim() ? alt : '[图片]'; });
+    text = text.replace(/\[([^\]]*)\]\(([^)]*)\)/g, function (match, label, url) { return label.trim() || url; });
+    text = text.replace(/`([^`\n]*)`/g, '$1');
+    text = text.replace(/^[ \t]*>[ \t]?/gm, '');
+    text = text.replace(/\*{1,3}|~~/g, '');
+    text = text.replace(/\s+/g, ' ').trim();
+    var chars = Array.from(text);
+    if (chars.length > 80) text = chars.slice(0, 80).join('') + '…';
+    return text;
+  }
   function Capsule_HTML(comment, href) {
     if (!comment) return '';
     var avatar = comment.avatar || 'assets/avatar-default.jpg';
+    var preview = Capsule_Plain(comment.content);
     var inner = '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
       '<span class="cc-time">' + escapeHtml(comment.time || '') + '</span>' +
-      '<span class="cc-text">' + escapeHtml(comment.content || '') + '</span>';
-    var title = ' title="' + escapeHtml(comment.nick + '：' + (comment.content || '')) + '"';
+      '<span class="cc-text">' + escapeHtml(preview) + '</span>';
+    var title = ' title="' + escapeHtml(comment.nick + '：' + preview) + '"';
     if (href) return '<a href="' + escapeHtml(href) + '" class="comment-capsule"' + title + '>' + inner + '</a>';
     return '<span class="comment-capsule"' + title + '>' + inner + '</span>';
   }
