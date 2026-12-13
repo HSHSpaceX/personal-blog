@@ -507,11 +507,14 @@
     var catWrap = document.getElementById('archiveCategories');
     var allTagsEl = document.getElementById('archiveAllTags');
     if (!listEl || !catWrap) return;
-    renderArchiveDash();
 
     var params = new URLSearchParams(window.location.search);
     var activeCategory = params.get('category') || '';
     var activeTag = params.get('tag') || '';
+    /* 仪表盘卡片只在归档首页展示；分类/标签子页不显示。 */
+    var dashSection = document.getElementById('archiveDash');
+    if (dashSection) dashSection.style.display = (activeCategory || activeTag) ? 'none' : '';
+    if (!activeCategory && !activeTag) renderArchiveDash();
     var categoryNames = Array.from(new Set(posts.map(function (post) { return post.category; })));
     var configured = window.BLOG_CATEGORY_GROUPS || [];
     var knownNames = new Set(configured.flatMap(function (group) { return group.cats.map(function (cat) { return cat.name; }); }));
