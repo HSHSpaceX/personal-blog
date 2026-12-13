@@ -5232,37 +5232,34 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
 
 /* ===== 归档页仪表盘：社区公告 + 三张液态玻璃卡片 ===== */
 .archive-dash .container { display: block; }
-.dash-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
+.dash-special {
+  position: relative;
   margin-bottom: 20px;
-  padding: 16px 20px;
+  padding: 20px 22px 14px;
   border: 1px solid var(--glass-selected-border);
-  border-radius: 18px;
-  background: linear-gradient(120deg, var(--glass-selected-fill), var(--glass) 65%);
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--glass-selected-fill), var(--glass) 60%);
   backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
-  box-shadow: inset 0 1px 0 var(--glass-shine), 0 14px 36px var(--glass-glow);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 18px 44px var(--glass-glow);
+  overflow: hidden;
 }
-.dash-notice-badge {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  padding: 3px 10px;
-  border-radius: 999px;
+.dash-special::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 12% -10%, var(--glass-shine), transparent 55%);
+  opacity: .8;
+}
+.dash-special .dash-title { display: flex; align-items: center; gap: 8px; }
+.dash-special .dash-title::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
   background: var(--glass-primary-fill);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .04em;
 }
-.dash-notice-body { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.dash-notice-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.dash-notice-item strong { color: var(--ink); font-size: 15px; }
-.dash-notice-item p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; flex: 1 1 240px; }
-.dash-notice-item a { color: var(--link); font-size: 13px; font-weight: 600; text-decoration: none; }
-.dash-notice-item a:hover { text-decoration: underline; }
-.dash-notice-date { color: var(--muted); font-size: 12px; }
 
 .dash-grid {
   display: grid;
@@ -5282,7 +5279,7 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
   -webkit-backdrop-filter: var(--blur);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 18px 44px var(--glass-glow);
   overflow: hidden;
-  transition: transform .25s ease, box-shadow .25s ease;
+  transition: box-shadow .25s ease;
 }
 /* 顶部流光：液态玻璃的高光扫光 */
 .dash-card::before {
@@ -5368,5 +5365,4 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
 
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
-  .dash-notice { flex-direction: column; }
 }

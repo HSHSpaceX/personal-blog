@@ -452,16 +452,22 @@
     if (!el) return;
     el.innerHTML = rows.length ? rows.join('') : '<p class="dash-empty">' + emptyText + '</p>';
   }
-  function Dash_SafeLink(href) {
-    var url = String(href || '');
-    return /^https:\/\//.test(url) || /^[A-Za-z0-9_\-./?#=&%~]+(\.html)?(#.*)?$/.test(url) ? url : '';
+  /* 类目配置里标了 special 的类目（如社区公务）渲染为归档页顶部特殊卡片，不进普通分类行。 */
+  function Archive_SpecialCategory() {
+    var configured = window.BLOG_CATEGORY_GROUPS || [];
+    var found = '';
+    configured.forEach(function (group) {
+      (group.cats || []).forEach(function (cat) { if (cat.special && !found) found = cat.name; });
+    });
+    return found;
   }
   function renderArchiveDash() {
     var latestEl = document.getElementById('dashLatestPostsList');
     var repliesEl = document.getElementById('dashLatestRepliesList');
     var featuredEl = document.getElementById('dashFeaturedList');
-    var noticeEl = document.getElementById('communityNotice');
-    if (!latestEl && !repliesEl && !featuredEl && !noticeEl) return;
+    var specialEl = document.getElementById('dashSpecialList');
+    var specialCard = document.getElementById('communitySpecial');
+    if (!latestEl && !repliesEl && !featuredEl && !specialEl && !specialCard) return;
     var sorted = posts.slice().sort(Featured_CompareDate);
     var postRow = function (post) {
       return Dash_Item(postUrl(post.slug), Dash_Avatar(post), post.title, formatDate(post.date));
@@ -481,23 +487,18 @@
         Dash_Fill(repliesEl, [], '暂无评论');
       }
     }
-    if (noticeEl && window.fetch) {
-      window.fetch('data/announcement.json', { cache: 'no-store' }).then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
-        var items = (data && data.items) || [];
-        var body = noticeEl.querySelector('.dash-notice-body');
-        if (!body) return;
-        body.innerHTML = items.slice(0, 3).map(function (item) {
-          var text = String(item.text || item.body || '').replace(/\s+/g, ' ').trim();
-          var link = Dash_SafeLink(item.link);
-          return '<div class="dash-notice-item">' +
-            (item.title ? '<strong>' + escapeHtml(item.title) + '</strong>' : '') +
-            (text ? '<p>' + escapeHtml(text) + '</p>' : '') +
-            (link ? '<a href="' + escapeHtml(link) + '">' + escapeHtml(item.linkText || '查看详情') + '</a>' : '') +
-            (item.date ? '<span class="dash-notice-date">' + escapeHtml(item.date) + '</span>' : '') +
-            '</div>';
-        }).join('');
-        noticeEl.hidden = !items.length;
-      }).catch(function () { noticeEl.hidden = true; });
+    var specialName = Archive_SpecialCategory();
+    if (specialCard) {
+      if (!specialName) {
+        specialCard.hidden = true;
+      } else {
+        specialCard.hidden = false;
+        var specialTitle = document.getElementById('dashSpecialTitle');
+        if (specialTitle) specialTitle.textContent = specialName;
+        var specialMore = document.getElementById('communitySpecialMore');
+        if (specialMore) specialMore.href = 'archive.html?category=' + encodeURIComponent(specialName);
+        if (specialEl) Dash_Fill(specialEl, sorted.filter(function (post) { return post.category === specialName; }).slice(0, 10).map(postRow), '暂无社区公务内容，敬请期待');
+      }
     }
   }
 
@@ -532,8 +533,7 @@
       allTagsEl.style.display = 'none';
     }
     catWrap.innerHTML = groups.map(function (group) {
-      return '<div class="archive-group"><h2 class="archive-group-title">' + escapeHtml(group.title) + '</h2>' +
-        group.cats.map(function (cat) {
+      var rows = group.cats.filter(function (cat) { return !cat.special; }).map(function (cat) {
           var count = counts[cat.name] || 0;
           var commentCount = commentCounts[cat.name] || 0;
           return '<a class="archive-cat-row" href="' + categoryUrl(cat.name) + '">' +
@@ -543,7 +543,9 @@
             (count ? '<p class="cat-card-count">' + count + ' 篇文章</p>' : '<p class="archive-empty">暂无文章</p>') +
             '<span class="capsule-slot" data-cat="' + escapeHtml(cat.name) + '"></span>' +
             '</div></a>';
-        }).join('') + '</div>';
+      }).join('');
+      if (!rows) return '';
+      return '<div class="archive-group"><h2 class="archive-group-title">' + escapeHtml(group.title) + '</h2>' + rows + '</div>';
     }).join('');
 
     var listSection = listEl.closest('.archive-list');
