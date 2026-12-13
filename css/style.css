@@ -5453,3 +5453,6 @@ a.comment-capsule:hover { color: var(--link); border-color: var(--accent); }
   .cat-hero-stats { grid-template-columns: minmax(0, 1fr); }
 }
 .moment-head .views-chip { margin-top: 0; }
+
+/* 分类页「返回归档」按钮置于英雄卡上方 */
+.cat-back-top { display: inline-flex; margin-bottom: 14px; }

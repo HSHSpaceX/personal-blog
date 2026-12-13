@@ -598,6 +598,8 @@
         }
       }
     }
+    var backTop = document.getElementById('catBackTop');
+    if (backTop) backTop.hidden = !(activeCategory || activeTag);
     var availableTags = Array.from(new Set(categoryPosts.flatMap(function (post) { return post.tags || []; }))).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
     var showFeatured = params.get('featured') === '1';
     var filtered = categoryPosts.filter(function (post) {
@@ -623,10 +625,7 @@
       if (!showFeatured) query.set('featured', '1');
       return 'archive.html' + (query.toString() ? '?' + query.toString() : '');
     }
-    listEl.innerHTML = '<div class="cat-page-header"><div class="cat-page-title-row">' +
-      (icon ? '<div class="cat-page-icon"><img src="' + escapeHtml(icon) + '" alt=""></div>' : '') +
-      '<div><h2 class="cat-page-title">' + escapeHtml(title) + '</h2><p class="archive-result-count">' + filtered.length + ' 篇文章</p></div></div>' +
-      '<a class="btn cat-page-back" href="archive.html">← 返回归档</a></div>' +
+    listEl.innerHTML =
       '<div class="archive-tag-filter" aria-label="筛选">' +
         '<a class="filter-chip' + (showFeatured ? ' active' : '') + '" href="' + featuredUrl() + '">精选文章</a>' +
         (availableTags.length ?
