@@ -265,6 +265,7 @@ export async function onRequest({ request, env }) {
   if (!key) return reply(503, { code: 'storage_not_configured' });
   const publicProject = { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY };
   const primary = { url: SUPABASE_URL, key, id: null, projectRef: new URL(SUPABASE_URL).hostname.split('.')[0] };
+  let failureCode = 'storage_unavailable';
   try {
     const user = await Storage_Call(publicProject, '/auth/v1/user', { headers: { Authorization: authorization } });
     if (!user.ok) {
@@ -280,19 +281,30 @@ export async function onRequest({ request, env }) {
       catch { Storage_Reject(400, 'invalid_request'); }
     }
     if (data.action === 'register' || data.action === 'projects') {
+      failureCode = 'admin_check_unavailable';
       if (origin !== canonical || await Storage_RPC(publicProject, 'is_admin', {}, authorization) !== true) Storage_Reject(403, 'admin_required');
-      if (data.action === 'register') return reply(200, await Storage_Register(primary, data));
+      failureCode = 'storage_registry_unavailable';
+      // Check access to existing routes before attempting any bucket or key changes.
+      const { projects } = await Storage_LoadProjects(SUPABASE_URL, key);
+      if (data.action === 'projects') return reply(200, await Storage_Projects(primary, projects));
+      failureCode = 'storage_unavailable';
+      return reply(200, await Storage_Register(primary, data));
     }
     if (data.action === 'target') return reply(200, { remote: true });
-    if (!upload && !['projects','sign','delete'].includes(data.action)) Storage_Reject(400, 'invalid_request');
+    if (!upload && !['sign','delete'].includes(data.action)) Storage_Reject(400, 'invalid_request');
     if (['sign','delete'].includes(data.action) && !uuid.test(data.id)) Storage_Reject(400, 'invalid_request');
     const { projects } = await Storage_LoadProjects(SUPABASE_URL, key);
     const ctx = { request, publicProject, authorization, primary, projects, actor };
     if (upload) return reply(200, await Storage_Upload(ctx));
-    if (data.action === 'projects') return reply(200, await Storage_Projects(primary, projects));
     if (data.action === 'sign') return reply(200, await Storage_Sign(ctx, data.id));
     return reply(200, await Storage_Delete(ctx, data.id));
   } catch (error) {
-    return error instanceof StorageError ? reply(error.status, { code: error.message }) : reply(503, { code: 'storage_unavailable' });
+    if (error instanceof StorageError && error.message !== 'storage_unavailable') {
+      if (error.message.startsWith('registry_') && failureCode !== 'storage_registry_unavailable') {
+        return reply(503, { code: 'storage_unavailable' });
+      }
+      return reply(error.status, { code: error.message });
+    }
+    return reply(503, { code: failureCode });
   }
 }

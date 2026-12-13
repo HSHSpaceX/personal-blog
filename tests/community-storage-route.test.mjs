@@ -103,6 +103,7 @@ test('Pages refuses redirects from Auth, the registry and the destination before
     if (route === blocked) return Response.redirect('https://untrusted.invalid/',307);
     if (route === '/auth/v1/user') return Response.json({id:user});
     if (route === '/rest/v1/rpc/is_admin') return Response.json(true);
+    if (route === registryPath) return Response.json([]);
     throw Error('unexpected request');
   });
   for (blocked of ['/auth/v1/user',registryPath,'/storage/v1/bucket/community-assets']) {
@@ -110,8 +111,37 @@ test('Pages refuses redirects from Auth, the registry and the destination before
     const request = Storage_Request(blocked === registryPath ? {action:'projects'} : payload);
     const response = await onRequest({request,env});
     assert.equal(response.status,503);
-    assert.deepEqual(await response.json(),{code:'storage_unavailable'});
-    assert.deepEqual(calls,blocked === '/auth/v1/user' ? [blocked] : ['/auth/v1/user','/rest/v1/rpc/is_admin',blocked]);
+    assert.deepEqual(await response.json(),{code:blocked === registryPath ? 'storage_registry_unavailable' : 'storage_unavailable'});
+    const steps=['/auth/v1/user','/rest/v1/rpc/is_admin',registryPath,'/storage/v1/bucket/community-assets'];
+    assert.deepEqual(calls,steps.slice(0,steps.indexOf(blocked)+1));
+  }
+});
+test('an admin can distinguish registry access errors without leaking keys or modifying a bucket',async t=>{
+  let registry;
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async url=>{
+    const route = new URL(url).pathname;
+    calls.push(route);
+    if (route === '/auth/v1/user') return Response.json({id:user});
+    if (route === '/rest/v1/rpc/is_admin') return Response.json(true);
+    if (route === '/rest/v1/community_storage_projects') return registry.clone();
+    throw Error('unexpected request');
+  });
+  for (const [response,code] of [
+    [Response.json({message:key},{status:401}),'registry_access_denied'],
+    [Response.json({message:key},{status:404}),'registry_not_found'],
+    [Response.json([{project_ref:ref,kind:'community-assets',sealed_key:'invalid'}]),'registry_key_unavailable']
+  ]) {
+    registry=response;
+    for (const action of ['projects','register']) {
+      calls.length=0;
+      const res=await onRequest({request:Storage_Request({action,kind:'community-assets',projectRef:ref,secret:key}),env});
+      assert.equal(res.status,503);
+      assert.deepEqual(await res.json(),{code});
+      assert.equal(calls.at(-1),'/rest/v1/community_storage_projects');
+    }
+    const member=await onRequest({request:Storage_Request({action:'sign',id}),env});
+    assert.deepEqual(await member.json(),{code:'storage_unavailable'});
   }
 });
 test('a Supabase restriction does not become a login or project key error',async t=>{
