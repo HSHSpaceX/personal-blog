@@ -45,7 +45,7 @@ test('Round 5 actual Chrome 375px: Community/static/legacy authors, article text
  });
  await page.locator('#postAuthorActivity time[datetime="2026-12-04T03:00:00.000Z"]').waitFor();
  assert.equal(await page.locator('#postAuthorCard + .like-box').count(),1);
- assert.equal(await page.locator('.post-meta .reading-time + #postAuthor').count(),1);
+ assert.equal(await page.locator('.post-meta .reading-time + .meta-dot + .views-chip + #postAuthor').count(),1);
  assert.equal(await page.locator('#postSummary').textContent(),completeSummary);
  assert.equal(await page.locator('#postTagsCard .tag-chip').textContent(),'测试标签');
  await safeMobile(page,'article author card');
