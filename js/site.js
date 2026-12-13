@@ -564,6 +564,29 @@
     var group = groups.find(function (item) { return item.title === activeCategory; });
     var groupCats = group ? group.cats.map(function (cat) { return cat.name; }) : [activeCategory];
     var categoryPosts = activeCategory ? posts.filter(function (post) { return groupCats.includes(post.category); }) : posts;
+    /* 分类页头部：类目简介 + 发表次数（文章+评论）/ 浏览量 统计卡。 */
+    var heroEl = document.getElementById('archiveCatHero');
+    if (heroEl) {
+      heroEl.hidden = !activeCategory;
+      if (activeCategory) {
+        var heroCat = null;
+        groups.forEach(function (g) { (g.cats || []).forEach(function (c) { if (c.name === activeCategory) heroCat = c; }); });
+        var heroName = document.getElementById('catHeroName');
+        if (heroName) heroName.textContent = activeCategory;
+        var heroDesc = document.getElementById('catHeroDesc');
+        if (heroDesc) { heroDesc.textContent = (heroCat && heroCat.desc) || ''; heroDesc.hidden = !heroDesc.textContent; }
+        var heroPosts = document.getElementById('catStatPosts');
+        if (heroPosts) {
+          heroPosts.textContent = categoryPosts.length + categoryPosts.reduce(function (sum, p) { return sum + (comments[p.slug] || []).length; }, 0);
+          if (window.BlogData && window.BlogData.commentCounts) {
+            window.BlogData.commentCounts(categoryPosts.map(function (p) { return p.slug; })).then(function (map) {
+              var live = Object.keys(map || {}).reduce(function (s, k) { return s + (Number(map[k]) || 0); }, 0);
+              heroPosts.textContent = categoryPosts.length + live;
+            }).catch(function () {});
+          }
+        }
+      }
+    }
     var availableTags = Array.from(new Set(categoryPosts.flatMap(function (post) { return post.tags || []; }))).sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
     var showFeatured = params.get('featured') === '1';
     var filtered = categoryPosts.filter(function (post) {
