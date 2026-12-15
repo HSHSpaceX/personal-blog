@@ -799,7 +799,7 @@
         "avatar_url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/a2fb21a8-a445-468c-927f-509bbb8d6bf0/avatar-1791208692889.jpg"
       },
       "assets": [],
-      "featured": false
+      "featured": true
     },
     {
       "id": "870c7c97-6bd0-4515-b4fc-070034a34d38",
