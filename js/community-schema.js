@@ -48,8 +48,12 @@
   function validate(type, title, body) {
     if (TYPES.indexOf(type) < 0) throw Error('无效内容类型。');
     string(title, 160, true);
-    keys(body, type === 'article' ? ['text','summary','tags','asset_ids','category','document','cover_asset_id','contains_ai_generated_content'] : type === 'moment' ? ['text','asset_ids','document'] : ['description','photos','document']);
+    keys(body, type === 'article' ? ['text','summary','tags','asset_ids','category','document','cover_asset_id','contains_ai_generated_content','origin_type','source_url'] : type === 'moment' ? ['text','asset_ids','document'] : ['description','photos','document']);
     if ('contains_ai_generated_content' in body && typeof body.contains_ai_generated_content !== 'boolean') throw Error('AI 生成内容标记须为布尔值。');
+    if ('origin_type' in body && !['original','repost'].includes(body.origin_type)) throw Error('请选择原创或转载。');
+    if (body.origin_type === 'repost') {
+      if (!Content_IsSafeLink(body.source_url) || /\/object\/sign\/|[?&](token|signature)=/i.test(body.source_url) || !/^https?:\/\//.test(body.source_url)) throw Error('转载文章请填写有效的 HTTP 或 HTTPS 原文链接。');
+    } else if ('source_url' in body) throw Error('仅转载文章可以填写原文链接。');
     if ('category' in body) { string(body.category,40,true); if (/[<>]/.test(body.category)) throw Error('分类须为纯文本。'); }
     var ids = [];
     if (type === 'album') {

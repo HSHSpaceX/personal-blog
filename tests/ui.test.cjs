@@ -16,26 +16,29 @@ function siteHarness(posts, search='') {
   // Expose real renderers in the isolated VM without running unrelated page boot.
   const start=source.lastIndexOf('  if (window.BlogStaticReady) {');
   assert.ok(start>0);
-  vm.runInNewContext(source.slice(0,start)+'  window.ui = {home:renderHome,archive:renderArchive};\n})();',context);
+  vm.runInNewContext(source.slice(0,start)+'  window.ui = {home:renderHome,archive:renderArchive,rank:Recommendations_Sort};\n})();',context);
   return {ids,nav,ui:context.window.ui};
 }
 
-test('only boolean featured true appears, sorted newest first; latest includes ordinary articles', () => {
+test('recommendations prioritize explicit featured flags then newest when stats unavailable', () => {
   const posts=[fixture(0),fixture(4,false),fixture(1,'true'),fixture(2,1),fixture(3)];
   const h=siteHarness(posts);h.ui.home();
-  assert.equal((h.ids.featuredRail.innerHTML.match(/class="rail-card /g)||[]).length,2);
-  for (const slug of ['post-1','post-2','post-4']) assert.ok(!h.ids.featuredRail.innerHTML.includes(postUrl(slug)));
+  assert.equal((h.ids.featuredRail.innerHTML.match(/class="rail-card /g)||[]).length,4);
+  assert.ok(!h.ids.featuredRail.innerHTML.includes(postUrl('post-1')));
+  assert.ok(h.ids.featuredRail.innerHTML.indexOf(postUrl('post-0'))<h.ids.featuredRail.innerHTML.indexOf(postUrl('post-4')));
+  const stats=new Map([['post-1',{has_points:true,views:1}],['post-4',{views:800}],['post-0',{views:80}]]);
+  assert.deepEqual(Array.from(h.ui.rank(posts,stats),p=>p.slug),['post-1','post-0','post-3','post-4','post-2']);
   assert.ok(h.ids.featuredRail.innerHTML.indexOf('posts/post-3.html')<h.ids.featuredRail.innerHTML.indexOf('posts/post-0.html'));
   assert.equal((h.ids.postGrid.innerHTML.match(/class="post-card /g)||[]).length,5);
   assert.ok(h.ids.postGrid.innerHTML.includes('posts/post-4.html'));
 });
 
 test('zero/single/all featured states cap the homepage at four', () => {
-  for (const posts of [[],[fixture(0,false)]]) {
+  for (const posts of [[]]) {
     const h=siteHarness(posts);h.ui.home();assert.equal(h.ids.featuredSection.hidden,true);assert.equal(h.nav.hidden,true);
     assert.equal(h.ids.railNext.disabled,true);assert.equal(h.ids.featuredRail.innerHTML,'');
   }
-  const single=siteHarness([fixture(0)]);single.ui.home();
+  const single=siteHarness([fixture(0,false)]);single.ui.home();
   assert.equal(single.ids.featuredSection.hidden,false);assert.equal(single.nav.hidden,false);assert.equal(single.ids.railPrev.disabled,true);
   const many=siteHarness(Array.from({length:12},(_,i)=>fixture(i)));many.ui.home();
   assert.equal((many.ids.featuredRail.innerHTML.match(/class="rail-card /g)||[]).length,4);

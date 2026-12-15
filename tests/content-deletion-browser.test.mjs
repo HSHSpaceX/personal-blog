@@ -126,6 +126,10 @@ test('Chromium saves and restores AI disclosure and positions it below the artic
     await page.locator('#communitySettingsToggle').click();
     const field = page.getByRole('checkbox',{name:'包含AI生成内容',exact:true});
     assert.equal(await field.isChecked(),false);
+    assert.equal(await page.locator('#communityOrigin').inputValue(),'original');
+    assert.equal(await page.locator('#communitySourceUrl').isVisible(),false);
+    await page.locator('#communityOrigin').selectOption('repost');
+    await page.locator('#communitySourceUrl').fill('https://example.org/story?a=1&b=2');
     await field.check();
     assert.equal(await page.locator('#communityEditor').getAttribute('data-dirty'),'true');
     await page.locator('#communitySave').click();
@@ -134,14 +138,19 @@ test('Chromium saves and restores AI disclosure and positions it below the artic
     await page.goto(base+'/account.html?revision='+revision+'&edit='+revision+'#articles');
     await page.locator('#communitySettingsToggle').click();
     assert.equal(await field.isChecked(),true);
+    assert.equal(await page.locator('#communityOrigin').inputValue(),'repost');
+    assert.equal(await page.locator('#communitySourceUrl').inputValue(),'https://example.org/story?a=1&b=2');
+    await page.locator('#communityOrigin').selectOption('original');
     await field.uncheck();
     await page.locator('#communitySave').click();
     await page.waitForFunction(() => window.__saves.length===1&&!window.__saves[0].contains_ai_generated_content);
 
+    assert.equal(await page.evaluate(()=>window.__saves.at(-1).origin_type),'original');
+    assert.equal(await page.evaluate(()=>'source_url' in window.__saves.at(-1)),false);
     const slug='post-austria-history';
     const snapshot = {version:1,items:[{
       id:'10000001-0000-4000-8000-000000000001',slug,content_type:'article',title:'公开文章标记测试',
-      body:{text:'已审核正文',contains_ai_generated_content:true},assets:[],
+      body:{text:'已审核正文',contains_ai_generated_content:true,origin_type:'repost',source_url:'https://example.org/story?a=1&b=2'},assets:[],
       author:{username:'test_user',display_name:'测试作者'},legacy:{target_id:slug},published_at:'2026-11-29T00:00:00Z'
     }]};
     snapshot.items[0].legacy.published_at=snapshot.items[0].published_at;
@@ -151,6 +160,9 @@ test('Chromium saves and restores AI disclosure and positions it below the artic
     await page.goto(base+'/posts/'+slug+'.html');
     const disclosure = page.locator('#postAiDisclosure');
     await disclosure.waitFor();
+    assert.equal(await page.locator('#postOrigin a').getAttribute('href'),'https://example.org/story?a=1&b=2');
+    assert.equal(await page.locator('#postCategory a').first().textContent(),'归档');
+    assert.doesNotMatch(await page.locator('#postCategory').textContent(),/2026/);
     assert.equal(await disclosure.getByText('包含AI生成内容',{exact:true}).count(),1);
     assert.equal(await disclosure.getByText('ⓘ',{exact:true}).getAttribute('aria-hidden'),'true');
     for (const width of [375,1440]) {
@@ -161,8 +173,11 @@ test('Chromium saves and restores AI disclosure and positions it below the artic
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth));
     }
     delete snapshot.items[0].body.contains_ai_generated_content;
+    delete snapshot.items[0].body.source_url;
+    snapshot.items[0].body.origin_type='original';
     await page.reload();
     await page.waitForFunction(() => document.getElementById('postTitle').textContent==='公开文章标记测试');
     assert.equal(await disclosure.isVisible(),false);
+    assert.equal(await page.locator('#postOrigin').textContent(),'原创');
   });
 });

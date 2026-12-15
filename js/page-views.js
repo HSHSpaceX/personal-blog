@@ -24,8 +24,7 @@
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        apikey: config.SUPABASE_PUBLISHABLE_KEY,
-        Authorization: 'Bearer ' + config.SUPABASE_PUBLISHABLE_KEY
+        apikey: config.SUPABASE_PUBLISHABLE_KEY
       },
       body: JSON.stringify({ p_key: key })
     }).then(function (res) { return res.ok ? res.json() : null; })
@@ -39,8 +38,7 @@
     var url = config.SUPABASE_URL + '/rest/v1/page_views?select=views&page_key=eq.' + encodeURIComponent(key) + '&limit=1';
     return root.fetch(url, {
       headers: {
-        apikey: config.SUPABASE_PUBLISHABLE_KEY,
-        Authorization: 'Bearer ' + config.SUPABASE_PUBLISHABLE_KEY
+        apikey: config.SUPABASE_PUBLISHABLE_KEY
       }
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (rows) {
@@ -48,6 +46,19 @@
         return Array.isArray(rows) && rows.length ? Number(rows[0].views) : 0;
       })
       .catch(function () { return null; });
+  }
+  async function Views_ReadCounts(keys) {
+    var config=root.BlogConfig, result=new Map();
+    if(!config?.SUPABASE_URL)throw Error('未配置访问计数。');
+    var valid=keys.filter(function(key){return /^moment:[a-zA-Z0-9_-]+$/.test(key);});
+    for(var start=0;start<valid.length;start+=40){
+      var filter='in.('+valid.slice(start,start+40).join(',')+')';
+      var response=await root.fetch(config.SUPABASE_URL+'/rest/v1/page_views?select=page_key,views&page_key='+encodeURIComponent(filter),
+        {headers:{apikey:config.SUPABASE_PUBLISHABLE_KEY}});
+      if(!response.ok)throw Error('浏览量暂不可用。');
+      (await response.json()).forEach(function(row){result.set(row.page_key,Number(row.views));});
+    }
+    return result;
   }
   function showPageCount(count) {
     root.document.querySelectorAll('[data-page-views]').forEach(function (el) {
@@ -64,7 +75,7 @@
     if (!key) return;
     hit(key).then(function (n) { if (typeof n === 'number') showPageCount(n); });
   }
-  root.PageViews = { hit: hit, count: count };
+  root.PageViews = { hit: hit, count: count, counts: Views_ReadCounts };
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', init);
   else init();
 })(typeof window === 'object' ? window : globalThis);

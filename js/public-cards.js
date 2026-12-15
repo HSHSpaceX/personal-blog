@@ -43,7 +43,14 @@
     var actions=node('div',undefined,'public-card-actions');
     var auth=window.BlogAuth;
     if(auth&&auth.user()&&card.target_type&&card.target_id){var b=node('button','点赞 / 取消点赞','btn');b.type='button';b.addEventListener('click',async function(){b.disabled=true;try{var now=await window.BlogData.toggleLike(card.target_type,card.target_id);b.textContent=now?'已点赞 · 取消点赞':'点赞';}catch(e){b.textContent=e.message;}finally{b.disabled=false;}});actions.appendChild(b);}
-    var href=card.target_path&&safeLink(card.target_path);if(href){var a=node('a','查看内容','btn');a.href=href;a.setAttribute('rel','nofollow');actions.appendChild(a);}
+    var href=card.target_path&&safeLink(card.target_path);if(href){var a=node('a','查看内容','btn');a.href=href;a.setAttribute('rel','nofollow');actions.appendChild(a);
+      if(!detail&&card.kind==='moment'){
+        n.classList.add('profile-moment-link');
+        n.addEventListener('click',function(event){
+          if(!event.target.closest('a,button,input,textarea,video,audio,[contenteditable]')&&!window.getSelection()?.toString())location.assign(href);
+        });
+      }
+    }
     if(actions.childNodes.length)n.appendChild(actions);
     return n;
   }

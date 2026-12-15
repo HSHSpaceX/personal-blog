@@ -9,7 +9,7 @@
     var db=await client();
     if(query.username&&!/^[a-zA-Z0-9_]{3,30}$/.test(query.username))throw Error('无效用户名。');
     if(query.id&&!window.CommunitySchema.uuid(query.id))throw Error('无效用户链接。');
-    return value(await db.from('profiles').select(fields).eq(query.username?'username':'id',query.username||query.id).maybeSingle());
+    return value(await db.from('profiles').select(fields+',background_path').eq(query.username?'username':'id',query.username||query.id).maybeSingle());
   }
   async function PublicProfile_GetFacts(query){
     if(query.itemId){

@@ -6,6 +6,28 @@
   function isCommunity(id){return allMoments().some(function(m){return m.id===id&&m.community;});}
   var pendingMedia = [];
   var booted = false;
+  var viewedKey='',viewCount=null,likeGeneration=0;
+  function Moment_Key(item){return (item.community?'community-':'moment-')+item.id;}
+  function Moment_Link(item){return 'moments.html?moment='+encodeURIComponent(Moment_Key(item));}
+  function Moment_Selected(){
+    var query=new URLSearchParams(location.search);
+    if(query.has('moment'))return query.get('moment')||'unknown';
+    return /^#(?:community|moment)-[A-Za-z0-9_-]+$/.test(location.hash)?location.hash.slice(1):'';
+  }
+  function Moment_Visible(){
+    var key=Moment_Selected();
+    return key?allMoments().filter(function(item){return Moment_Key(item)===key;}):allMoments();
+  }
+  function Moment_Open(card,edit,comments){
+    if(!Moment_Selected()){
+      history.pushState({fromFeed:true},'',card.querySelector('.moment-time').href);
+      renderFeed(comments);
+      window.scrollTo({top:0,behavior:'instant'});
+    }else if(comments){
+      card.querySelector('.moment-comments')?.scrollIntoView({block:'start'});
+    }
+    if(edit)$('composer').hidden=false;
+  }
 
   function $(id) {
     return document.getElementById(id);
@@ -67,8 +89,14 @@
   }
   async function refreshLikeCounts() {
     try {
-      var groups=await Promise.all([window.BlogData.likes('moment',moments.map(function(m){return m.id;})),window.BlogData.likes('content',allMoments().filter(function(m){return m.community;}).map(function(m){return m.id;}))]);likeState=Object.assign({},groups[0],groups[1]);
-      allMoments().forEach(function (m) { updateLikeUI(m.id, likeState[m.id] || { liked: false, count: 0 }); });
+      var token=++likeGeneration,visible=Moment_Visible();
+      var groups=await Promise.all(['moment','content'].map(function(kind){
+        var ids=visible.filter(function(m){return !!m.community===(kind==='content');}).map(function(m){return m.id;});
+        return ids.length?window.BlogData.likes(kind,ids):{};
+      }));
+      if(token!==likeGeneration)return;
+      likeState=Object.assign({},groups[0],groups[1]);
+      visible.forEach(function (m) { updateLikeUI(m.id, likeState[m.id] || { liked: false, count: 0 }); });
     } catch (error) { /* offline */ }
   }
   async function toggleMomentLike(id) {
@@ -90,7 +118,7 @@
     if (!window.BlogData.commentCounts || document.hidden) return;
     var generation = ++countGeneration;
     openedDuringRefresh.clear();
-    var items = allMoments();
+    var items = Moment_Visible();
     var slugs = items.map(function (item) { return (item.community ? 'community-' : 'moment-') + item.id; });
     try {
       var counts = await window.BlogData.commentCounts(slugs);
@@ -136,9 +164,16 @@
   async function renderMomentComments(id) {
     var panel = document.getElementById('comments-' + id);
     if (!panel) return;
+    if(panel.hasAttribute('aria-busy'))return;
+    panel.setAttribute('aria-busy','true');
+    if(!panel.childNodes.length)panel.textContent='正在加载评论…';
     var data;
     try { data = await window.BlogData.listComments(commentSlug(id)); }
-    catch (error) { panel.textContent = '评论加载失败：' + error.message; return; }
+    catch (error) {
+      panel.textContent='评论暂时无法加载。';
+      var retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='重试';
+      retry.onclick=function(){renderMomentComments(id);};panel.appendChild(retry);return;
+    } finally {panel.removeAttribute('aria-busy');}
     if (!panel.isConnected) return;
     openedDuringRefresh.add(id);
     commentCounts[id] = data.length;
@@ -150,6 +185,7 @@
       '<textarea name="content" rows="2" maxlength="2000" placeholder="登录后写下评论…"></textarea>' +
       '<div class="moment-comment-foot"><span class="status-line"></span><button class="comment-submit" type="submit">评论</button></div></form>';
     var box = panel.querySelector('textarea[name="content"]');
+    if (box && isAuthed()) box.placeholder='写下评论…';
     if (box && window.CommentEditor) window.CommentEditor.enhance(box, { placeholder: '写下评论，支持 Markdown 与图片…' });
     if (window.SiteLightbox) window.SiteLightbox.watch(panel);
     if (window.CommentLikes) window.CommentLikes.decorate(panel);
@@ -169,23 +205,25 @@
   function Moment_ReportView(card) {
     var chip = card && card.querySelector('[data-moment-views]');
     if (!chip || !window.PageViews) return;
-    window.PageViews.hit('moment:' + chip.getAttribute('data-moment-views')).then(function (n) {
-      if (typeof n !== 'number') return;
-      var count = chip.querySelector('[data-moment-view-count]');
-      if (count) count.textContent = String(n);
-      chip.hidden = false;
-    });
-  }
-
-  function toggleComments(id) {
-    var panel = document.getElementById('comments-' + id);
-    if (!panel) return;
-    if (panel.hidden) {
-      renderMomentComments(id);
-      panel.hidden = false;
-    } else {
-      panel.hidden = true;
+    var key=chip.getAttribute('data-moment-views');
+    if(viewedKey!==key){
+      viewedKey=key;
+      viewCount=window.PageViews.hit('moment:'+key);
     }
+    viewCount.then(function(n){Moment_ShowViews(chip,n);});
+  }
+  function Moment_ShowViews(chip,n){
+    if(typeof n!=='number'||!chip.isConnected)return;
+    chip.querySelector('[data-moment-view-count]').textContent=String(n);
+    chip.hidden=false;
+  }
+  function Moment_ReadViews(list){
+    var chips=Array.from(list.querySelectorAll('[data-moment-views]'));
+    if(!window.PageViews?.counts||!chips.length)return;
+    var keys=chips.map(function(chip){return 'moment:'+chip.dataset.momentViews;});
+    window.PageViews.counts(keys).then(function(counts){
+      chips.forEach(function(chip,i){Moment_ShowViews(chip,counts.get(keys[i])||0);});
+    }).catch(function(){ /* Counts are optional. */ });
   }
 
   async function submitMomentComment(form) {
@@ -224,14 +262,23 @@
     if (old) old.remove();
   }
 
-  function renderFeed() {
+  function renderFeed(scrollComments) {
     var list = $('momentList');
     if (!list) return;
-    if (!allMoments().length) {
+    var key=Moment_Selected(), visible=Moment_Visible();
+    countGeneration++;
+    $('momentHeading').textContent=key?'动态详情':'动态';
+    document.title=$('momentHeading').textContent+' - 拾光手记';
+    $('momentBack').hidden=!key;$('momentIntro').hidden=!!key;$('composeFilter').hidden=!!key;
+    list.classList.toggle('moment-detail',!!key);
+    syncPanels();
+    if(!key){viewedKey='';viewCount=null;}
+    if(key&&!visible.length){list.innerHTML='<p class="empty-state">这条动态已删除或暂未公开。</p>';return;}
+    if (!visible.length) {
       list.innerHTML = '<p class="empty-state">还没有动态' + (isAuthed() ? ',写下第一条吧。' : '。') + '</p>';
       return;
     }
-    var sorted = allMoments().slice().sort(function (a, b) {
+    var sorted = visible.slice().sort(function (a, b) {
       return String(b.time || '').localeCompare(String(a.time || ''));
     });
     var authed = isAuthed();
@@ -246,7 +293,7 @@
       var displayName=author.display_name||author.username||'作者';
       var authorLink='profile.html?username='+encodeURIComponent(author.username||'');
       var authorAvatar=window.PublicCards?window.PublicCards.avatar(author.avatar_url):'assets/icon.jpg';
-      var share=window.Encouragements?.shareButton('moments.html#'+(item.community?'community-':'moment-')+encodeURIComponent(item.id),
+      var share=window.Encouragements?.shareButton(Moment_Link(item),
         item.text?.slice(0,80)||'拾光手记动态','分享这条动态');
       var encourage=window.Encouragements?.contentButton('moment',item);
       return '<article class="moment-card" id="' + (item.community?'community-':'moment-') + escapeHtml(item.id) + '">' +
@@ -254,7 +301,7 @@
         '<div class="moment-body">' +
           '<div class="moment-head">' +
             '<a class="moment-name" href="'+escapeHtml(authorLink)+'">'+escapeHtml(displayName)+' / @'+escapeHtml(author.username||'')+'</a>' +
-            '<span class="moment-time" title="' + escapeHtml(item.time || '') + '">' + escapeHtml(timeAgo(item.time)) + '</span>' +
+            '<a class="moment-time" href="'+Moment_Link(item)+'" title="' + escapeHtml(item.time || '') + '">' + escapeHtml(timeAgo(item.time)) + '</a>' +
             '<span class="views-chip moment-views" data-moment-views="' + escapeHtml((item.community ? 'community-' : '') + item.id) + '" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span data-moment-view-count>0</span>&nbsp;次浏览</span>' +
           '</div>' +
           (item.document&&window.CommunityPublic ? '<div class="moment-text prose">'+window.CommunityPublic.bodyHTML(item.public_item)+'</div>' : (item.text ? '<p class="moment-text">' + escapeHtml(item.text).replace(/\n/g, '<br>') + '</p>' : '')) +
@@ -291,23 +338,24 @@
       '</article>';
     }).join('');
     document.dispatchEvent(new Event('moments-feed-render'));
-    /* 不展开评论也显示浏览量：只读拉取每条当前计数。 */
-    if (window.PageViews) {
-      list.querySelectorAll('[data-moment-views]').forEach(function (chip) {
-        window.PageViews.count('moment:' + chip.getAttribute('data-moment-views')).then(function (n) {
-          if (typeof n !== 'number') return;
-          var count = chip.querySelector('[data-moment-view-count]');
-          if (count) count.textContent = String(n);
-          chip.hidden = false;
-        });
+    if(key){
+      var panel=$('comments-'+sorted[0].id);
+      panel.hidden=false;
+      Moment_ReportView(list.querySelector('.moment-card'));
+      renderMomentComments(sorted[0].id).then(function(){
+        if(scrollComments&&panel.isConnected)panel.scrollIntoView({block:'start'});
       });
+    }else{
+      Moment_ReadViews(list);
+      Moment_RefreshCounts();
     }
     refreshLikeCounts();
-    Moment_RefreshCounts();
     if (window.SiteLightbox) window.SiteLightbox.watch(list);
   }
 
-  function syncPanels() { $('composer').hidden=!window.BlogAuth.user(); }
+  function syncPanels() {
+    $('composer').hidden=!window.BlogAuth.user()||!!Moment_Selected()&&!new URLSearchParams(location.search).has('revision');
+  }
   function bindEvents() {
     $('momentList').addEventListener('click', function (event) {
       var likeBtn = event.target.closest('[data-like]');
@@ -316,13 +364,14 @@
         return;
       }
       var commentBtn = event.target.closest('[data-comments]');
-      if (commentBtn) {
-        var cid = commentBtn.getAttribute('data-comments');
-        var panel = document.getElementById('comments-' + cid);
-        var opening = !panel || panel.hidden;
-        toggleComments(cid);
-        /* 点评论才记一次浏览。 */
-        if (opening) Moment_ReportView(commentBtn.closest('.moment-card'));
+      var card=event.target.closest('.moment-card'),edit=event.target.closest('[data-compose-edit]');
+      if(card&&(commentBtn||edit)){
+        Moment_Open(card,!!edit,!!commentBtn);
+        return;
+      }
+      if(card&&!Moment_Selected()&&!event.target.closest('a,button,input,textarea,select,video,audio,.moment-media-item,.moment-actions,[contenteditable]')&&
+         !window.getSelection()?.toString()){
+        Moment_Open(card,false,false);
         return;
       }
 
@@ -341,7 +390,8 @@
       if (replyBtn) {
         var momentId = replyBtn.closest('.moment-comments').id.replace('comments-', '');
         var form = document.querySelector('[data-moment-form="' + momentId + '"]');
-        if (form) setReplyTo(form, replyBtn.getAttribute('data-mcreply'), replyBtn.getAttribute('data-mcnick'));
+        if (!form) return;
+        setReplyTo(form, replyBtn.getAttribute('data-mcreply'), replyBtn.getAttribute('data-mcnick'));
         form.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
@@ -360,7 +410,16 @@
     booted = true;
     moments = window.BLOG_MOMENTS || [];
     bindEvents();
-    syncPanels();
+    window.addEventListener('popstate',function(){renderFeed();});
+    document.addEventListener('moment-edit-start',function(event){
+      var item=allMoments().find(function(m){return m.public_item?.id===event.detail.itemId;});
+      if(!item||Moment_Selected()===Moment_Key(item))return;
+      var card=$(Moment_Key(item));
+      if(!card)return;
+      history.pushState({fromFeed:true},'',Moment_Link(item));
+      renderFeed();
+      $('composer').hidden=false;
+    });
     renderFeed();
     var lastRefresh = document.hidden ? 0 : Date.now();
     function Moment_UpdateVisible() {

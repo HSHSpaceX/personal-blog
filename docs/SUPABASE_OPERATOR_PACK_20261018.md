@@ -53,6 +53,7 @@
 41. 202612120007_admin_only_community.sql
 42. 202612130001_page_views.sql
 43. 202612130002_page_views_grants.sql
+44. 202612150001_community_discovery.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 

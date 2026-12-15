@@ -183,7 +183,7 @@ test('compact album, moment and comment buttons share the article icons and use 
     await albumCard.getByRole('heading',{name:'山路与冬日光线'}).waitFor();
     assert.equal(await albumCard.locator('time').textContent(),'更新于 2026-12-03');
     assert.equal(await page.locator('.album-card').last().locator('time').textContent(),'发布于 2026-12-02');
-    await give(albumCard.locator('[data-encourage-kind="album"]'),'album','item:'+album,'照片的光线很舒服');
+    assert.equal(await albumCard.locator('[data-encourage-kind], [data-points-kind], .points-icon, .coin-icon').count(),0);
     assert.match(page.url(),/gallery\.html$/);
     await albumCard.locator('.album-cover-link').click();
     await page.getByRole('heading',{level:1,name:'山路与冬日光线'}).waitFor();
@@ -193,6 +193,7 @@ test('compact album, moment and comment buttons share the article icons and use 
     assert.equal(await shareMask(page.locator('#albumActions .share-icon')),mask);
     await page.getByRole('button',{name:'分享这本图册'}).click();
     assert.match(await page.evaluate(()=>window.copiedLink),/gallery\.html\?community=/);
+    await give(page.locator('#albumActions [data-encourage-kind="album"]'),'album','item:'+album,'照片的光线很舒服');
     await page.locator('#albumActions [data-encourage-kind]').click();
     await page.locator('#coinDialogList').getByText('照片的光线很舒服').waitFor();
     await page.keyboard.press('Escape');

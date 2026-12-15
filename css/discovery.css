@@ -1,0 +1,37 @@
+.profile-overview { position: relative; isolation: isolate; overflow: hidden; }
+.profile-backdrop { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.profile-overview:has(.profile-backdrop:not([hidden])) { padding-top: clamp(104px,16vw,184px); }
+.profile-overview:has(.profile-backdrop:not([hidden]))::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, transparent, transparent 6%, var(--glass-strong) clamp(104px,16vw,184px), var(--glass) 64%, var(--glass-strong));
+}
+.profile-overview:has(.profile-backdrop:not([hidden])) .profile-summary > div {
+  padding: 12px 16px; border-radius: 18px; background: var(--glass-panel);
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+}
+#profileEditor { scroll-margin-top: 92px; }
+.profile-cover-preview { width: min(100%,560px); aspect-ratio: 3/1; object-fit: cover; margin: 12px 0; border-radius: 16px; }
+#profileBackgroundStatus { color: var(--muted); font-size: 14px; }
+.directory-head { margin: 12px 0 26px; }
+.directory-head h1 { font-size: clamp(30px,4vw,44px); }
+.directory-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:20px; }
+.directory-grid .member-card {
+  display:grid; grid-template-columns:60px minmax(0,1fr); align-items:center; gap:16px;
+  min-width:0; padding:24px; border:1px solid var(--glass-border); border-radius:24px;
+  background:var(--glass-card); box-shadow:var(--glass-shadow); color:var(--ink);
+  transition:box-shadow .2s ease, border-color .2s ease;
+}
+.directory-grid .member-card:is(:hover,:focus-visible) { border-color:var(--glass-selected-border); box-shadow:var(--glass-shadow-raised); text-decoration:none; }
+.member-card img { border-radius:50%; object-fit:cover; box-shadow:var(--glass-control-shadow); }
+.member-card h2,.member-card p { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.member-card h2 { font-size:18px; margin-bottom:3px; }
+.member-card p,.member-card time,.directory-status { color:var(--muted); font-size:14px; }
+.member-card .member-bio {
+  grid-column:1/-1; white-space:normal; overflow-wrap:anywhere; line-height:1.6; min-height:3.2em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; color:var(--ink);
+}
+.member-card time { grid-column:1/-1; padding-top:14px; border-top:1px solid var(--glass-border); font-size:13px; }
+.directory-status,.directory-more { text-align:center; margin:24px 0; }
+@media(max-width:600px){
+  .directory-grid .member-card { padding:18px; }
+}

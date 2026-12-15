@@ -8,13 +8,14 @@
   <meta name="description" content="查看和编辑拾光手记用户资料。">
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612132700">
+  <link rel="stylesheet" href="css/style.css?v=2026121501">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
   <link rel="stylesheet" href="css/points.css?v=202612030001">
   <link rel="stylesheet" href="css/admin.css?v=202612020001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="stylesheet" href="css/workspace.css?v=202612020001">
+  <link rel="stylesheet" href="css/discovery.css?v=2026121501">
 </head>
 <body>
   <header class="site-header"><div class="container header-inner">
@@ -26,6 +27,7 @@
   </div></header>
   <main class="admin-main container">
     <section class="admin-card wide profile-overview">
+      <img id="profileBackdrop" class="profile-backdrop" alt="" hidden>
       <h1 id="profileHeading">用户资料</h1>
       <p id="profileStatus" class="status-line" aria-live="polite"></p>
       <div class="profile-overview-main">
@@ -57,6 +59,13 @@
       <div class="field"><label for="profileDisplayInput">显示名称</label><input id="profileDisplayInput" maxlength="80"></div>
       <div class="field"><label for="profileBioInput">简介</label><textarea id="profileBioInput" maxlength="500" rows="4"></textarea></div>
       <div class="field"><label for="profileAvatarInput">头像（JPG、PNG、WebP，最多 2 MB）</label><input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp"></div>
+      <div class="field">
+        <label for="profileBackgroundInput">主页背景图</label>
+        <input type="file" id="profileBackgroundInput" accept="image/jpeg,image/png,image/webp" aria-describedby="profileBackgroundHint">
+        <p class="hint" id="profileBackgroundHint">公开显示，建议使用横向图片。支持 JPG、PNG、WebP，压缩后最多 2 MB。</p>
+        <img class="profile-cover-preview" id="profileBackgroundPreview" alt="背景图预览" hidden>
+        <div class="admin-row"><button class="btn" id="profileBackgroundReset" type="button" hidden>移除背景图</button><span role="status" id="profileBackgroundStatus"></span></div>
+      </div>
       <div class="admin-row"><button class="btn primary" id="profileSave" type="button">保存资料</button></div>
     </section>
   </main>
@@ -66,12 +75,13 @@
   <script src="js/blog-data.js?v=202612120008"></script>
   <script src="js/posts.js?v=3"></script>
   <script src="js/moments.js?v=3"></script><script src="js/albums.js?v=3"></script>
-  <script src="js/community-schema.js?v=202611300001"></script><script src="js/public-profile-data.js?v=202612030001"></script><script src="js/public-cards.js?v=202612120008"></script>
+  <script src="js/community-schema.js?v=2026121501"></script><script src="js/public-profile-data.js?v=2026121501"></script><script src="js/public-cards.js?v=2026121501"></script>
   <script src="js/encouragements.js?v=202612030001"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/levels.js?v=202612030001"></script>
   <script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/profile-comments.js?v=202612030001"></script>
-  <script src="js/profile.js?v=202612040001"></script>
+  <script src="js/image-compress.js?v=2026121501"></script>
+  <script src="js/profile.js?v=2026121501"></script>
   <script src="js/workspace-embed.js?v=1"></script>
 </body>
 </html>

@@ -127,7 +127,8 @@ for (const post of posts) {
   output = output.replace(/^\s*<meta name="robots"[^\n]*>\r?\n/gm, '');
   output = output.replace(/^\s*<script id="legacy-redirect">[\s\S]*?<\/script>\r?\n/gm, '');
   output = one(output, /(<meta name="viewport"[^>]*>)/, '$1\n  <base href="../">', 'post viewport');
-  output = one(output, /<p class="eyebrow" id="postCategory"><\/p>/, `<p class="eyebrow" id="postCategory"><a href="archive.html?category=${encodeURIComponent(post.category)}">${html(post.category)}</a> · ${html(post.date)}</p>`, 'post category');
+  output = one(output, /(<nav [^>]*id="postCategory">)<\/nav>/, (_,open)=>open+community.breadcrumbHTML(post.category)+'</nav>', 'post category');
+  output = one(output, /<span id="postOrigin"><\/span>/, () => '<span id="postOrigin">'+community.originHTML(post)+'</span>', 'article attribution');
   output = one(output, /<h1 id="postTitle"><\/h1>/, `<h1 id="postTitle">${html(post.title)}</h1>`, 'post title');
   output = one(output, /<span id="postDate"><\/span>/, `<span id="postDate"><time datetime="${post.date}">${html(post.date)}</time></span>`, 'post date');
   output = one(output, /<span id="postReading"><\/span>/, `<span id="postReading">${Number(post.readingTime) || 1} 分钟阅读</span>`, 'post reading time');

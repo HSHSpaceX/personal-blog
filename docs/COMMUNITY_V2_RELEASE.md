@@ -51,6 +51,7 @@
 41. 202612120007_admin_only_community.sql
 42. 202612130001_page_views.sql
 43. 202612130002_page_views_grants.sql
+44. 202612150001_community_discovery.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 

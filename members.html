@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>全站用户 - 拾光手记</title>
+  <meta name="description" content="浏览拾光手记的用户主页和加入日期。">
+  <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="css/style.css?v=2026121501">
+  <link rel="stylesheet" href="css/admin.css?v=202612020001">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="stylesheet" href="css/discovery.css?v=2026121501">
+</head>
+<body>
+  <header class="site-header"><div class="container header-inner">
+    <a class="brand" href="index.html"><span class="brand-mark"><img src="assets/icon-big.jpg" alt=""></span><span class="brand-name">拾光手记</span></a>
+    <div class="header-actions"><a class="btn" href="about.html">返回关于</a><button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button></div>
+  </div></header>
+  <main class="admin-main container" id="main">
+    <header class="directory-head"><p class="eyebrow">MEMBERS</p><h1>全站用户</h1></header>
+    <div class="directory-grid" id="memberGrid"></div>
+    <p role="status" id="memberStatus" class="directory-status"></p>
+    <div class="directory-more"><button type="button" class="btn" id="memberMore" hidden>加载更多</button></div>
+  </main>
+  <script src="js/theme.js?v=1"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/public-cards.js?v=2026121501"></script>
+  <script src="js/members.js?v=2026121501"></script>
+</body>
+</html>
