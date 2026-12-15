@@ -5,7 +5,14 @@
     <link>https://hsh-personal-blog.pages.dev/</link>
     <description>记录思考，也记录生活。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 05 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>记录我的一些实时操作系统选择的困惑与思考</title>
+      <link>https://hsh-personal-blog.pages.dev/posts/c-71ed285d-b075-48ee-846e-d2ebd23632f2</link>
+      <guid isPermaLink="true">https://hsh-personal-blog.pages.dev/posts/c-71ed285d-b075-48ee-846e-d2ebd23632f2</guid>
+      <pubDate>Tue, 15 Dec 2026 13:27:33 GMT</pubDate>
+      <description>我最近在做探空火箭飞控，其中最重要的就是实时操作系统（RTOS）了。毕竟在各种复杂的功能下保持实时性，裸机程序不仅要自己做时间切片和调度，还很难做迁移，必须要引入实时操作系统。 其实我很早就开始尝试做探空火箭飞控了，但是之前一直在重视状态估计算法，而忽视了程序的实现。如果排除我中学时期做的简陋至极的飞控，我之</description>
+    </item>
     <item>
       <title>拾光手记 —— 建站记录纪实</title>
       <link>https://hsh-personal-blog.pages.dev/posts/post-austria-history</link>

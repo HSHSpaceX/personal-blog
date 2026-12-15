@@ -65,6 +65,10 @@ export default [
     "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/6c3afaa0-ca85-4b3c-83e0-108fd6cb32f8/04f147dd-42b1-428f-a00f-28367f96f8b9/d04eaa8b-cf81-41d3-bf85-e44f4af52e81.jpg"
   ],
   [
+    "/api/public-image/hscqeswnscnvkdthhlfp/avatars/a2fb21a8-a445-468c-927f-509bbb8d6bf0/avatar-1791208692889.jpg",
+    "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/a2fb21a8-a445-468c-927f-509bbb8d6bf0/avatar-1791208692889.jpg"
+  ],
+  [
     "/api/public-image/jmadkpkgiljjwcewckao/published-media/community/870c7c97-6bd0-4515-b4fc-070034a34d38/c98b65d3-2622-4997-9bf4-f77431fe9630/7c464eac-cb97-4d11-b583-8f0c3eb12a3d.jpg",
     "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/870c7c97-6bd0-4515-b4fc-070034a34d38/c98b65d3-2622-4997-9bf4-f77431fe9630/7c464eac-cb97-4d11-b583-8f0c3eb12a3d.jpg"
   ],
