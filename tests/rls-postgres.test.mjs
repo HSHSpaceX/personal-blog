@@ -94,7 +94,7 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
     assert.deepEqual(functions.rows.map(fn => fn.proname).sort(), [
       'community_save_featured_preference','community_submit_featured_article','profile_search',
       'community_delete_draft','community_request_deletion','community_review_deletion','community_guard_pending_deletion','community_save_revision',
-      'community_coin_content_changed','community_coin_comment_changed','community_coin_balance','community_article_encouragements','community_send_encouragement',
+      'community_coin_content_changed','community_coin_comment_changed','community_coin_balance','community_article_encouragements','community_article_stats','community_send_encouragement',
       'community_target_encouragements','community_send_target_encouragement',
       'community_coin_statement','community_grant_points','community_target_points','community_comment_points',
       'community_points_sent','community_point_totals','community_profile_facts','community_record_site_visit',
@@ -128,6 +128,10 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
     ].sort());
     for (const fn of functions.rows) assert.ok(fn.proconfig.includes('search_path=""')); assertions++;
     for (const role of ['anon','authenticated']) {
+      const viewer=role==='anon'?null:user;
+      const stats=await actor(role,viewer,"select * from public.community_article_stats(array['audit','audit','bad/key'])");
+      assert.deepEqual(stats.rows,[{slug:'audit',has_points:false,views:0}]); assertions++;
+      await denied(role,viewer,'select * from public.community_point_grants',/permission denied/);
       const privileges=await db.query("select has_function_privilege($1,'public.community_check_document_cover()','EXECUTE') allowed",[role]);
       assert.equal(privileges.rows[0].allowed,false); assertions++;
       for (const rpc of ['community_storage_set_project(text,text,text)','community_storage_commit_move(uuid,uuid,uuid,text)',

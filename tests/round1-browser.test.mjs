@@ -137,13 +137,27 @@ test('Round 1 Chromium: admin featured UI persists across reopen, cancels/resele
  }finally{await browser.close();await new Promise(r=>server.close(r));}
 });
 
-test('Round 1 Chromium: public featured topic excludes non-featured and cancelled items for visitors and members',options,async()=>{
+test('Round 1 Chromium: featured topic stays curated while recommendations include all posts for visitors and members',options,async()=>{
  const {server,base}=await serve(),browser=await openBrowser();
  try{for(const guest of [false,true]){
   const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});await fixtures(page);
   if(guest)await page.route('**/js/auth.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BlogAuth={ready:async()=>{},user:()=>null,configured:()=>false,isAdmin:()=>false};'}));
   const posts=Array.from({length:15},(_,i)=>({slug:'featured-public-'+i,title:'公开精选文章 '+i,date:'2026-10-'+String(i+1).padStart(2,'0'),category:'杂谈',tags:[],excerpt:'精选专题公开访问专项测试。',cover:'assets/icon-dark.png',featured:i<14,readingTime:1}));await page.route('**/js/posts.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BLOG_POSTS='+JSON.stringify(posts)}));
   await page.goto(base+'/featured.html');await page.waitForFunction(()=>document.querySelectorAll('#featuredGrid .post-card').length===12);assert.match(await page.locator('#featuredGrid .post-card').first().textContent(),/公开精选文章 13/);assert.equal(await page.locator('#featuredGrid a[href="posts/featured-public-14.html"]').count(),0);await page.locator('#featuredNext').click();await page.waitForURL(/page=2/);await page.waitForFunction(()=>document.querySelectorAll('#featuredGrid .post-card').length===2);assert.equal(await page.locator('#featuredNext').isDisabled(),true);await capture(page,'featured-topic-'+(guest?'guest':'member'));
-  posts[13].featured=false;await page.goto(base+'/featured.html');await page.waitForSelector('#featuredGrid .post-card');assert.equal(await page.locator('#featuredGrid a[href="posts/featured-public-13.html"]').count(),0);await page.goto(base+'/index.html');await page.waitForSelector('#featuredRail .rail-card');assert.equal(await page.locator('#featuredSection a[href="featured.html"]').count(),1);await capture(page,'featured-home-'+(guest?'guest':'member'));await page.locator('#featuredSection a[href="featured.html"]').click();await page.waitForURL('**/featured.html');await page.close();
+  posts[13].featured=false;await page.goto(base+'/featured.html');await page.waitForSelector('#featuredGrid .post-card');assert.equal(await page.locator('#featuredGrid a[href="posts/featured-public-13.html"]').count(),0);await page.goto(base+'/index.html');await page.waitForSelector('#featuredRail .rail-card');
+  const more=page.locator('#featuredSection a[href="featured.html?mode=recommended"]');
+  assert.equal(await more.count(),1);
+  assert.equal(await page.locator('#featuredSection h2').textContent(),'推荐文章');
+  await capture(page,'featured-home-'+(guest?'guest':'member'));
+  await more.click();
+  await page.waitForURL('**/featured.html?mode=recommended');
+  await page.waitForSelector('#featuredGrid .post-card');
+  assert.equal(await page.locator('.page-head h1').textContent(),'推荐文章');
+  assert.match(await page.locator('#featuredGrid .post-card').first().textContent(),/公开精选文章 12/);
+  await page.locator('#featuredNext').click();
+  await page.waitForURL(/mode=recommended&page=2/);
+  await page.waitForFunction(()=>document.querySelectorAll('#featuredGrid .post-card').length===3);
+  assert.equal(await page.locator('#featuredGrid h3 a[href="posts/featured-public-14.html"]').count(),1);
+  await page.close();
  }}finally{await browser.close();await new Promise(r=>server.close(r));}
 });
