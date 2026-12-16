@@ -8,7 +8,7 @@
   <meta name="description" content="拾光手记邀请制用户的账号中心。">
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=202612060002">
+  <link rel="stylesheet" href="css/style.css?v=2026121501">
   <link rel="stylesheet" href="css/editor-focus.css?v=202612020002">
   <link rel="stylesheet" href="assets/vendor/katex-0.16.11/katex.min.css"><link rel="stylesheet" href="css/admin.css?v=202612020001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
@@ -22,7 +22,7 @@
   <a class="skip-link" href="account.html#main" rel="nofollow">跳到账号中心</a>
   <header class="site-header"><div class="container header-inner">
     <a class="brand" href="index.html"><span class="brand-mark"><img src="assets/icon-big.jpg" alt=""></span><span class="brand-name">拾光手记</span></a>
-    <div class="header-actions"><a class="icon-btn" href="feed.xml" aria-label="RSS 订阅" title="RSS 订阅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a><a class="btn" href="index.html">返回首页</a><button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+    <div class="header-actions"><a class="btn" href="index.html">返回首页</a><button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button></div>
@@ -103,6 +103,8 @@
           <div id="communityMeta" class="editor-meta" hidden><div id="communityArticleFields" class="editor-meta-fields">
             <div class="field"><label for="communityCategory">文章分类</label><select id="communityCategory"></select><p id="communityCategoryNotice" role="status"></p></div>
             <div class="field"><label for="communitySummary">摘要（最多 500 字）</label><textarea id="communitySummary" maxlength="500" rows="2"></textarea></div>
+            <div class="field"><label for="communityOrigin">文章来源</label><select id="communityOrigin"><option value="original">原创</option><option value="repost">转载</option></select></div>
+            <div class="field" id="communitySourceField" hidden><label for="communitySourceUrl">原文链接（必填）</label><input type="url" id="communitySourceUrl" maxlength="2048" placeholder="https://…" autocomplete="off" disabled></div>
             <div class="field"><label class="article-setting-toggle"><input id="communityContainsAi" type="checkbox">包含AI生成内容</label></div>
             <div class="field article-cover-setting"><label for="communityCover">文章封面</label><select id="communityCover"><option value="">自动选择首张图片 / 保留旧封面</option></select><div class="admin-row"><button class="btn" id="communityChooseCover" type="button">选择封面</button><button class="btn" id="communityClearCover" type="button" disabled>清除自定义封面</button></div><div id="communityCoverPreview" aria-live="polite"></div><p class="hint">从本人私有图片中选择，无需插入正文。未指定时沿用自动封面规则。</p></div>
             <div class="field" id="communityFeaturedSetting" hidden><label class="article-featured-toggle"><input id="communityFeatured" type="checkbox">设为精选文章</label><p class="hint">草稿保存此选择；保存并提交时，在管理员直接批准后应用。随后等待静态同步与 Pages 部署。</p></div>
@@ -224,10 +226,10 @@
   <script src="js/blog-data.js?v=202612120008"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/categories.js?v=202612120007"></script>
-  <script src="js/community-schema.js?v=202611300001"></script>
+  <script src="js/community-schema.js?v=2026121501"></script>
   <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/image-compress.js?v=202612071010"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/community-data.js?v=202612120002"></script>
-  <script src="js/public-cards.js?v=202612120008"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202612051730"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/workspace.js?v=202612020001"></script><script src="js/content-cards.js?v=202611261400"></script>
-  <script src="js/resource-manager.js?v=202612120002"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=202612120007"></script>
+  <script src="js/public-cards.js?v=2026121501"></script><script src="js/content-editor.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/editor-vditor.js?v=202612051730"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/workspace.js?v=202612020001"></script><script src="js/content-cards.js?v=202611261400"></script>
+  <script src="js/resource-manager.js?v=202612120002"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/community-published.js"></script><script src="js/community-ui.js?v=2026121501"></script>
   <script src="js/asset-center.js?v=202612120002"></script><script src="js/comment-edit-data.js?v=202611261400"></script><script src="js/account-comments.js?v=202612010001"></script>
   <script src="js/account-coins.js?v=202612010003"></script>
   <script src="js/points.js?v=202612030001"></script>
