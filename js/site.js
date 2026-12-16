@@ -262,11 +262,46 @@
       var button=document.createElement('button');button.className='btn';button.type='button';if(host.id==='featuredPagination')button.id=index?'featuredNext':'featuredPrev';button.textContent=entry[0];button.disabled=entry[2];button.addEventListener('click',function(){var url=new URL(location.href);url.searchParams.set('page',String(entry[1]));location.assign(url.href);});nav.appendChild(button);
     });host.appendChild(nav);
   }
+  function Recommendations_Sort(items, stats) {
+    return items.slice().sort(function(a,b) {
+      var x=stats.get(a.slug)||{}, y=stats.get(b.slug)||{};
+      return Number(y.has_points===true)-Number(x.has_points===true) ||
+        Number(b.featured===true)-Number(a.featured===true) ||
+        (Number(y.views)||0)-(Number(x.views)||0) || Featured_CompareDate(a,b);
+    });
+  }
+  function Recommendations_Load(items, render) {
+    var fallback=Recommendations_Sort(items,new Map());
+    render(fallback,false);
+    if(items.length<2||!window.BlogAuth?.publicClient)return;
+    (async function(){
+      await window.BlogAuth.ready();
+      var db=window.BlogAuth.publicClient(), stats=new Map();
+      for(var start=0;start<items.length;start+=100){
+        var slugs=items.slice(start,start+100).map(function(post){return post.slug;});
+        var result=await db.rpc('community_article_stats',{p_slugs:slugs});
+        if(result.error||!Array.isArray(result.data))return;
+        result.data.forEach(function(row){stats.set(row.slug,row);});
+      }
+      var ranked=Recommendations_Sort(items,stats);
+      if(ranked.some(function(p,i){return p!==fallback[i];}))render(ranked,true);
+    })().catch(function(){ /* The static selection remains readable offline. */ });
+  }
   function Featured_RenderPage() {
     var grid=document.getElementById('featuredGrid');if(!grid)return;
-    var selected=posts.filter(function(p){return p.featured===true;}).sort(Featured_CompareDate),page=Posts_CreatePage(selected,12);
-    grid.innerHTML=page.rows.map(renderPostCard).join('')||'<p>暂无精选文章。</p>';
-    var pager=document.getElementById('featuredPagination');pager.replaceChildren();Posts_RenderPager(page,pager);
+    function Featured_ShowPage(selected,updated){
+      var page=Posts_CreatePage(selected,12);
+      grid.innerHTML=page.rows.map(renderPostCard).join('')||'<p>暂无文章。</p>';
+      var pager=document.getElementById('featuredPagination');pager.replaceChildren();Posts_RenderPager(page,pager);
+      if(updated)Capsule_Fill();
+    }
+    if(new URLSearchParams(location.search).get('mode')==='recommended'){
+      document.title='推荐文章 - '+SITE_NAME;
+      document.querySelector('.page-head h1').textContent='推荐文章';
+      document.querySelector('.page-head .eyebrow').textContent='RECOMMENDED';
+      document.querySelector('.page-head .intro-text').textContent='优先展示获得拾光分和入选精选的文章，同等条件下按浏览量排序。';
+      Recommendations_Load(posts,Featured_ShowPage);
+    }else Featured_ShowPage(posts.filter(function(p){return p.featured===true;}).sort(Featured_CompareDate));
   }
   function renderRailCard(post, index) {
     return '' +
@@ -315,8 +350,17 @@
 
     var railEl = document.getElementById('featuredRail');
     if (railEl) {
-      var featured = sorted.filter(function (post) { return post.featured === true; }).slice(0,4);
-      railEl.innerHTML = featured.map(renderRailCard).join('');
+      var featured = sorted.slice(0,4);
+      Recommendations_Load(sorted,function(ranked,updated){
+        var recommended=ranked.slice(0,4);
+        if(updated&&(railEl.contains(document.activeElement)||recommended.every(function(p,i){return p===featured[i];})))return;
+        featured=recommended;
+        railEl.innerHTML=featured.map(renderRailCard).join('');
+        if(updated){
+          railEl.querySelectorAll('.reveal').forEach(function(el){el.classList.remove('reveal');el.style.transitionDelay='';});
+          Capsule_Fill();
+        }
+      });
       var section = document.getElementById('featuredSection');
       if (section) section.hidden = featured.length === 0;
       var nav = railEl.parentElement.querySelector('.rail-nav');
@@ -858,7 +902,10 @@
 
     document.title = post.title + ' - ' + SITE_NAME;
     titleEl.textContent = post.title;
-    document.getElementById('postCategory').innerHTML = '<a class="crumb-link" href="' + categoryUrl(post.category) + '">' + escapeHtml(post.category) + '</a> · ' + formatDate(post.date);
+    var categoryEl=document.getElementById('postCategory'), originEl=document.getElementById('postOrigin');
+    if(window.CommunityPublic?.breadcrumbHTML)categoryEl.innerHTML=window.CommunityPublic.breadcrumbHTML(post.category);
+    else categoryEl.textContent='归档 › '+post.category;
+    if(originEl)originEl.innerHTML=window.CommunityPublic?.originHTML?.(post)||'';
     document.getElementById('postDate').textContent = formatDate(post.date);
     document.getElementById('postReading').textContent = post.readingTime + ' 分钟阅读';
     Post_RenderDetails(post);
@@ -1615,43 +1662,20 @@
     if(window.ResizeObserver)new ResizeObserver(Rail_Update).observe(rail);
     var pointer=null,dragged=false;rail.addEventListener('pointerdown',function(e){pointer={x:e.clientX,y:e.clientY};dragged=false;},{passive:true});rail.addEventListener('pointermove',function(e){if(pointer&&Math.abs(e.clientX-pointer.x)>10)dragged=true;},{passive:true});rail.addEventListener('pointerup',function(){pointer=null;},{passive:true});rail.addEventListener('click',function(e){if(dragged){e.preventDefault();dragged=false;}},true);Rail_Update();
 
+    rail.addEventListener('pointercancel',function(){pointer=null;});
+    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    window.setInterval(function(){
+      if(document.hidden||pointer||reduced.matches||rail.children.length<2||
+        rail.matches(':focus-within')||window.matchMedia('(hover:hover)').matches&&rail.matches(':hover'))return;
+      if(rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2)rail.scrollTo({left:0,behavior:'smooth'});
+      else scrollRail(1);
+    },10000);
     prev.addEventListener('click', function () {
       scrollRail(-1);
     });
     next.addEventListener('click', function () {
       scrollRail(1);
     });
-
-    /* 每 5 秒自动前进一张，循环到末尾回开头；悬停/触摸/手动翻页/后台标签/减动效时暂停。 */
-    var autoTimer = null, autoPaused = false;
-    function Rail_AutoStep() {
-      var positions = Rail_Positions();
-      var left = rail.scrollLeft;
-      var forward = positions.find(function (x) { return x > left + 2; });
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (forward !== undefined) {
-        rail.scrollTo({ left: forward, behavior: reduce ? 'instant' : 'smooth' });
-      } else {
-        rail.scrollTo({ left: positions.length ? positions[0] : 0, behavior: 'instant' });
-      }
-    }
-    function Rail_AutoStart() {
-      if (autoTimer) clearInterval(autoTimer);
-      autoTimer = setInterval(function () {
-        if (document.hidden || autoPaused) return;
-        if (rail.children.length < 2) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        Rail_AutoStep();
-      }, 5000);
-    }
-    rail.addEventListener('mouseenter', function () { autoPaused = true; });
-    rail.addEventListener('mouseleave', function () { autoPaused = false; });
-    rail.addEventListener('touchstart', function () { autoPaused = true; }, { passive: true });
-    rail.addEventListener('touchend', function () { setTimeout(function () { autoPaused = false; }, 4000); }, { passive: true });
-    prev.addEventListener('click', function () { autoPaused = true; setTimeout(function () { autoPaused = false; }, 8000); });
-    next.addEventListener('click', function () { autoPaused = true; setTimeout(function () { autoPaused = false; }, 8000); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) Rail_AutoStart(); });
-    Rail_AutoStart();
   }
 
   function init() {
