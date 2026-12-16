@@ -16,11 +16,12 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=2026121501">
+  <link rel="stylesheet" href="css/style.css?v=202612122200">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
   <link rel="stylesheet" href="css/points.css?v=202612030001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('blog-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="alternate" type="application/rss+xml" title="拾光手记 RSS" href="feed.xml">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -41,7 +42,7 @@
         <a class="nav-link" href="moments.html">动态</a>
         <a class="nav-link" href="about.html">关于</a>
       </nav>
-      <div class="header-actions">
+      <div class="header-actions"><a class="icon-btn" href="feed.xml" aria-label="RSS 订阅" title="RSS 订阅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a>
         <a class="icon-btn" href="search.html" aria-label="搜索" title="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></a>
         <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式" title="切换深色模式">
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -81,9 +82,9 @@
     <section class="featured-band band" id="featuredSection" hidden>
       <div class="container">
         <div class="section-head">
-          <h2>推荐文章</h2>
+          <h2>精选文章</h2>
           <div class="section-head-actions">
-            <a class="text-link" href="featured.html?mode=recommended">查看更多
+            <a class="text-link" href="featured.html">查看更多
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
             <div class="rail-nav">
@@ -96,7 +97,7 @@
             </div>
           </div>
         </div>
-        <div id="featuredRail" class="featured-rail" aria-label="推荐文章列表"></div>
+        <div id="featuredRail" class="featured-rail" aria-label="精选文章列表"></div>
       </div>
     </section>
 
@@ -111,7 +112,6 @@
           <a href="posts/c-b17e686f-f003-4645-b1df-aaa42194a61b.html">地上的汉水，天上的银河：一条河流如何命名了一个民族的精神天空</a>
           <a href="posts/c-cb851eff-0f01-488f-b469-3f838815beca.html">同一盘棋，三种算法：中日韩围棋规则到底差在哪</a>
           <a href="posts/c-444a33dd-0def-428f-a696-e1477c7c4672.html">《诗经》与《左传》中的“执子之手”</a>
-          <a href="posts/c-71ed285d-b075-48ee-846e-d2ebd23632f2.html">记录我的一些实时操作系统选择的困惑与思考</a>
 </div>
         <div id="postPagination"></div>
       </div>
@@ -175,12 +175,12 @@
   <script src="js/blog-data.js?v=202612120008"></script>
   <script src="js/github-credentials.js?v=202611261400"></script>
   <script src="js/urls.js?v=202611261400"></script>
-  <script src="js/community-schema.js?v=2026121501"></script>
-  <script src="js/community-public.js?v=2026121501"></script>
+  <script src="js/community-schema.js?v=202611300001"></script>
+  <script src="js/community-public.js?v=202612120008"></script>
   <script src="js/boot.js?v=202612010001"></script>
-  <script src="js/public-cards.js?v=2026121501"></script>
+  <script src="js/public-cards.js?v=202612120008"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/levels.js?v=202612030001"></script>
-  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=2026121501"></script>
+  <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202611280000"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=202612120008"></script>
 </body>
 </html>
