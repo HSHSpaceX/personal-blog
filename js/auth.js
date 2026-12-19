@@ -1,6 +1,16 @@
 (function () {
   'use strict';
   var config = window.BlogConfig || {};
+  /* 并存规则：账号重定向跟随当前域名。规范域与配置声明的镜像基址都有效，
+     在任一域名下访问，登录/重置密码都在当前域名内完成回跳。 */
+  function Auth_RedirectBase() {
+    var base = config.SITE_BASE_URL;
+    var here = location.origin + location.pathname;
+    (config.SITE_MIRROR_BASE_URLS || []).forEach(function (mirror) {
+      if (mirror && here.indexOf(mirror) === 0) base = mirror;
+    });
+    return base;
+  }
   var client = null;
   var publicClient = null;
   var user = null;
