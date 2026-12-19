@@ -26,7 +26,7 @@
     idx = (idx + 1) % MODELS.length;
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
-    btn.textContent = '🐾 ' + NAME + '·' + MODELS[idx].name;
+    btn.textContent = '🐾 ' + MODELS[idx].name;
   }
   function followLoop() {
     if (!touch && targetX != null) {
@@ -89,7 +89,7 @@
 
     btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = '🐾 ' + NAME + '·' + MODELS[idx].name;
+    btn.textContent = '🐾 ' + MODELS[idx].name;
     btn.setAttribute('aria-label', '换一只猫');
     btn.style.cssText = 'position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;white-space:nowrap;';
     if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
