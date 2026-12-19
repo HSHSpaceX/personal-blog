@@ -90,9 +90,13 @@
     if (!f || !f.contentWindow) return;
     var r = f.getBoundingClientRect();
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    var K = 2.5;
-    var nx = cx + (e.clientX - cx) * K - r.left;
-    var ny = cy + (e.clientY - cy) * K - r.top;
+    /* 方向投影：鼠标方向单位向量 × 4000px，恒落在画布外 → 引擎按方向映射，无死区。 */
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1) { dx = 0; dy = -1; len = 1; }
+    var S = 4000;
+    var nx = cx + (dx / len) * S - r.left;
+    var ny = cy + (dy / len) * S - r.top;
     try { f.contentWindow.postMessage({ type: 'catMouse', x: nx, y: ny }, '*'); } catch (err) {}
   }, { passive: true });
   if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 6000 });
