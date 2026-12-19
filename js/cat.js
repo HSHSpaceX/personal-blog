@@ -8,6 +8,11 @@
     { name: '白猫', model: 'tororo/tororo.model.json' },
   ];
   var idx = 0, btn = null, wrap = null, hideTimer = null, bubble = null, sayTimer = null;
+  /* 换猫选择持久化：跨页面保持上次选的猫。 */
+  try {
+    var storedIdx = parseInt(localStorage.getItem('catIdx'), 10);
+    if (storedIdx >= 0 && storedIdx < MODELS.length) idx = storedIdx;
+  } catch (e) {}
   var NAME = 'starcat';
   var touch = 'ontouchstart' in window;
   var RUNNER = 'vendor/l2dwidget/runner.html?v=202612193500&model=';
@@ -24,6 +29,7 @@
   }
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
+    try { localStorage.setItem('catIdx', String(idx)); } catch (e) {}
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
     btn.textContent = '🐾 ' + MODELS[idx].name;
