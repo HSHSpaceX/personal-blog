@@ -54,6 +54,33 @@
     clearTimeout(sayTimer);
     sayTimer = setTimeout(function () { bubble.style.opacity = '0'; }, ms || 2200);
   }
+  /* —— 链接悬停彩蛋：猫按链接类别弹不同台词 —— */
+  var lastHoverLink = null, hoverCool = 0;
+  var LINK_LINES = {
+    general: function (t) { return '要去「' + t + '」看看喵~'; },
+    user: function (t) { return '去「' + t + '」的主页逛逛喵~'; },
+    friend: function (t) { return '串门时间！去「' + t + '」坐坐喵~'; },
+    repo: function (t) { return '仓库「' + t + '」等你 star 喵~'; },
+  };
+  function linkCategory(a) {
+    var href = a.getAttribute('href') || '';
+    if (a.closest && a.closest('.footer-links')) return 'friend';
+    if (/github\.com\/[^/]+\/[^/?#]+/.test(href)) return 'repo';
+    if (/profile\.html\?username=/.test(href) || /^https?:\/\/(www\.)?github\.com\/[^/?#]+$/.test(href)) return 'user';
+    return 'general';
+  }
+  document.addEventListener('mouseover', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a === btn) return;
+    var now = Date.now();
+    if (now - hoverCool < 1500 || a === lastHoverLink) return;
+    lastHoverLink = a;
+    hoverCool = now;
+    var text = (a.textContent || '').trim().slice(0, 14);
+    if (!text) return;
+    say(LINK_LINES[linkCategory(a)](text), 2600);
+  });
+
   /* —— 动作舞台效果：睡觉（变暗+zzZ）、打滚（360° 翻滚）—— */
   var fxStyle = document.createElement('style');
   fxStyle.textContent = '#catWrap.cat-sleep{filter:saturate(.55) brightness(.88);transition:filter 1.2s;}' +
