@@ -49,7 +49,7 @@
     btn.type = 'button';
     btn.textContent = '🐾 ' + MODELS[idx].name;
     btn.setAttribute('aria-label', '换一只猫');
-    btn.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:308px;padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;white-space:nowrap;';
+    btn.style.cssText = 'position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;white-space:nowrap;';
     if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
     else { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }
     btn.addEventListener('mouseenter', function () { showBtn(true); });
@@ -75,7 +75,11 @@
     var f = document.getElementById('catFrame');
     if (!f || !f.contentWindow) return;
     var r = f.getBoundingClientRect();
-    try { f.contentWindow.postMessage({ type: 'catMouse', x: e.clientX - r.left, y: e.clientY - r.top }, '*'); } catch (err) {}
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var K = 2.5;
+    var nx = cx + (e.clientX - cx) * K - r.left;
+    var ny = cy + (e.clientY - cy) * K - r.top;
+    try { f.contentWindow.postMessage({ type: 'catMouse', x: nx, y: ny }, '*'); } catch (err) {}
   }, { passive: true });
   if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 6000 });
   else window.addEventListener('load', function () { setTimeout(mount, 2000); });

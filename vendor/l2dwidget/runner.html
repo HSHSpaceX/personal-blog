@@ -12,17 +12,44 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
 <script>
 /* 看板猫 runner：iframe 内独立运行一个 L2Dwidget 实例（规避单例不可重 init 的问题）。
    ?model= 指定模型相对路径（相对 model/ 目录）。
-   接收父页转发的鼠标坐标（catMouse 消息）→ 合成 mousemove → 猫眼神/头部跟随鼠标。 */
+   眼神跟随：拦截真实 mousemove 与父页转发的坐标，围绕画布中心放大 2.5 倍后
+   重新派发（放大后猫near鼠标时眼神也有明显方向），并阻止引擎收到未放大坐标。 */
 (function () {
   'use strict';
   var m = new URLSearchParams(location.search).get('model') || 'hijiki/hijiki.model.json';
+  var K = 2.5;
+
+  function fire(nx, ny) {
+    try {
+      var ev = new MouseEvent('mousemove', { clientX: nx, clientY: ny, bubbles: true });
+      try { ev.__amp = true; } catch (e) {}
+      window.dispatchEvent(ev);
+    } catch (e) {}
+  }
+  function amplify(cx, cy, x, y) {
+    return [cx + (x - cx) * K, cy + (y - cy) * K];
+  }
+  function center() {
+    var cv = document.getElementById('live2dcanvas');
+    var r = cv ? cv.getBoundingClientRect() : null;
+    if (r && r.width) return [r.left + r.width / 2, r.top + r.height / 2];
+    return [window.innerWidth / 2, window.innerHeight / 2];
+  }
+  /* 真实鼠标事件（在 iframe 内）：放大后重派，阻止引擎收到原始坐标。 */
+  window.addEventListener('mousemove', function (e) {
+    if (e.__amp) return;
+    var c = center();
+    var p = amplify(c[0], c[1], e.clientX, e.clientY);
+    e.stopImmediatePropagation();
+    fire(p[0], p[1]);
+  }, true);
+  /* 父页转发的坐标（已放大）：直接派发。 */
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
     if (d.type !== 'catMouse' || typeof d.x !== 'number') return;
-    try {
-      window.dispatchEvent(new MouseEvent('mousemove', { clientX: d.x, clientY: d.y, bubbles: true }));
-    } catch (e) {}
+    fire(d.x, d.y);
   });
+
   var s = document.createElement('script');
   s.src = 'lib/L2Dwidget.min.js';
   s.onload = function () {
