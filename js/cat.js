@@ -1,81 +1,55 @@
-/* 浮动看板猫：L2Dwidget（xiazeyu live2d-widget.js）+ 3 种猫循环切换（黑/白/三花）。
-   鼠标移到猫身上显示「🐾 换猫」按钮，点一下换下一只；触屏设备按钮常显。 */
+/* 浮动看板猫：L2Dwidget + 3 种猫（黑/白/三花）循环切换。
+   每只猫在独立 iframe 里跑一个 widget 实例（单例引擎不可重 init，iframe 隔离最稳）。
+   鼠标移到猫上显示「🐾 换猫」按钮，点一下换下一只；触屏设备按钮常显。 */
 (function () {
   'use strict';
   var MODELS = [
-    { name: '黑猫', json: 'vendor/l2dwidget/model/hijiki/hijiki.model.json' },
-    { name: '白猫', json: 'vendor/l2dwidget/model/tororo/tororo.model.json' },
-    { name: '三花', json: 'vendor/l2dwidget/model/cat-calico/model.json' },
+    { name: '黑猫', model: 'hijiki/hijiki.model.json' },
+    { name: '白猫', model: 'tororo/tororo.model.json' },
+    { name: '三花', model: 'cat-calico/model.json' },
   ];
   var idx = 0, btn = null, hideTimer = null;
   var touch = 'ontouchstart' in window;
+  var RUNNER = 'vendor/l2dwidget/runner.html?model=';
 
-  function canvasEl() { return document.getElementById('live2dcanvas'); }
-  function placeButton() {
-    var c = canvasEl();
-    if (!btn || !c) return;
-    var r = c.getBoundingClientRect();
-    btn.style.left = Math.max(4, r.left - 52) + 'px';
-    btn.style.top = (r.top + r.height / 2 - 16) + 'px';
-  }
   function showBtn(v) {
     clearTimeout(hideTimer);
     if (touch) return;
     if (v) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
     else hideTimer = setTimeout(function () { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }, 400);
   }
-  function bindCanvas() {
-    var c = canvasEl();
-    if (!c || c.dataset.catBound) { placeButton(); return; }
-    c.dataset.catBound = '1';
-    c.addEventListener('mouseenter', function () { showBtn(true); });
-    c.addEventListener('mouseleave', function () { showBtn(false); });
-    placeButton();
-  }
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
-    ['live2d-widget', 'live2dcanvas'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.remove();
-    });
+    var frame = document.getElementById('catFrame');
+    if (frame) frame.src = RUNNER + encodeURIComponent(MODELS[idx].model);
     btn.textContent = '🐾 ' + MODELS[idx].name;
-    initModel();
-  }
-  function initModel() {
-    if (!window.L2Dwidget) return;
-    try {
-      window.L2Dwidget.init({
-        pluginRootPath: 'vendor/l2dwidget/',
-        pluginJsPath: 'lib/',
-        pluginModelPath: 'model/',
-        model: { jsonPath: MODELS[idx].json },
-        display: { position: 'right', width: 150, height: 300 },
-        mobile: { show: true },
-        log: false,
-      });
-    } catch (e) {}
-    setTimeout(bindCanvas, 600);
-    setTimeout(placeButton, 1500);
   }
   function mount() {
-    var s = document.createElement('script');
-    s.src = 'vendor/l2dwidget/lib/L2Dwidget.min.js';
-    s.onload = function () {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = '🐾 ' + MODELS[idx].name;
-      btn.setAttribute('aria-label', '换一只猫');
-      btn.style.cssText = 'position:fixed;z-index:9999;padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;';
-      if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
-      else { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }
-      btn.addEventListener('mouseenter', function () { showBtn(true); });
-      btn.addEventListener('mouseleave', function () { showBtn(false); });
-      btn.addEventListener('click', switchCat);
-      document.body.appendChild(btn);
-      window.addEventListener('resize', placeButton);
-      initModel();
-    };
-    document.head.appendChild(s);
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;right:0;top:50%;transform:translateY(-50%);width:150px;height:300px;z-index:9998;';
+    var frame = document.createElement('iframe');
+    frame.id = 'catFrame';
+    frame.src = RUNNER + encodeURIComponent(MODELS[idx].model);
+    frame.style.cssText = 'width:100%;height:100%;border:none;background:transparent;pointer-events:auto;';
+    frame.setAttribute('title', '看板猫');
+    frame.setAttribute('scrolling', 'no');
+    wrap.appendChild(frame);
+    document.body.appendChild(wrap);
+
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '🐾 ' + MODELS[idx].name;
+    btn.setAttribute('aria-label', '换一只猫');
+    btn.style.cssText = 'position:fixed;right:158px;top:50%;transform:translateY(-50%);z-index:9999;padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;';
+    if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
+    else { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }
+    btn.addEventListener('mouseenter', function () { showBtn(true); });
+    btn.addEventListener('mouseleave', function () { showBtn(false); });
+    btn.addEventListener('click', switchCat);
+    document.body.appendChild(btn);
+
+    wrap.addEventListener('mouseenter', function () { showBtn(true); });
+    wrap.addEventListener('mouseleave', function () { showBtn(false); });
   }
   if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 6000 });
   else window.addEventListener('load', function () { setTimeout(mount, 2000); });
