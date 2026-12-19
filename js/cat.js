@@ -10,6 +10,8 @@
   var idx = 0, btn = null, wrap = null, hideTimer = null;
   var touch = 'ontouchstart' in window;
   var RUNNER = 'vendor/l2dwidget/runner.html?model=';
+  var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
+  function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ; }
   var W = 150;
   var targetX = null, curX = null;
 
@@ -22,7 +24,7 @@
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
     var frame = document.getElementById('catFrame');
-    if (frame) frame.src = RUNNER + encodeURIComponent(MODELS[idx].model);
+    if (frame) frame.src = runnerUrl(MODELS[idx].model);
     btn.textContent = '🐾 ' + MODELS[idx].name;
   }
   function followLoop() {
@@ -39,7 +41,7 @@
     wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;';
     var frame = document.createElement('iframe');
     frame.id = 'catFrame';
-    frame.src = RUNNER + encodeURIComponent(MODELS[idx].model);
+    frame.src = runnerUrl(MODELS[idx].model);
     frame.style.cssText = 'width:100%;height:100%;border:none;background:transparent;';
     frame.setAttribute('title', '看板猫');
     frame.setAttribute('scrolling', 'no');
@@ -65,6 +67,18 @@
       document.addEventListener('mousemove', function (e) { targetX = e.clientX; });
       requestAnimationFrame(followLoop);
     }
+  }
+  /* 调试徽章（?catdebug=1）：显示 iframe 收到的坐标状态。 */
+  if (DEBUGQ) {
+    var badge = document.createElement('div');
+    badge.style.cssText = 'position:fixed;top:8px;right:8px;z-index:10000;background:rgba(255,255,255,.92);border:1px solid #caa;font:11px/1.5 monospace;color:#333;padding:6px 8px;border-radius:8px;white-space:pre;pointer-events:none;';
+    badge.textContent = 'cat debug: waiting…';
+    document.body.appendChild(badge);
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type !== 'catStats') return;
+      badge.textContent = 'real:' + d.d.real + ' syn:' + d.d.syn + ' mode:' + d.d.mode + '\nx:' + d.d.x + ' y:' + d.d.y;
+    });
   }
   /* 父页鼠标坐标转发进 iframe（50ms 节流）→ 猫眼神/头部跟随鼠标。 */
   var lastSent = 0;

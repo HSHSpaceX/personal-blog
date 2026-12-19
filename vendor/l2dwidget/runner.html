@@ -35,18 +35,32 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     if (r && r.width) return [r.left + r.width / 2, r.top + r.height / 2];
     return [window.innerWidth / 2, window.innerHeight / 2];
   }
+  var debug = /[?&]debug=1/.test(location.search);
+  var stats = { real: 0, syn: 0, mode: '-', x: null, y: null };
+  function report() {
+    if (!debug) return;
+    try { parent.postMessage({ type: 'catStats', d: stats }, '*'); } catch (e) {}
+  }
   /* 真实鼠标事件（在 iframe 内）：放大后重派，阻止引擎收到原始坐标。 */
   window.addEventListener('mousemove', function (e) {
     if (e.__amp) return;
     var c = center();
+    var cv = document.getElementById('live2dcanvas');
+    var r = cv ? cv.getBoundingClientRect() : null;
+    stats.real++;
+    stats.x = e.clientX; stats.y = e.clientY;
+    stats.mode = (r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) ? 'in' : 'out';
     var p = amplify(c[0], c[1], e.clientX, e.clientY);
     e.stopImmediatePropagation();
     fire(p[0], p[1]);
+    report();
   }, true);
   /* 父页转发的坐标（已放大）：直接派发。 */
   window.addEventListener('message', function (ev) {
     var d = ev.data || {};
     if (d.type !== 'catMouse' || typeof d.x !== 'number') return;
+    stats.syn++;
+    report();
     fire(d.x, d.y);
   });
 
