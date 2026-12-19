@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),community=require('../js/community-public.js'),schema=require('../js/community-schema.js');
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { SITE_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, JOIN_REQUEST_URL, GITHUB_OWNER, GITHUB_REPO } from '../site.config.mjs';
+import { SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, JOIN_REQUEST_URL, GITHUB_OWNER, GITHUB_REPO } from '../site.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = new URL(SITE_BASE_URL);
