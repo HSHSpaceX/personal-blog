@@ -12,7 +12,7 @@
   var touch = 'ontouchstart' in window;
   var RUNNER = 'vendor/l2dwidget/runner.html?v=202612193500&model=';
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
-  function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ; }
+  function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ + '&t=' + Date.now(); }
   var W = 150;
   var targetX = null, curX = null;
 
@@ -47,6 +47,10 @@
     clearTimeout(sayTimer);
     sayTimer = setTimeout(function () { bubble.style.opacity = '0'; }, ms || 2200);
   }
+  function catInteract(kind) {
+    if (kind === 'dbl') { say('小鱼干! 🐟', 2600); hearts(3); }
+    else { say(MEOWS[Math.floor(Math.random() * MEOWS.length)]); hearts(1); }
+  }
   function hearts(n) {
     var w = document.getElementById('catWrap');
     if (!w) return;
@@ -69,8 +73,27 @@
     window.addEventListener('message', function (ev) {
       var d = ev.data || {};
       if (d.type !== 'catPing') return;
-      if (d.kind === 'dbl') { say('小鱼干! 🐟', 2600); hearts(3); }
-      else { say(MEOWS[Math.floor(Math.random() * MEOWS.length)]); hearts(1); }
+      catInteract(d.kind);
+    });
+    /* iframe 指针事件已穿透：猫区域点击/双击由父页按坐标判定。 */
+    var lastTap = 0, tapTimer = null;
+    function inCatRect(e) {
+      if (!wrap) return false;
+      var r = wrap.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    }
+    document.addEventListener('click', function (e) {
+      if (btn && (e.target === btn || btn.contains(e.target))) return;
+      if (!inCatRect(e)) return;
+      var now = Date.now();
+      if (now - lastTap < 350) {
+        if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+        lastTap = 0;
+        catInteract('dbl');
+      } else {
+        lastTap = now;
+        tapTimer = setTimeout(function () { tapTimer = null; catInteract('click'); }, 300);
+      }
     });
     setInterval(function () { if (Math.random() < 0.6) say(IDLE[Math.floor(Math.random() * IDLE.length)], 2600); }, 20000);
     setTimeout(function () { say('我是 ' + NAME + '，点我有惊喜~', 3000); }, 4000);
@@ -78,11 +101,11 @@
   function mount() {
     wrap = document.createElement('div');
     wrap.id = 'catWrap';
-    wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;';
+    wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;pointer-events:none;';
     var frame = document.createElement('iframe');
     frame.id = 'catFrame';
     frame.src = runnerUrl(MODELS[idx].model);
-    frame.style.cssText = 'width:100%;height:100%;border:none;background:transparent;';
+    frame.style.cssText = 'width:100%;height:100%;border:none;background:transparent;pointer-events:none;';
     frame.setAttribute('title', '看板猫');
     frame.setAttribute('scrolling', 'no');
     wrap.appendChild(frame);
