@@ -80,11 +80,13 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         try { parent.postMessage({ type: 'catPing', kind: kind }, '*'); } catch (e) {}
       }
       /* 鼠标：click / dblclick */
-      cv.addEventListener('click', function () { ping('click'); });
-      cv.addEventListener('dblclick', function () { ping('dbl'); });
+      /* 绑 window 而非 canvas：widget 图层可能盖住画布，事件目标不是 canvas 时画布监听收不到；
+         iframe 内只有猫，整个区域都算互动（触控同理）。 */
+      window.addEventListener('click', function () { ping('click'); });
+      window.addEventListener('dblclick', function () { ping('dbl'); });
       /* 触控：touchend 判定单/双击（移动端可能抑制合成 click） */
       var lastTouchEnd = 0, tapTimer = null;
-      cv.addEventListener('touchend', function () {
+      window.addEventListener('touchend', function () {
         var now = Date.now();
         if (now - lastTouchEnd < 300) {
           if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
