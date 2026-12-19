@@ -1,13 +1,11 @@
-/* 浮动看板猫：L2Dwidget（xiazeyu live2d-widget.js）+ 5 种猫模型循环切换。
+/* 浮动看板猫：L2Dwidget（xiazeyu live2d-widget.js）+ 3 种猫循环切换（黑/白/三花）。
    鼠标移到猫身上显示「🐾 换猫」按钮，点一下换下一只；触屏设备按钮常显。 */
 (function () {
   'use strict';
   var MODELS = [
     { name: '黑猫', json: 'vendor/l2dwidget/model/hijiki/hijiki.model.json' },
     { name: '白猫', json: 'vendor/l2dwidget/model/tororo/tororo.model.json' },
-    { name: '橘猫', json: 'vendor/l2dwidget/model/cat-orange/model.json' },
-    { name: '灰猫', json: 'vendor/l2dwidget/model/cat-gray/model.json' },
-    { name: '巧克力猫', json: 'vendor/l2dwidget/model/cat-choco/model.json' },
+    { name: '三花', json: 'vendor/l2dwidget/model/cat-calico/model.json' },
   ];
   var idx = 0, btn = null, hideTimer = null;
   var touch = 'ontouchstart' in window;
