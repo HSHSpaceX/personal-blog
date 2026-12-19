@@ -197,6 +197,7 @@
   }
   function mount() {
     if (catHidden) { ensureReopen(); return; }
+    if (document.getElementById('catWrap')) return; /* 幂等：pageshow/idle/自愈多次触发只挂一次 */
     wrap = document.createElement('div');
     wrap.id = 'catWrap';
     wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;pointer-events:none;';
