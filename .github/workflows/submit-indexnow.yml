@@ -1,6 +1,10 @@
 name: Submit IndexNow URLs
 
 on:
+  # 自动触发：SEO 生成工作流成功（≈ 部署完成）后提交 sitemap 全量 URL
+  workflow_run:
+    workflows: ["Generate static site SEO files"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -8,6 +12,7 @@ permissions:
 
 jobs:
   submit:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
