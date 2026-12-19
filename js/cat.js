@@ -29,6 +29,7 @@
   }
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
+    lastActivity = Date.now();
     try { localStorage.setItem('catIdx', String(idx)); } catch (e) {}
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
@@ -53,9 +54,45 @@
     clearTimeout(sayTimer);
     sayTimer = setTimeout(function () { bubble.style.opacity = '0'; }, ms || 2200);
   }
+  /* —— 动作舞台效果：睡觉（变暗+zzZ）、打滚（360° 翻滚）—— */
+  var fxStyle = document.createElement('style');
+  fxStyle.textContent = '#catWrap.cat-sleep{filter:saturate(.55) brightness(.88);transition:filter 1.2s;}' +
+    '#catWrap.cat-rolling{animation:catRoll .9s ease-in-out;}' +
+    '@keyframes catRoll{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}';
+  document.head.appendChild(fxStyle);
+
+  var lastActivity = Date.now();
+  var sleeping = false, sleepZzz = null;
+  function wake() {
+    if (!sleeping) return;
+    sleeping = false;
+    var w = document.getElementById('catWrap');
+    if (w) w.classList.remove('cat-sleep');
+    clearInterval(sleepZzz); sleepZzz = null;
+    say('…?!', 1500);
+  }
+  function enterSleep() {
+    if (sleeping) return;
+    sleeping = true;
+    var w = document.getElementById('catWrap');
+    if (w) w.classList.add('cat-sleep');
+    say('…zzZ', 2600);
+    sleepZzz = setInterval(function () { if (sleeping) say('…zzZ', 2600); }, 4000);
+  }
+  setInterval(function () {
+    if (!sleeping && Date.now() - lastActivity > 45000) enterSleep();
+  }, 5000);
+  function roll() {
+    var w = document.getElementById('catWrap');
+    if (!w || w.classList.contains('cat-rolling')) return;
+    w.classList.add('cat-rolling');
+    setTimeout(function () { w.classList.remove('cat-rolling'); }, 950);
+  }
+
   function catInteract(kind) {
-    if (kind === 'dbl') { say('小鱼干! 🐟', 2600); hearts(3); }
-    else { say(MEOWS[Math.floor(Math.random() * MEOWS.length)]); hearts(1); }
+    lastActivity = Date.now();
+    if (kind === 'dbl') { say('小鱼干! 🐟 打滚谢恩!', 2600); hearts(3); roll(); }
+    else { wake(); say(MEOWS[Math.floor(Math.random() * MEOWS.length)]); hearts(1); }
   }
   function hearts(n) {
     var w = document.getElementById('catWrap');
@@ -156,6 +193,8 @@
     var now = Date.now();
     if (now - lastSent < 50) return;
     lastSent = now;
+    lastActivity = Date.now();
+    if (sleeping) wake();
     var f = document.getElementById('catFrame');
     if (!f || !f.contentWindow) return;
     var r = f.getBoundingClientRect();
