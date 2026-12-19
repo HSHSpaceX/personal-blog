@@ -10,7 +10,7 @@
   var idx = 0, btn = null, wrap = null, hideTimer = null, bubble = null, sayTimer = null;
   var NAME = 'starcat';
   var touch = 'ontouchstart' in window;
-  var RUNNER = 'vendor/l2dwidget/runner.html?model=';
+  var RUNNER = 'vendor/l2dwidget/runner.html?v=202612193400&model=';
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
   function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ; }
   var W = 150;

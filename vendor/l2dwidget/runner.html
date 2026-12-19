@@ -72,8 +72,28 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   (function bindWhenReady() {
     var cv = document.getElementById('live2dcanvas');
     if (cv) {
-      cv.addEventListener('click', function () { try { parent.postMessage({ type: 'catPing', kind: 'click' }, '*'); } catch (e) {} });
-      cv.addEventListener('dblclick', function () { try { parent.postMessage({ type: 'catPing', kind: 'dbl' }, '*'); } catch (e) {} });
+      var lastPing = 0, lastKind = '';
+      function ping(kind) {
+        var now = Date.now();
+        if (now - lastPing < 350 && lastKind === kind) return; // 与合成 click 去重
+        lastPing = now; lastKind = kind;
+        try { parent.postMessage({ type: 'catPing', kind: kind }, '*'); } catch (e) {}
+      }
+      /* 鼠标：click / dblclick */
+      cv.addEventListener('click', function () { ping('click'); });
+      cv.addEventListener('dblclick', function () { ping('dbl'); });
+      /* 触控：touchend 判定单/双击（移动端可能抑制合成 click） */
+      var lastTouchEnd = 0, tapTimer = null;
+      cv.addEventListener('touchend', function () {
+        var now = Date.now();
+        if (now - lastTouchEnd < 300) {
+          if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
+          ping('dbl');
+        } else {
+          lastTouchEnd = now;
+          tapTimer = setTimeout(function () { tapTimer = null; ping('click'); }, 300);
+        }
+      }, { passive: true });
       return;
     }
     setTimeout(bindWhenReady, 500);
