@@ -64,5 +64,11 @@ jobs:
             echo 'no change'
           else
             git commit -m 'chore: refresh contributions cache'
-            git push
+            ok=0
+            for i in 1 2 3 4 5; do
+              if git push; then ok=1; break; fi
+              git pull --rebase --autostash origin main || true
+              sleep 3
+            done
+            if [ $ok -ne 1 ]; then echo 'push kept failing; next scheduled run will retry'; fi
           fi

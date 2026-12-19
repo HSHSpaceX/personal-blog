@@ -15,6 +15,33 @@
   } catch (e) {}
   var NAME = 'starcat';
   var touch = 'ontouchstart' in window;
+  var catHidden = false;
+  try { catHidden = localStorage.getItem('catHidden') === '1'; } catch (e) {}
+  function setCatHidden(v) {
+    catHidden = v;
+    try { if (v) localStorage.setItem('catHidden', '1'); else localStorage.removeItem('catHidden'); } catch (e) {}
+    var w = document.getElementById('catWrap');
+    var r = document.getElementById('catReopen');
+    if (v) {
+      if (w) w.style.display = 'none';
+      ensureReopen();
+    } else {
+      if (r) r.remove();
+      if (w) w.style.display = '';
+      else mount();
+    }
+  }
+  function ensureReopen() {
+    if (document.getElementById('catReopen')) return;
+    var r = document.createElement('button');
+    r.id = 'catReopen';
+    r.type = 'button';
+    r.textContent = '🐾';
+    r.setAttribute('aria-label', '打开看板猫');
+    r.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483000;width:38px;height:38px;border-radius:50%;border:1px solid rgba(90,70,50,.25);background:rgba(255,253,248,.95);font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);';
+    r.onclick = function () { setCatHidden(false); };
+    document.body.appendChild(r);
+  }
   var RUNNER = 'vendor/l2dwidget/runner.html?v=202612193500&model=';
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
   function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ + '&t=' + Date.now(); }
@@ -169,6 +196,7 @@
     setTimeout(function () { say('我是 ' + NAME + '，点我有惊喜~', 3000); }, 4000);
   }
   function mount() {
+    if (catHidden) { ensureReopen(); return; }
     wrap = document.createElement('div');
     wrap.id = 'catWrap';
     wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;pointer-events:none;';
@@ -191,6 +219,13 @@
     btn.addEventListener('mouseleave', function () { showBtn(false); });
     btn.addEventListener('click', switchCat);
     wrap.appendChild(btn);
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', '关闭看板猫');
+    closeBtn.style.cssText = 'position:absolute;right:2px;top:2px;z-index:5;width:22px;height:22px;border-radius:50%;border:1px solid rgba(90,70,50,.25);background:rgba(255,253,248,.9);color:#5a4632;font-size:13px;line-height:1;cursor:pointer;pointer-events:auto;padding:0;';
+    closeBtn.onclick = function () { setCatHidden(true); };
+    wrap.appendChild(closeBtn);
     document.body.appendChild(wrap);
 
     bindInteractions();
@@ -201,7 +236,60 @@
       document.addEventListener('mousemove', function (e) { targetX = e.clientX; });
       requestAnimationFrame(followLoop);
     }
+    msgInit();
   }
+  /* —— 消息提醒：登录后轮询未读私信，猫弹窗（去查看 / 知道了）—— */
+  var msgSeen = 0, catMsgInited = false;
+  try { msgSeen = Number(localStorage.getItem('catMsgSeen') || '0'); } catch (e) {}
+  function showMsgDialog(n) {
+    if (document.getElementById('catMsgDialog')) return;
+    var d = document.createElement('div');
+    d.id = 'catMsgDialog';
+    d.style.cssText = 'position:fixed;right:10px;bottom:318px;z-index:2147483000;max-width:240px;padding:10px 12px;border:1px solid rgba(90,70,50,.25);border-radius:12px;background:rgba(255,253,248,.97);color:#5a4632;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);';
+    var tip = document.createElement('div');
+    tip.textContent = '你有 ' + n + ' 条新消息喵~';
+    tip.style.marginBottom = '8px';
+    d.appendChild(tip);
+    var go = document.createElement('button');
+    go.textContent = '去查看';
+    go.style.cssText = 'margin-right:8px;padding:4px 10px;border:none;border-radius:999px;background:#5a4632;color:#fff;font-size:12px;cursor:pointer;';
+    go.onclick = function () { location.href = 'messages.html'; };
+    var ok = document.createElement('button');
+    ok.textContent = '知道了';
+    ok.style.cssText = 'padding:4px 10px;border:1px solid rgba(90,70,50,.3);border-radius:999px;background:transparent;color:#5a4632;font-size:12px;cursor:pointer;';
+    ok.onclick = function () {
+      msgSeen = Math.max(msgSeen, n);
+      try { localStorage.setItem('catMsgSeen', String(msgSeen)); } catch (e) {}
+      d.remove();
+    };
+    d.appendChild(go);
+    d.appendChild(ok);
+    document.body.appendChild(d);
+  }
+  function msgPoll() {
+    if (!window.MessageData || !window.MessageData.unread) return;
+    try {
+      Promise.resolve(window.MessageData.unread()).then(function (v) {
+        var n = Number(v) || 0;
+        if (n > 0 && n > msgSeen && !catHidden) showMsgDialog(n);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function msgInit() {
+    if (catMsgInited) return;
+    catMsgInited = true;
+    if (!window.BlogAuth) return;
+    if (!window.MessageData) {
+      var s = document.createElement('script');
+      s.src = 'js/message-data.js';
+      document.head.appendChild(s);
+    }
+    setInterval(msgPoll, 60000);
+    setTimeout(msgPoll, 5000);
+  }
+  /* 自愈：wrap 被移除（如页面重渲染）时重新挂载；bfcache 回退同理。 */
+  setInterval(function () { if (!catHidden && !document.getElementById('catWrap')) mount(); }, 3000);
+  window.addEventListener('pageshow', function () { if (!catHidden && !document.getElementById('catWrap')) mount(); });
   /* 调试徽章（?catdebug=1）：显示 iframe 收到的坐标状态。 */
   if (DEBUGQ) {
     var badge = document.createElement('div');
