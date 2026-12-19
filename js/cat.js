@@ -7,7 +7,8 @@
     { name: '黑猫', model: 'hijiki/hijiki.model.json' },
     { name: '白猫', model: 'tororo/tororo.model.json' },
   ];
-  var idx = 0, btn = null, wrap = null, hideTimer = null;
+  var idx = 0, btn = null, wrap = null, hideTimer = null, bubble = null, sayTimer = null;
+  var NAME = 'starcat';
   var touch = 'ontouchstart' in window;
   var RUNNER = 'vendor/l2dwidget/runner.html?model=';
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
@@ -25,7 +26,7 @@
     idx = (idx + 1) % MODELS.length;
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
-    btn.textContent = '🐾 ' + MODELS[idx].name;
+    btn.textContent = '🐾 ' + NAME + '·' + MODELS[idx].name;
   }
   function followLoop() {
     if (!touch && targetX != null) {
@@ -36,8 +37,47 @@
     }
     requestAnimationFrame(followLoop);
   }
+  /* —— 互动：气泡 / 爱心 / 闲聊（父页渲染，避免 iframe 裁剪）—— */
+  var MEOWS = ['喵~', '咪?', NAME + ' 在此!', '蹭蹭', '喵呜——'];
+  var IDLE = ['…zzZ', '摸摸我?', NAME + ' 陪你写代码', '鼠标Moving~', '喵?', '今天也要加油喵'];
+  function say(text, ms) {
+    if (!bubble) return;
+    bubble.textContent = text;
+    bubble.style.opacity = '1';
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(function () { bubble.style.opacity = '0'; }, ms || 2200);
+  }
+  function hearts(n) {
+    var w = document.getElementById('catWrap');
+    if (!w) return;
+    var r = w.getBoundingClientRect();
+    for (var i = 0; i < (n || 1); i++) {
+      (function () {
+        var h = document.createElement('span');
+        h.textContent = '💗';
+        h.style.cssText = 'position:fixed;left:' + (r.left + 20 + Math.random() * Math.max(40, r.width - 40)) + 'px;top:' + (r.top + 30) + 'px;z-index:9999;font-size:14px;pointer-events:none;transition:transform 1.2s ease-out,opacity 1.2s;';
+        document.body.appendChild(h);
+        requestAnimationFrame(function () { h.style.transform = 'translateY(-70px)'; h.style.opacity = '0'; });
+        setTimeout(function () { h.remove(); }, 1300);
+      })();
+    }
+  }
+  function bindInteractions() {
+    bubble = document.createElement('div');
+    bubble.style.cssText = 'position:fixed;right:160px;bottom:250px;z-index:9999;max-width:60vw;padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:12px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;';
+    document.body.appendChild(bubble);
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type !== 'catPing') return;
+      if (d.kind === 'dbl') { say('小鱼干! 🐟', 2600); hearts(3); }
+      else { say(MEOWS[Math.floor(Math.random() * MEOWS.length)]); hearts(1); }
+    });
+    setInterval(function () { if (Math.random() < 0.6) say(IDLE[Math.floor(Math.random() * IDLE.length)], 2600); }, 20000);
+    setTimeout(function () { say('我是 ' + NAME + '，点我有惊喜~', 3000); }, 4000);
+  }
   function mount() {
     wrap = document.createElement('div');
+    wrap.id = 'catWrap';
     wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;';
     var frame = document.createElement('iframe');
     frame.id = 'catFrame';
@@ -49,7 +89,7 @@
 
     btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = '🐾 ' + MODELS[idx].name;
+    btn.textContent = '🐾 ' + NAME + '·' + MODELS[idx].name;
     btn.setAttribute('aria-label', '换一只猫');
     btn.style.cssText = 'position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;white-space:nowrap;';
     if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
@@ -60,6 +100,7 @@
     wrap.appendChild(btn);
     document.body.appendChild(wrap);
 
+    bindInteractions();
     wrap.addEventListener('mouseenter', function () { showBtn(true); });
     wrap.addEventListener('mouseleave', function () { showBtn(false); });
 

@@ -68,6 +68,16 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     fire(d.x, d.y);
   });
 
+  /* 点击/双击画布 → 通知父页放气泡/爱心（iframe 会裁剪内容，气泡放父页）。 */
+  (function bindWhenReady() {
+    var cv = document.getElementById('live2dcanvas');
+    if (cv) {
+      cv.addEventListener('click', function () { try { parent.postMessage({ type: 'catPing', kind: 'click' }, '*'); } catch (e) {} });
+      cv.addEventListener('dblclick', function () { try { parent.postMessage({ type: 'catPing', kind: 'dbl' }, '*'); } catch (e) {} });
+      return;
+    }
+    setTimeout(bindWhenReady, 500);
+  })();
   var s = document.createElement('script');
   s.src = 'lib/L2Dwidget.min.js';
   s.onload = function () {
