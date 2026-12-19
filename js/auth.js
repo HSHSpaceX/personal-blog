@@ -176,7 +176,7 @@
       await refresh();
       if ((incomingAuthType === 'invite' || incomingAuthType === 'recovery') &&
           !new URLSearchParams(location.search).has('reset')) {
-        location.replace(new URL('login.html?reset=1', config.SITE_BASE_URL).href);
+        location.replace(new URL('login.html?reset=1', Auth_RedirectBase()).href);
       }
       return client;
     })().catch(function (error) {
@@ -206,7 +206,7 @@
       signedOut = true; Auth_DiscardIdentity();
       if (client) check(await client.auth.signOut({ scope: 'local' }));
     },
-    resetPassword: async function (email) { await ready(); check(await requireClient().auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html?reset=1', config.SITE_BASE_URL).href })); },
+    resetPassword: async function (email) { await ready(); check(await requireClient().auth.resetPasswordForEmail(email, { redirectTo: new URL('login.html?reset=1', Auth_RedirectBase()).href })); },
     updatePassword: async function (password) { await ready(); check(await requireClient().auth.updateUser({ password: password })); }
   };
   document.addEventListener('visibilitychange', Auth_RecordSiteVisit);
