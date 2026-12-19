@@ -1,4 +1,4 @@
-/* 浮动看板猫：L2Dwidget + 3 种猫（黑/白/三花）循环切换。
+/* 浮动看板猫：L2Dwidget + 2 种猫（黑/白）循环切换，右下角展示。
    每只猫在独立 iframe 里跑一个 widget 实例（单例引擎不可重 init，iframe 隔离最稳）。
    鼠标移到猫上显示「🐾 换猫」按钮，点一下换下一只；触屏设备按钮常显。 */
 (function () {
@@ -6,7 +6,6 @@
   var MODELS = [
     { name: '黑猫', model: 'hijiki/hijiki.model.json' },
     { name: '白猫', model: 'tororo/tororo.model.json' },
-    { name: '三花', model: 'cat-calico/model.json' },
   ];
   var idx = 0, btn = null, hideTimer = null;
   var touch = 'ontouchstart' in window;
