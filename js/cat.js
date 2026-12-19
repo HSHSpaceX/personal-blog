@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   var MODELS = [
-    { name: '黑猫', model: 'hijiki/hijiki.model.json', eyes: [[42, 30], [58, 30]], lidColor: '#d8cfc4' },
-    { name: '白猫', model: 'tororo/tororo.model.json', eyes: [[42, 30], [58, 30]], lidColor: '#8a7a6d' },
+    { name: '黑猫', model: 'hijiki/hijiki.model.json' },
+    { name: '白猫', model: 'tororo/tororo.model.json' },
   ];
   var idx = 0, btn = null, wrap = null, hideTimer = null, bubble = null, sayTimer = null;
   /* 换猫选择持久化：跨页面保持上次选的猫。 */
@@ -30,7 +30,6 @@
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
     lastActivity = Date.now();
-    if (sleeping) { removeLids(); addLids(); }
     try { localStorage.setItem('catIdx', String(idx)); } catch (e) {}
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
@@ -57,10 +56,7 @@
   }
   /* —— 动作舞台效果：睡觉（变暗+zzZ）、打滚（360° 翻滚）—— */
   var fxStyle = document.createElement('style');
-  fxStyle.textContent =
-    '.cat-lid{position:absolute;z-index:3;width:16px;height:8px;border-bottom:3px solid #8a7a6d;border-radius:0 0 12px 12px;transform:translate(-50%,-50%);pointer-events:none;}' +
-    '#catWrap.cat-sleep iframe{animation:catBob 3.2s ease-in-out infinite;}' +
-    '@keyframes catBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}' +
+  fxStyle.textContent = '#catWrap.cat-sleep{filter:saturate(.55) brightness(.88);transition:filter 1.2s;}' +
     '#catWrap.cat-rolling{animation:catRoll .9s ease-in-out;}' +
     '@keyframes catRoll{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}';
   document.head.appendChild(fxStyle);
@@ -72,34 +68,14 @@
     sleeping = false;
     var w = document.getElementById('catWrap');
     if (w) w.classList.remove('cat-sleep');
-    removeLids();
     clearInterval(sleepZzz); sleepZzz = null;
     say('…?!', 1500);
-  }
-  function addLids() {
-    var w = document.getElementById('catWrap');
-    if (!w) return;
-    var m = MODELS[idx] || {};
-    (m.eyes || []).forEach(function (pt) {
-      var lid = document.createElement('div');
-      lid.className = 'cat-lid';
-      lid.style.left = pt[0] + '%';
-      lid.style.top = pt[1] + '%';
-      lid.style.borderBottomColor = m.lidColor || '#8a7a6d';
-      w.appendChild(lid);
-    });
-  }
-  function removeLids() {
-    var w = document.getElementById('catWrap');
-    if (!w) return;
-    w.querySelectorAll('.cat-lid').forEach(function (el) { el.remove(); });
   }
   function enterSleep() {
     if (sleeping) return;
     sleeping = true;
     var w = document.getElementById('catWrap');
     if (w) w.classList.add('cat-sleep');
-    addLids();
     say('…zzZ', 2600);
     sleepZzz = setInterval(function () { if (sleeping) say('…zzZ', 2600); }, 4000);
   }
