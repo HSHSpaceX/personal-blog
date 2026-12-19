@@ -1,0 +1,68 @@
+name: Contributions cache
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/contributions-cache.json'
+
+permissions:
+  contents: write
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch commits and write cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, urllib.request
+          tok = os.environ['GH_TOKEN']
+          commits = []
+          for page in range(1, 21):
+              req = urllib.request.Request(
+                  f'https://api.github.com/repos/HSHSpaceX/personal-blog/commits?per_page=100&page={page}',
+                  headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'User-Agent': 'contrib-cache'})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  items = json.load(r)
+              if not isinstance(items, list) or not items:
+                  break
+              commits.extend(items)
+              if len(items) < 100:
+                  break
+          slim = []
+          for c in commits:
+              def who(o):
+                  o = o or {}
+                  return {k: o.get(k) for k in ('login', 'avatar_url', 'html_url', 'type') if o.get(k)}
+              ca = (c.get('commit') or {}).get('author') or {}
+              cc = (c.get('commit') or {}).get('committer') or {}
+              slim.append({
+                  'sha': c.get('sha'),
+                  'author': who(c.get('author')),
+                  'committer': who(c.get('committer')),
+                  'commit': {'author': {'name': ca.get('name'), 'email': ca.get('email'), 'date': ca.get('date')},
+                             'committer': {'date': cc.get('date')}},
+              })
+          out = {'generatedAt': __import__('datetime').datetime.utcnow().isoformat() + 'Z', 'commits': slim}
+          with open('data/contributions-cache.json', 'w', encoding='utf-8') as f:
+              json.dump(out, f, ensure_ascii=False)
+          print('cached commits:', len(slim))
+          EOF
+      - name: Commit if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/contributions-cache.json
+          if git diff --cached --quiet; then
+            echo 'no change'
+          else
+            git commit -m 'chore: refresh contributions cache'
+            git push
+          fi

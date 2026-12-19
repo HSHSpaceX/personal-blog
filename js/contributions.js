@@ -238,9 +238,16 @@
       .then(function (items) {
         if (!Array.isArray(items) || !items.length) return collected;
         collected = collected.concat(items);
-        if (items.length < 100 || page >= 50) return collected;
+        if (items.length < 100 || page >= 10) return collected;
         return fetchPage(page + 1, collected);
       });
+  }
+
+  function fetchCache() {
+    return fetch('data/contributions-cache.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { return data && Array.isArray(data.commits) ? data.commits : null; })
+      .catch(function () { return null; });
   }
 
   function load() {
@@ -248,7 +255,11 @@
     state.loading = true;
     var wrap = document.getElementById('contribCells');
     if (wrap) wrap.innerHTML = '<p class="empty-state">正在加载贡献图…</p>';
-    fetchPage(1, [])
+    fetchCache()
+      .then(function (cached) {
+        if (cached) return cached;
+        return fetchPage(1, []);
+      })
       .then(function (commits) {
         buildData(commits);
         state.selectedYear = new Date().getFullYear();
@@ -274,7 +285,7 @@
     });
     load();
     window.setInterval(checkYear, 60000);
-    window.setInterval(load, 300000);
+    window.setInterval(load, 900000);
   }
 
   init();
