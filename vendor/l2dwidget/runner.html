@@ -2,15 +2,27 @@
 <html>
 <head>
 <meta charset="utf-8">
-<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}</style>
+<style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+/* 强制看板猫贴右下角，不信 widget 内部定位 */
+#live2d-widget,#live2dcanvas{position:fixed!important;right:0!important;bottom:0!important;top:auto!important;left:auto!important;transform:none!important;margin:0!important;}
+</style>
 </head>
 <body>
 <script>
 /* 看板猫 runner：iframe 内独立运行一个 L2Dwidget 实例（规避单例不可重 init 的问题）。
-   ?model= 指定模型相对路径（相对 model/ 目录）。 */
+   ?model= 指定模型相对路径（相对 model/ 目录）。
+   接收父页转发的鼠标坐标（catMouse 消息）→ 合成 mousemove → 猫眼神/头部跟随鼠标。 */
 (function () {
   'use strict';
   var m = new URLSearchParams(location.search).get('model') || 'hijiki/hijiki.model.json';
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (d.type !== 'catMouse' || typeof d.x !== 'number') return;
+    try {
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: d.x, clientY: d.y, bubbles: true }));
+    } catch (e) {}
+  });
   var s = document.createElement('script');
   s.src = 'lib/L2Dwidget.min.js';
   s.onload = function () {
