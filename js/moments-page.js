@@ -58,6 +58,20 @@
       '-' + Math.random().toString(36).slice(2, 6);
   }
 
+  /* Supabase 缩图变换：feed 图按显示宽度取图，加载失败回退原图。 */
+  function optImg(url, w) {
+    if (!url || url.indexOf('/storage/v1/object/public/') < 0) return url;
+    return url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') +
+      '?width=' + w + '&quality=78&resize=contain';
+  }
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.dataset && t.dataset.orig) {
+      t.src = t.dataset.orig;
+      delete t.dataset.orig;
+    }
+  }, true);
+
   function nowText() {
     var now = new Date();
     return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
@@ -311,9 +325,9 @@
                   return '<div class="moment-media-item moment-media-video"><video src="' + escapeHtml(m.src) + '" controls playsinline preload="none"></video></div>';
                 }
                 if(m.type&&!m.type.startsWith('image/'))return '<p><a href="'+escapeHtml(m.src)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(m.name||'附件')+'</a></p>';
-                return '<div class="moment-media-item moment-media-img"><img src="' + escapeHtml(m.src) + '" alt="配图' + (i + 1) + '" loading="lazy" decoding="async"></div>';
+                return '<div class="moment-media-item moment-media-img"><img src="' + escapeHtml(optImg(m.src, 900)) + '" data-orig="' + escapeHtml(m.src) + '" alt="配图' + (i + 1) + '" loading="lazy" decoding="async"></div>';
               }).join('') + '</div>'
-            : (item.image ? '<div class="moment-media-grid moment-media-1"><div class="moment-media-item moment-media-img"><img src="' + escapeHtml(item.image) + '" alt="动态配图" loading="eager" decoding="async"></div></div>' : '')) +
+            : (item.image ? '<div class="moment-media-grid moment-media-1"><div class="moment-media-item moment-media-img"><img src="' + escapeHtml(optImg(item.image, 900)) + '" data-orig="' + escapeHtml(item.image) + '" alt="动态配图" loading="eager" decoding="async"></div></div>' : '')) +
           '<div class="moment-actions">' +
             '<button class="moment-action-btn moment-like-btn' + (liked ? ' liked' : '') + '" type="button" data-like="' + escapeHtml(item.id) + '" aria-label="' + (liked ? '取消点赞' : '点赞') + '">' +
               '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.6-4.9-10-9.4C.4 8.5 2.5 4.9 6 4.9c2 0 3.4 1.1 4.2 2.4h3.6c.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.6 3.6 4 6.7C19.6 16.1 12 21 12 21z"/></svg>' +
