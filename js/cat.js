@@ -13,7 +13,8 @@
     var storedIdx = parseInt(localStorage.getItem('catIdx'), 10);
     if (storedIdx >= 0 && storedIdx < MODELS.length) idx = storedIdx;
   } catch (e) {}
-  var NAME = 'starcat';
+  var NAME = 'Star cat';
+  var INTRO = '一只幻想居住在SpaceX的喵';
   var touch = 'ontouchstart' in window;
   var catHidden = false;
   try { catHidden = localStorage.getItem('catHidden') === '1'; } catch (e) {}
@@ -37,7 +38,8 @@
     r.id = 'catReopen';
     r.type = 'button';
     r.textContent = '🐾';
-    r.setAttribute('aria-label', '打开看板猫');
+    r.setAttribute('aria-label', '打开 ' + NAME + '（' + INTRO + '）');
+    r.title = NAME + ' · ' + INTRO;
     r.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483000;width:38px;height:38px;border-radius:50%;border:1px solid rgba(90,70,50,.25);background:rgba(255,253,248,.95);font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);';
     r.onclick = function () { setCatHidden(false); };
     document.body.appendChild(r);
@@ -193,7 +195,7 @@
       }
     });
     setInterval(function () { if (Math.random() < 0.6) say(IDLE[Math.floor(Math.random() * IDLE.length)], 2600); }, 20000);
-    setTimeout(function () { say('我是 ' + NAME + '，点我有惊喜~', 3000); }, 4000);
+    setTimeout(function () { say('我是 ' + NAME + '，' + INTRO + '~ 点我有惊喜~', 4000); }, 4000);
   }
   function mount() {
     if (catHidden) { ensureReopen(); return; }
@@ -205,7 +207,7 @@
     frame.id = 'catFrame';
     frame.src = runnerUrl(MODELS[idx].model);
     frame.style.cssText = 'width:100%;height:100%;border:none;background:transparent;pointer-events:none;';
-    frame.setAttribute('title', '看板猫');
+    frame.setAttribute('title', NAME + ' · ' + INTRO);
     frame.setAttribute('scrolling', 'no');
     wrap.appendChild(frame);
 
