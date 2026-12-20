@@ -123,31 +123,10 @@
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/levels.js?v=202612030001"></script>
   <script src="js/site.js?v=2026121501"></script>
-  <script src="js/community-data.js?v=202612120002"></script><script src="js/content-cards.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script>
+  <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/image-compress.js?v=202612071010"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/community-data.js?v=202612120002"></script><script src="js/resource-manager.js?v=202612120002"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/content-cards.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script>
   <script src="js/page-views.js?v=2026121501"></script>
   <script src="js/moments-page.js?v=202612201100"></script>
-  
+  <script src="js/page-composer.js?v=2026121501"></script>
 <script src="js/cat.js?v=202612201000" defer></script>
-<script>
-  /* 编辑器/上传栈懒加载：首次交互或 2.5s 后注入，减少首屏脚本解析。 */
-  (function () {
-    var loaded = false;
-    function load() {
-      if (loaded) return;
-      loaded = true;
-      ['page-composer', 'editor-engine', 'comment-asset-picker', 'editor-comment',
-       'resumable-upload', 'image-compress', 'community-storage', 'resource-manager',
-       'rm-glow', 'draft-store', 'backend-capabilities'].forEach(function (name) {
-        var s = document.createElement('script');
-        s.src = 'js/' + name + '.js?v=202612201000';
-        document.head.appendChild(s);
-      });
-    }
-    ['pointerdown', 'focusin'].forEach(function (ev) {
-      document.addEventListener(ev, function () { setTimeout(load, 0); }, { once: true, passive: true });
-    });
-    setTimeout(load, 2500);
-  })();
-</script>
 </body>
 </html>
