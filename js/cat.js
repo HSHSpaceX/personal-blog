@@ -7,7 +7,7 @@
     { name: '黑猫', model: 'hijiki/hijiki.model.json' },
     { name: '白猫', model: 'tororo/tororo.model.json' },
   ];
-  var idx = 0, btn = null, wrap = null, hideTimer = null, bubble = null, sayTimer = null;
+  var idx = 0, btn = null, wrap = null, bubble = null, sayTimer = null;
   /* 换猫选择持久化：跨页面保持上次选的猫。 */
   try {
     var storedIdx = parseInt(localStorage.getItem('catIdx'), 10);
@@ -52,12 +52,6 @@
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
   function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ + '&t=' + Date.now(); }
 
-  function showBtn(v) {
-    clearTimeout(hideTimer);
-    if (touch) return;
-    if (v) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
-    else hideTimer = setTimeout(function () { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }, 400);
-  }
   function switchCat() {
     idx = (idx + 1) % MODELS.length;
     lastActivity = Date.now();
@@ -211,10 +205,7 @@
     btn.textContent = '🐾 ' + MODELS[idx].name;
     btn.setAttribute('aria-label', '换一只猫');
     btn.style.cssText = 'position:absolute;right:100%;margin-right:8px;top:50%;transform:translateY(-50%);padding:6px 12px;border:1px solid rgba(90,70,50,.25);border-radius:999px;background:rgba(255,253,248,.95);color:#5a4632;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:opacity .25s;white-space:nowrap;';
-    if (touch) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
-    else { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }
-    btn.addEventListener('mouseenter', function () { showBtn(true); });
-    btn.addEventListener('mouseleave', function () { showBtn(false); });
+    btn.style.opacity = '1'; btn.style.pointerEvents = 'auto';
     btn.addEventListener('click', switchCat);
     wrap.appendChild(btn);
     var closeBtn = document.createElement('button');
@@ -227,8 +218,6 @@
     document.body.appendChild(wrap);
 
     bindInteractions();
-    wrap.addEventListener('mouseenter', function () { showBtn(true); });
-    wrap.addEventListener('mouseleave', function () { showBtn(false); });
 
     msgInit();
     if (window.__catBadge) window.__catBadge.textContent = 'mounted · hidden:' + (catHidden ? 1 : 0) + ' · model:' + MODELS[idx].name;
