@@ -17,6 +17,12 @@
   <link rel="stylesheet" href="css/workspace.css?v=202612020001">
   <link rel="stylesheet" href="css/discovery.css?v=2026121501">
   <link rel="alternate" type="application/rss+xml" title="拾光手记 RSS" href="feed.xml">
+<style>
+  /* 手机端顶栏文字按键只保留「返回首页」，账号中心/消息页内有入口 */
+  @media (max-width: 640px) {
+    .header-actions .btn[data-private-entry] { display: none; }
+  }
+</style>
 </head>
 <body>
   <header class="site-header"><div class="container header-inner">

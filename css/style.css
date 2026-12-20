@@ -5513,12 +5513,6 @@ table {
     min-height: 42px;
     padding: 10px 18px;
   }
-  .nav-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 8px 12px;
-  }
   .footer-link,
   .text-link,
   .chip {
@@ -5534,4 +5528,20 @@ table {
   .container {
     width: calc(100% - 32px);
   }
+}
+
+@media (pointer: coarse) and (max-width: 900px) {
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 8px 12px;
+  }
+}
+
+/* 表情面板用 Windows 风格 emoji 字体（各端自动回退彩色 emoji） */
+#emojiPop button,
+.vditor-emojis,
+.vditor-emojis button {
+  font-family: 'Segoe UI Emoji', 'Segoe UI Symbol', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
 }
