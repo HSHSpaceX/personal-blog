@@ -5499,9 +5499,6 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
 }
-img, video {
-  height: auto;
-}
 .composer-bar {
   flex-wrap: wrap;
 }
