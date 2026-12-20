@@ -158,7 +158,7 @@
       (function () {
         var h = document.createElement('span');
         h.textContent = '💗';
-        h.style.cssText = 'position:fixed;left:' + (r.left + 20 + Math.random() * Math.max(40, r.width - 40)) + 'px;top:' + (r.top + 30) + 'px;z-index:9999;font-size:14px;pointer-events:none;transition:transform 1.2s ease-out,opacity 1.2s;';
+        h.style.cssText = 'position:fixed;left:' + (r.left + 20 + Math.random() * Math.max(40, r.width - 40)) + 'px;top:' + (r.top + 30) + 'px;z-index:2147483646;font-size:14px;pointer-events:none;transition:transform 1.2s ease-out,opacity 1.2s;';
         document.body.appendChild(h);
         requestAnimationFrame(function () { h.style.transform = 'translateY(-70px)'; h.style.opacity = '0'; });
         setTimeout(function () { h.remove(); }, 1300);
@@ -198,11 +198,12 @@
     setTimeout(function () { say('我是 ' + NAME + '，' + INTRO + '~ 点我有惊喜~', 4000); }, 4000);
   }
   function mount() {
-    if (catHidden) { ensureReopen(); return; }
+    if (catHidden && !DEBUGQ) { ensureReopen(); return; }
+    if (catHidden && DEBUGQ) { catHidden = false; try { localStorage.removeItem('catHidden'); } catch (e) {} }
     if (document.getElementById('catWrap')) return; /* 幂等：pageshow/idle/自愈多次触发只挂一次 */
     wrap = document.createElement('div');
     wrap.id = 'catWrap';
-    wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:9998;pointer-events:none;';
+    wrap.style.cssText = 'position:fixed;right:0;bottom:0;width:150px;height:300px;z-index:2147483647;pointer-events:none;';
     var frame = document.createElement('iframe');
     frame.id = 'catFrame';
     frame.src = runnerUrl(MODELS[idx].model);
@@ -240,6 +241,7 @@
       requestAnimationFrame(followLoop);
     }
     msgInit();
+    if (window.__catBadge) window.__catBadge.textContent = 'mounted · hidden:' + (catHidden ? 1 : 0) + ' · model:' + MODELS[idx].name;
   }
   /* —— 消息提醒：登录后轮询未读私信，猫弹窗（去查看 / 知道了）—— */
   var msgSeen = 0, catMsgInited = false;
@@ -296,8 +298,9 @@
   /* 调试徽章（?catdebug=1）：显示 iframe 收到的坐标状态。 */
   if (DEBUGQ) {
     var badge = document.createElement('div');
-    badge.style.cssText = 'position:fixed;top:8px;right:8px;z-index:10000;background:rgba(255,255,255,.92);border:1px solid #caa;font:11px/1.5 monospace;color:#333;padding:6px 8px;border-radius:8px;white-space:pre;pointer-events:none;';
+    badge.style.cssText = 'position:fixed;top:8px;right:8px;z-index:2147483647;background:rgba(255,255,255,.92);border:1px solid #caa;font:11px/1.5 monospace;color:#333;padding:6px 8px;border-radius:8px;white-space:pre;pointer-events:none;';
     badge.textContent = 'cat debug: waiting…';
+    window.__catBadge = badge;
     document.body.appendChild(badge);
     window.addEventListener('message', function (ev) {
       var d = ev.data || {};
