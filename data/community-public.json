@@ -862,6 +862,406 @@
       "featured": false
     },
     {
+      "id": "941ec485-b945-4052-aa40-01f1b9cd6936",
+      "revision_id": "88b4267c-efe8-4d13-a512-ba4b52a27c5e",
+      "content_type": "article",
+      "slug": "c-5bd26f55-3ca9-4ca0-8127-e520945f022d",
+      "title": "给网站加一只会互动的小猫（Star cat）",
+      "body": {
+        "tags": [
+          "前端"
+        ],
+        "text": "昨天想起自己的网站是不是也可以做一只小猫，能和访问者互动。先在知乎上搜了搜，奈何结果并不满意，于是想写这篇文帮大家踩平这条路。\n\n在知乎搜「网页中可以嵌入的猫咪」，出来的东西要么太简陋，要么不对味。\n\n很快我发现了 dairoot 的个人博客，觉得简直是天选之子\n\nblog.dairoot.cn/\n\n于是我马上通知自己的 AI，让它也给我来一份。没多久它就找到了来源仓库，\n\ngithub.com/xiazeyu/live2d-widget-models\n\n里面的 npm 包：live2d-widget-model-hijiki、live2d-widget-model-tororo，这便是最原始的模型图。\n\n这即是这两喵拼成后的样子\n\nBeautiful right? 然后我让Al又给他加了不少互动功能\n\n•  眼神跟着鼠标转（做了方向投影处理，猫正中心和边缘都没有死区，全程盯着你）\n\n•  悬停猫 → 左边浮出按钮，一键换黑猫白猫，选择跨页面保持\n\n•  单击：喵 + 爱心；双击：小鱼干 + 360° 打滚\n\n•  45 秒没动静：睡觉（变暗加 zzZ），碰一下就醒\n\n•  鼠标扫过页面里的链接时，它会按链接类型说不同的台词\n\n•  右上角 × 关闭，右下角 🐾 重开，刷新还记得\n\n•  手机触屏全套都能玩：不跟鼠标、按钮常显、点按双击都灵\n\n然后Star cat(星猫)就诞生了，至于为什么叫这个名字，毕竟也是Space X的粉丝，懂得都懂\n\n然后为了方便大家，我给做了个仓库\n\ngithub.com/HSHSpaceX/starcat-starter\n\n怎么用呢，其实很简单（简单一下，让AI给你看吧）\n\n把仓库里的 js/ 和 vendor/ 两个文件夹拷进你网站的根目录（这俩必须挨着，脚本按相对路径找资源），然后在每个页面  前面加一行：\n\n<script src=\"js/cat.js?v=1\" defer></script>\n\n\n\nv=1 是防缓存的版本号，以后你改了脚本记得改成v=2，不然访客电脑上还是旧的，而且还部署个page，先方便大家使用，当然大家也可以直接在网站上试试（点右下角亦可以体验站内的哦）\n\nhshspacex.github.io/starcat-starter/\n\n\n\n\n视频\n\nwww.zhihu.com/question/645051844/answer/2117945695634313727?share_code=SW2FeHF6mmga&utm_psn=2118014811120341116\n\n好啦……这就是全部内容啦！如果对您有帮助，star一下哦！\n\n同作者（HSH）原文：原文链接\n\nEnd",
+        "summary": "最近索性给网站加了个小猫一一Star cat(星猫)",
+        "category": "软件设计",
+        "document": {
+          "blocks": [
+            {
+              "runs": [
+                {
+                  "text": "昨天想起自己的网站是不是也可以做一只小猫，能和访问者互动。先在知乎上搜了搜，奈何结果并不满意，于是想写这篇文帮大家踩平这条路。"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "在知乎搜「网页中可以嵌入的猫咪」，出来的东西要么太简陋，要么不对味。"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "955a8e52-3e4d-4943-97df-45094795e019"
+            },
+            {
+              "runs": [
+                {
+                  "text": "很快我发现了 dairoot 的个人博客，觉得简直是天选之子"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "href": "https://blog.dairoot.cn/",
+                  "text": "blog.dairoot.cn/"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "54e4ecd0-0fac-477d-aebe-3d23e19a0416"
+            },
+            {
+              "runs": [
+                {
+                  "text": "于是我马上通知自己的 AI，让它也给我来一份。没多久它就找到了来源仓库，"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "href": "https://github.com/xiazeyu/live2d-widget-models",
+                  "text": "github.com/xiazeyu/live2d-widget-models"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "里面的 npm 包：live2d-widget-model-hijiki、live2d-widget-model-tororo，这便是最原始的模型图。"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "0c8dfdee-fa3a-488f-a2ca-77a31fba76a4"
+            },
+            {
+              "type": "asset",
+              "asset_id": "a2c0d292-fadf-4d70-ae1f-444f39ea67f3"
+            },
+            {
+              "type": "asset",
+              "asset_id": "a2c0d292-fadf-4d70-ae1f-444f39ea67f3"
+            },
+            {
+              "type": "asset",
+              "asset_id": "a2c0d292-fadf-4d70-ae1f-444f39ea67f3"
+            },
+            {
+              "runs": [
+                {
+                  "text": "这即是这两喵拼成后的样子"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "31c36eea-8801-4544-aec4-a8d2b5b3a25a"
+            },
+            {
+              "type": "asset",
+              "asset_id": "6c7b1621-362b-423f-8e6d-9ce7b24668a6"
+            },
+            {
+              "runs": [
+                {
+                  "text": "Beautiful right? 然后我让Al又给他加了不少互动功能"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  眼神跟着鼠标转（做了方向投影处理，猫正中心和边缘都没有死区，全程盯着你）"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  悬停猫 → 左边浮出按钮，一键换黑猫白猫，选择跨页面保持"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  单击：喵 + 爱心；双击：小鱼干 + 360° 打滚"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  45 秒没动静：睡觉（变暗加 zzZ），碰一下就醒"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  鼠标扫过页面里的链接时，它会按链接类型说不同的台词"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  右上角 × 关闭，右下角 🐾 重开，刷新还记得"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "•  手机触屏全套都能玩：不跟鼠标、按钮常显、点按双击都灵"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "然后Star cat(星猫)就诞生了，至于为什么叫这个名字，毕竟也是Space X的粉丝，懂得都懂"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "6631ed40-a6ae-4d4e-9714-58ffd55db983"
+            },
+            {
+              "type": "asset",
+              "asset_id": "97042bd1-6db2-4bfd-9e81-a74ff3660ebe"
+            },
+            {
+              "runs": [
+                {
+                  "text": "然后为了方便大家，我给做了个仓库"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "href": "https://github.com/HSHSpaceX/starcat-starter",
+                  "text": "github.com/HSHSpaceX/starcat-starter"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "553c649a-bfb1-44ae-87f5-a65889c466f9"
+            },
+            {
+              "runs": [
+                {
+                  "text": "怎么用呢，其实很简单（简单一下，让AI给你看吧）"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "把仓库里的 js/ 和 vendor/ 两个文件夹拷进你网站的根目录（这俩必须挨着，脚本按相对路径找资源），然后在每个页面  前面加一行："
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "<script src=\"js/cat.js?v=1\" defer></script>\n\n"
+                }
+              ],
+              "type": "code"
+            },
+            {
+              "runs": [
+                {
+                  "text": "v=1 是防缓存的版本号，以后你改了脚本记得改成v=2，不然访客电脑上还是旧的，而且还部署个page，先方便大家使用，当然大家也可以直接在网站上试试（点右下角亦可以体验站内的哦）"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "href": "https://hshspacex.github.io/starcat-starter/",
+                  "text": "hshspacex.github.io/starcat-starter/"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "type": "asset",
+              "asset_id": "e48a2ecc-43ee-46c2-b65b-f3ca0bfd9acc"
+            },
+            {
+              "runs": [
+                {
+                  "text": "\n"
+                },
+                {
+                  "text": "\n"
+                },
+                {
+                  "text": "\n视频"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "href": "https://www.zhihu.com/question/645051844/answer/2117945695634313727?share_code=SW2FeHF6mmga&utm_psn=2118014811120341116",
+                  "text": "www.zhihu.com/question/645051844/answer/2117945695634313727?share_code=SW2FeHF6mmga&utm_psn=2118014811120341116"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "好啦……这就是全部内容啦！如果对您有帮助，star一下哦！"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "同作者（HSH）原文："
+                },
+                {
+                  "href": "https://www.zhihu.com/question/645051844/answer/2117945695634313727?share_code=6h1iMcE8nOeT&utm_psn=2118018442578105853",
+                  "text": "原文链接"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "runs": [
+                {
+                  "text": "End"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "version": 1
+        },
+        "asset_ids": [
+          "955a8e52-3e4d-4943-97df-45094795e019",
+          "54e4ecd0-0fac-477d-aebe-3d23e19a0416",
+          "0c8dfdee-fa3a-488f-a2ca-77a31fba76a4",
+          "a2c0d292-fadf-4d70-ae1f-444f39ea67f3",
+          "31c36eea-8801-4544-aec4-a8d2b5b3a25a",
+          "6c7b1621-362b-423f-8e6d-9ce7b24668a6",
+          "6631ed40-a6ae-4d4e-9714-58ffd55db983",
+          "97042bd1-6db2-4bfd-9e81-a74ff3660ebe",
+          "553c649a-bfb1-44ae-87f5-a65889c466f9",
+          "e48a2ecc-43ee-46c2-b65b-f3ca0bfd9acc"
+        ],
+        "source_url": "https://www.zhihu.com/question/645051844/answer/2117945695634313727?share_code=6h1iMcE8nOeT&utm_psn=2118018442578105853",
+        "origin_type": "repost",
+        "cover_asset_id": "31c36eea-8801-4544-aec4-a8d2b5b3a25a",
+        "contains_ai_generated_content": true
+      },
+      "published_at": "2026-12-20T08:25:33.487294+00:00",
+      "author": {
+        "username": "hshspacex",
+        "display_name": "HSH(站长)",
+        "avatar_url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/778ac0a8-0693-4eb1-8b6e-81f1b96f697d/avatar-1793436504217.jpg"
+      },
+      "assets": [
+        {
+          "id": "0c8dfdee-fa3a-488f-a2ca-77a31fba76a4",
+          "mime_type": "image/png",
+          "name": "texture_00.png",
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/0c8dfdee-fa3a-488f-a2ca-77a31fba76a4.png"
+        },
+        {
+          "id": "31c36eea-8801-4544-aec4-a8d2b5b3a25a",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2175.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/31c36eea-8801-4544-aec4-a8d2b5b3a25a.jpg"
+        },
+        {
+          "id": "54e4ecd0-0fac-477d-aebe-3d23e19a0416",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2172.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/54e4ecd0-0fac-477d-aebe-3d23e19a0416.jpg"
+        },
+        {
+          "id": "553c649a-bfb1-44ae-87f5-a65889c466f9",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2181.jpg",
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/553c649a-bfb1-44ae-87f5-a65889c466f9.jpg"
+        },
+        {
+          "id": "6631ed40-a6ae-4d4e-9714-58ffd55db983",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2177.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/6631ed40-a6ae-4d4e-9714-58ffd55db983.jpg"
+        },
+        {
+          "id": "6c7b1621-362b-423f-8e6d-9ce7b24668a6",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2176.jpeg",
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/6c7b1621-362b-423f-8e6d-9ce7b24668a6.jpg"
+        },
+        {
+          "id": "955a8e52-3e4d-4943-97df-45094795e019",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2171.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/955a8e52-3e4d-4943-97df-45094795e019.jpg"
+        },
+        {
+          "id": "97042bd1-6db2-4bfd-9e81-a74ff3660ebe",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2178.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/97042bd1-6db2-4bfd-9e81-a74ff3660ebe.jpg"
+        },
+        {
+          "id": "a2c0d292-fadf-4d70-ae1f-444f39ea67f3",
+          "mime_type": "image/png",
+          "name": "texture_00.png",
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/a2c0d292-fadf-4d70-ae1f-444f39ea67f3.png"
+        },
+        {
+          "id": "e48a2ecc-43ee-46c2-b65b-f3ca0bfd9acc",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2184.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/941ec485-b945-4052-aa40-01f1b9cd6936/88b4267c-efe8-4d13-a512-ba4b52a27c5e/e48a2ecc-43ee-46c2-b65b-f3ca0bfd9acc.jpg"
+        }
+      ],
+      "featured": false
+    },
+    {
       "id": "c11760e6-da07-46a4-a512-8ce5a2ea4cce",
       "revision_id": "2da2dd7c-9fe1-473c-8250-33a489b38023",
       "content_type": "moment",
