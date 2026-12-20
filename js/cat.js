@@ -329,6 +329,23 @@
     var ny = cy + (dy / len) * S - r.top;
     try { f.contentWindow.postMessage({ type: 'catMouse', x: nx, y: ny }, '*'); } catch (err) {}
   }, { passive: true });
-  if (window.requestIdleCallback) window.requestIdleCallback(mount, { timeout: 6000 });
-  else window.addEventListener('load', function () { setTimeout(mount, 2000); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+  /* 自愈升级：wrap 被移除立即重挂；被设为 display:none 强制恢复显示。 */
+  setInterval(function () {
+    if (catHidden) return;
+    var w = document.getElementById('catWrap');
+    if (!w) { mount(); return; }
+    try {
+      var cs = getComputedStyle(w);
+      if (cs.display === 'none' || cs.visibility === 'hidden') w.style.display = '';
+    } catch (e) {}
+  }, 2000);
+  if (window.MutationObserver) {
+    try {
+      new MutationObserver(function () {
+        if (!catHidden && !document.getElementById('catWrap')) mount();
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+  }
 })();
