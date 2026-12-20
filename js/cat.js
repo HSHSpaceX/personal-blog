@@ -51,8 +51,6 @@
   var RUNNER = 'vendor/l2dwidget/runner.html?v=202612193500&model=';
   var DEBUGQ = /catdebug=1/.test(location.search) ? '&debug=1' : '';
   function runnerUrl(model) { return RUNNER + encodeURIComponent(model) + DEBUGQ + '&t=' + Date.now(); }
-  var W = 150;
-  var targetX = null, curX = null;
 
   function showBtn(v) {
     clearTimeout(hideTimer);
@@ -67,15 +65,6 @@
     var frame = document.getElementById('catFrame');
     if (frame) frame.src = runnerUrl(MODELS[idx].model);
     btn.textContent = '🐾 ' + MODELS[idx].name;
-  }
-  function followLoop() {
-    if (!touch && targetX != null) {
-      var x = Math.min(Math.max(targetX - W / 2, 0), window.innerWidth - W);
-      curX = curX == null ? x : curX + (x - curX) * 0.08;
-      if (Math.abs(curX - x) < 0.5) curX = x;
-      wrap.style.left = curX + 'px';
-    }
-    requestAnimationFrame(followLoop);
   }
   /* —— 互动：气泡 / 爱心 / 闲聊（父页渲染，避免 iframe 裁剪）—— */
   var MEOWS = ['喵~', '咪?', NAME + ' 在此!', '蹭蹭', '喵呜——'];
@@ -241,10 +230,6 @@
     wrap.addEventListener('mouseenter', function () { showBtn(true); });
     wrap.addEventListener('mouseleave', function () { showBtn(false); });
 
-    if (!touch) {
-      document.addEventListener('mousemove', function (e) { targetX = e.clientX; });
-      requestAnimationFrame(followLoop);
-    }
     msgInit();
     if (window.__catBadge) window.__catBadge.textContent = 'mounted · hidden:' + (catHidden ? 1 : 0) + ' · model:' + MODELS[idx].name;
   }
