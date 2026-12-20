@@ -24,12 +24,16 @@
     var w = document.getElementById('catWrap');
     var r = document.getElementById('catReopen');
     if (v) {
-      if (w) w.style.display = 'none';
+      if (w) { w.style.display = 'none'; w.classList.remove('cat-sleep'); }
+      if (bubble) bubble.style.opacity = '0';
+      if (sleepZzz) { clearInterval(sleepZzz); sleepZzz = null; }
+      sleeping = false;
       ensureReopen();
     } else {
       if (r) r.remove();
       if (w) w.style.display = '';
       else mount();
+      lastActivity = Date.now();
     }
   }
   function ensureReopen() {
@@ -77,7 +81,7 @@
   var MEOWS = ['喵~', '咪?', NAME + ' 在此!', '蹭蹭', '喵呜——'];
   var IDLE = ['…zzZ', '摸摸我?', NAME + ' 陪你写代码', '鼠标Moving~', '喵?', '今天也要加油喵'];
   function say(text, ms) {
-    if (!bubble) return;
+    if (catHidden || !bubble) return;
     bubble.textContent = text;
     bubble.style.opacity = '1';
     clearTimeout(sayTimer);
@@ -99,6 +103,7 @@
     return 'general';
   }
   document.addEventListener('mouseover', function (e) {
+    if (catHidden) return;
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a || a === btn) return;
     var now = Date.now();
@@ -136,7 +141,7 @@
     sleepZzz = setInterval(function () { if (sleeping) say('…zzZ', 2600); }, 4000);
   }
   setInterval(function () {
-    if (!sleeping && Date.now() - lastActivity > 45000) enterSleep();
+    if (!catHidden && !sleeping && Date.now() - lastActivity > 45000) enterSleep();
   }, 5000);
   function roll() {
     var w = document.getElementById('catWrap');
