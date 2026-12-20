@@ -240,6 +240,7 @@ h1, h2, h3 {
 
 .header-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
@@ -3015,6 +3016,7 @@ a.tag-chip:hover {
 
   .site-nav.open {
     display: flex;
+    flex-direction: row;
   }
 
   .nav-link {
