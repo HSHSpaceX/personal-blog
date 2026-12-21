@@ -100,6 +100,65 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     }
     setTimeout(bindWhenReady, 500);
   })();
+  /* ===== 自研动作引擎：打滚 roll / 睡觉 sleep，直接驱动模型自身参数（不再用 CSS 旋转/压缩画面） ===== */
+  var act = { state: 'idle', t0: 0 };
+  function setp(lm, name, v) { lm.setParamFloat(name, v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+
+  /* 打滚关键帧：抬右爪 → 眯眼吐舌左右撒娇扭动 → 翻身坐起 */
+  var ROLL_KEYS = [
+    [0.00, { ANGLE_X: 0, ANGLE_Y: 0, ANGLE_Z: 0, BODY: 1, BODY_ANGLE_X: 0, BODY_ANGLE_Y: 0, BIG_FACE: 0, EYE_L_OPEN: 1, EYE_R_OPEN: 1, MOUTH_OPEN_Y: 0, TONGUE: 0, TAIL: 0.25, TAIL_ANGRY: 0, EAR_L: 0, EAR_R: 0, HAND_L: 0, HAND_R: 0, ARM_L: 0, ARM_R_MOVE: 0 }],
+    [0.18, { ANGLE_X: 4, ANGLE_Y: -2, ANGLE_Z: -8, BODY: 0.9, BODY_ANGLE_X: 0, BODY_ANGLE_Y: -4, BIG_FACE: 0.3, EYE_L_OPEN: 0.3, EYE_R_OPEN: 0.3, MOUTH_OPEN_Y: 0.25, TONGUE: 0.6, TAIL: 0.6, TAIL_ANGRY: 0.2, EAR_L: -0.5, EAR_R: -0.5, HAND_L: 0, HAND_R: 0.8, ARM_L: -0.6, ARM_R_MOVE: -1.2 }],
+    [0.50, { ANGLE_X: 12, ANGLE_Y: -6, ANGLE_Z: -24, BODY: 0.62, BODY_ANGLE_X: -4, BODY_ANGLE_Y: -16, BIG_FACE: 0.45, EYE_L_OPEN: 0.15, EYE_R_OPEN: 0.15, MOUTH_OPEN_Y: 0.45, TONGUE: 1, TAIL: 0.85, TAIL_ANGRY: 0.35, EAR_L: -0.5, EAR_R: -0.5, HAND_L: 0, HAND_R: 0.9, ARM_L: -0.6, ARM_R_MOVE: -1.6 }],
+    [0.85, { ANGLE_X: 14, ANGLE_Y: -6, ANGLE_Z: -26, BODY: 0.58, BODY_ANGLE_X: -5, BODY_ANGLE_Y: -18, BIG_FACE: 0.5, EYE_L_OPEN: 0.15, EYE_R_OPEN: 0.15, MOUTH_OPEN_Y: 0.5, TONGUE: 1, TAIL: 0.9, TAIL_ANGRY: 0.45, EAR_L: -0.5, EAR_R: -0.5, HAND_L: 0, HAND_R: 0.85, ARM_L: -0.6, ARM_R_MOVE: -1.7 }],
+    [1.15, { ANGLE_X: -10, ANGLE_Y: 4, ANGLE_Z: 12, BODY: 0.66, BODY_ANGLE_X: 3, BODY_ANGLE_Y: -10, BIG_FACE: 0.4, EYE_L_OPEN: 0.25, EYE_R_OPEN: 0.25, MOUTH_OPEN_Y: 0.4, TONGUE: 0.7, TAIL: 0.75, TAIL_ANGRY: 0.3, EAR_L: -0.4, EAR_R: -0.4, HAND_L: 0, HAND_R: 0.8, ARM_L: -0.5, ARM_R_MOVE: -1.4 }],
+    [1.50, { ANGLE_X: -12, ANGLE_Y: -5, ANGLE_Z: 24, BODY: 0.6, BODY_ANGLE_X: 4, BODY_ANGLE_Y: -17, BIG_FACE: 0.45, EYE_L_OPEN: 0.15, EYE_R_OPEN: 0.15, MOUTH_OPEN_Y: 0.5, TONGUE: 1, TAIL: 0.9, TAIL_ANGRY: 0.45, EAR_L: -0.5, EAR_R: -0.5, HAND_L: 0, HAND_R: 0.9, ARM_L: -0.6, ARM_R_MOVE: -1.7 }],
+    [1.90, { ANGLE_X: 2, ANGLE_Y: 0, ANGLE_Z: 0, BODY: 0.95, BODY_ANGLE_X: 0, BODY_ANGLE_Y: 0, BIG_FACE: 0, EYE_L_OPEN: 1, EYE_R_OPEN: 1, MOUTH_OPEN_Y: 0, TONGUE: 0, TAIL: 0.25, TAIL_ANGRY: 0, EAR_L: 0, EAR_R: 0, HAND_L: 0, HAND_R: 0, ARM_L: 0, ARM_R_MOVE: 0 }],
+    [2.20, { ANGLE_X: 0, ANGLE_Y: 0, ANGLE_Z: 0, BODY: 1, BODY_ANGLE_X: 0, BODY_ANGLE_Y: 0, BIG_FACE: 0, EYE_L_OPEN: 1, EYE_R_OPEN: 1, MOUTH_OPEN_Y: 0, TONGUE: 0, TAIL: 0.25, TAIL_ANGRY: 0, EAR_L: 0, EAR_R: 0, HAND_L: 0, HAND_R: 0, ARM_L: 0, ARM_R_MOVE: 0 }]
+  ];
+  var ROLL_D = 2.2;
+
+  function rollFrame(t) {
+    var i = 0;
+    while (i < ROLL_KEYS.length - 2 && t > ROLL_KEYS[i + 1][0]) i++;
+    var k0 = ROLL_KEYS[i], k1 = ROLL_KEYS[i + 1];
+    var p = smooth(Math.min(1, Math.max(0, (t - k0[0]) / (k1[0] - k0[0]))));
+    var out = {};
+    for (var k in k0[1]) out[k] = lerp(k0[1][k], k1[1][k], p);
+    return out;
+  }
+
+  function sleepPose(t) {
+    var breath = 0.16 + Math.sin(t * 1.8) * 0.05;
+    /* 睡觉只闭眼 + 慢呼吸，身体姿态保持待机状态 */
+    return {
+      EYE_L_OPEN: 0, EYE_R_OPEN: 0, BREATH: breath
+    };
+  }
+
+  /* 由已打补丁的 widget 每帧在姿态更新之后调用；我们的参数是最后写入，不会被待机动作覆盖。 */
+  window.__actionApply = function (lm) {
+    if (!lm) return;
+    if (act.state === 'roll') {
+      var t = (performance.now() - act.t0) / 1000;
+      if (t >= ROLL_D) { act.state = 'idle'; return; }
+      var pv = rollFrame(t);
+      for (var k in pv) setp(lm, 'PARAM_' + k, pv[k]);
+    } else if (act.state === 'sleep') {
+      var tv = sleepPose((performance.now() - act.t0) / 1000);
+      for (var k2 in tv) setp(lm, 'PARAM_' + k2, tv[k2]);
+    }
+  };
+  function startAction(a) { act.state = a; act.t0 = performance.now(); }
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (d.type !== 'action') return;
+    if (d.action === 'roll') startAction('roll');
+    else if (d.action === 'sleep') startAction('sleep');
+    else if (d.action === 'wake') act.state = 'idle';
+  });
+
   var s = document.createElement('script');
   s.src = 'lib/L2Dwidget.min.js';
   s.onload = function () {
