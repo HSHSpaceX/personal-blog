@@ -152,7 +152,7 @@
       return entry.parentId === item.id;
     });
     return '<div class="comment-item moment-comment-item">' +
-      '<div class="comment-head"><img class="comment-avatar" src="' + escapeHtml(optImg(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'), 64)) + '" alt="">' +
+      '<div class="comment-head"><img class="comment-avatar" src="' + escapeHtml(optImg(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'), 64)) + '" alt="' + escapeHtml((item.nick || item.username || '用户') + '的头像') + '">' +
       (item.username
         ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
         : '<strong>' + escapeHtml(item.nick) + '</strong>') +
@@ -311,7 +311,7 @@
         item.text?.slice(0,80)||'拾光手记动态','分享这条动态');
       var encourage=window.Encouragements?.contentButton('moment',item);
       return '<article class="moment-card" id="' + (item.community?'community-':'moment-') + escapeHtml(item.id) + '">' +
-        '<a class="moment-avatar" href="'+escapeHtml(authorLink)+'"><img data-avatar-user="'+escapeHtml(author.username||'')+'" src="'+escapeHtml(optImg(authorAvatar,96))+'" data-orig="'+escapeHtml(authorAvatar)+'" alt=""></a>' +
+        '<a class="moment-avatar" href="'+escapeHtml(authorLink)+'"><img data-avatar-user="'+escapeHtml(author.username||'')+'" src="'+escapeHtml(optImg(authorAvatar,96))+'" data-orig="'+escapeHtml(authorAvatar)+'" alt="'+escapeHtml((author.display_name||author.username||'用户')+'的头像')+'"></a>' +
         '<div class="moment-body">' +
           '<div class="moment-head">' +
             '<a class="moment-name" href="'+escapeHtml(authorLink)+'">'+escapeHtml(displayName)+' / @'+escapeHtml(author.username||'')+'</a>' +
