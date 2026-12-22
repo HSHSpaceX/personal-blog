@@ -165,7 +165,7 @@
     if (!comment) return '';
     var avatar = comment.avatar || 'assets/avatar-default.jpg';
     var preview = Capsule_Plain(comment.content);
-    var inner = '<img src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
+    var inner = '<img src="' + escapeHtml(avatar) + '" alt="评论用户头像" loading="lazy" decoding="async">' +
       '<span class="cc-time">' + escapeHtml(comment.time || '') + '</span>' +
       '<span class="cc-text">' + escapeHtml(preview) + '</span>';
     var title = ' title="' + escapeHtml(comment.nick + '：' + preview) + '"';
@@ -483,7 +483,7 @@
   /* —— 归档页仪表盘：社区公告特殊卡片 + 最新发表/最新回复/精选 三张液态玻璃卡片 —— */
   function Dash_Item(href, avatar, title, sub) {
     return '<a class="dash-item" href="' + escapeHtml(href) + '">' +
-      '<img class="dash-avatar" src="' + escapeHtml(avatar) + '" alt="" loading="lazy" decoding="async">' +
+      '<img class="dash-avatar" src="' + escapeHtml(avatar) + '" alt="用户头像" loading="lazy" decoding="async">' +
       '<span class="dash-item-text">' + escapeHtml(title) + '</span>' +
       (sub ? '<span class="dash-item-sub">' + escapeHtml(sub) + '</span>' : '') +
       '</a>';
@@ -589,7 +589,7 @@
           var count = counts[cat.name] || 0;
           var commentCount = commentCounts[cat.name] || 0;
           return '<a class="archive-cat-row" href="' + categoryUrl(cat.name) + '">' +
-            (cat.icon ? '<div class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt=""></div>' : '') +
+            (cat.icon ? '<div class="archive-cat-icon"><img src="' + escapeHtml(cat.icon) + '" alt="" aria-hidden="true"></div>' : '') +
             '<div class="archive-cat-info"><div class="archive-cat-head"><strong>' + escapeHtml(cat.name) + '</strong><span class="archive-cat-count">(' + count + ')</span>' +
             (commentCount ? '<span class="archive-cat-new">' + commentCount + ' 条评论</span>' : '') + '</div>' +
             (cat.desc ? '<p class="archive-cat-desc">' + escapeHtml(cat.desc) + '</p>' : '') +
@@ -1340,7 +1340,7 @@
     return '' +
       '<div class="comment-item" id="comment-' + escapeHtml(item.id) + '">' +
         '<div class="comment-head">' +
-          '<img class="comment-avatar" src="' + escapeHtml(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg')) + '" alt="">' +
+          '<img class="comment-avatar" src="' + escapeHtml(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg')) + '" alt="评论用户头像">' +
           (item.username
             ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
             : '<strong>' + escapeHtml(item.nick) + '</strong>') +
