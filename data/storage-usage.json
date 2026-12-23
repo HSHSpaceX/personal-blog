@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-22T21:20:47.965Z",
+  "generated_at": "2026-12-23T21:11:15.336Z",
   "registry_read": true,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
       "role": "main",
-      "total_bytes": 26771330,
-      "object_count": 69,
+      "total_bytes": 26928351,
+      "object_count": 71,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "community-assets",
-          "bytes": 21341923,
-          "objects": 35,
+          "bytes": 21498944,
+          "objects": 37,
           "unknown_size": 0
         },
         {
@@ -38,14 +38,14 @@
     {
       "ref": "tbxutzkjiaqairsixtkg",
       "role": "media",
-      "total_bytes": 827007,
-      "object_count": 4,
+      "total_bytes": 919544,
+      "object_count": 5,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 827007,
-          "objects": 4,
+          "bytes": 919544,
+          "objects": 5,
           "unknown_size": 0
         }
       ]
@@ -68,20 +68,20 @@
     {
       "ref": "srepsxttowxpluzodvlu",
       "role": "media",
-      "total_bytes": 7646098,
-      "object_count": 14,
+      "total_bytes": 7710582,
+      "object_count": 15,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 7646098,
-          "objects": 14,
+          "bytes": 7710582,
+          "objects": 15,
           "unknown_size": 0
         }
       ]
     }
   ],
   "totals": {
-    "bytes": 38976248
+    "bytes": 39290290
   }
 }
