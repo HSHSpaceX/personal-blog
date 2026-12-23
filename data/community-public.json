@@ -535,6 +535,41 @@
       "featured": true
     },
     {
+      "id": "1295bbe6-3a9a-4a7c-9857-ad37db6e4268",
+      "revision_id": "7934e8c3-e9b6-4211-85a5-ed008106b25d",
+      "content_type": "moment",
+      "slug": "c-c20e8ccd-7acb-4b14-b0f8-2b950bbf9e62",
+      "title": "历史性时刻！Star-ship F16一箭双捕S42和B23（12月23日）\n＂人类首次在一次轨道发射中，完整回收了同一",
+      "body": {
+        "text": "历史性时刻！Star-ship F16一箭双捕S42和B23（12月23日）\n＂人类首次在一次轨道发射中，完整回收了同一枚火箭的两级。＂\n—Elon Mask\n",
+        "asset_ids": [
+          "28a46f40-d598-4d04-a644-05ad14b5fbe4",
+          "78f19da4-477c-4830-bc63-c94bf26626cc"
+        ]
+      },
+      "published_at": "2026-12-23T14:00:07.063486+00:00",
+      "author": {
+        "username": "hshspacex",
+        "display_name": "HSH(站长)",
+        "avatar_url": "https://hscqeswnscnvkdthhlfp.supabase.co/storage/v1/object/public/avatars/778ac0a8-0693-4eb1-8b6e-81f1b96f697d/avatar-1793436504217.jpg"
+      },
+      "assets": [
+        {
+          "id": "28a46f40-d598-4d04-a644-05ad14b5fbe4",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2186.jpg",
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/1295bbe6-3a9a-4a7c-9857-ad37db6e4268/7934e8c3-e9b6-4211-85a5-ed008106b25d/28a46f40-d598-4d04-a644-05ad14b5fbe4.jpg"
+        },
+        {
+          "id": "78f19da4-477c-4830-bc63-c94bf26626cc",
+          "mime_type": "image/jpeg",
+          "name": "IMG_2187.jpg",
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/1295bbe6-3a9a-4a7c-9857-ad37db6e4268/7934e8c3-e9b6-4211-85a5-ed008106b25d/78f19da4-477c-4830-bc63-c94bf26626cc.jpg"
+        }
+      ],
+      "featured": false
+    },
+    {
       "id": "2f73b7cb-d060-4b36-be88-b6ebfa46a216",
       "revision_id": "c98124b2-e2cc-4ebc-b250-cd7474d79f11",
       "content_type": "moment",
