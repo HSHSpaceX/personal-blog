@@ -219,17 +219,20 @@ test('private coin statements reconcile old and new activity and paginate each d
     await assert.rejects(read(null),/permission denied/);
     await assert.rejects(read(user,'wrong'),/无效/);
     await assert.rejects(read(user,'all',{created_at:'2026-12-01T08:00:00Z'}),/无效/);
+    // V2 认精选 1 篇：featured 后触发器补发 V2 等级奖励（level:1 10 枚 + level:2 20 枚），
+    // 收入 34→54，余额 11→31，总事件 26→27。
     const first=await read(user);
-    assert.deepEqual([first.balance,first.income,first.expense,first.entries.length,first.has_more],[11,34,23,20,true]);
+    assert.deepEqual([first.balance,first.income,first.expense,first.entries.length,first.has_more],[31,54,23,20,true]);
     const second=await read(user,'all',first.entries.at(-1));
     const allEvents=first.entries.concat(second.entries);
-    assert.equal(new Set(allEvents.map(event=>event.id)).size,26);
+    assert.equal(new Set(allEvents.map(event=>event.id)).size,27);
     assert.deepEqual(allEvents.map(event=>event.id),allEvents.map(event=>event.id).sort().reverse());
     assert.equal(second.has_more,false);
 
     const income=await read(user,'income');
-    assert.deepEqual(income.entries.map(event=>event.kind).sort(),['encouragement','featured','level']);
-    assert.equal(income.entries.find(event=>event.kind==='level').level,1);
+    assert.deepEqual(income.entries.map(event=>event.kind).sort(),['encouragement','featured','level','level']);
+    // 两条 level 事件（V1+V2），uuid 排序随机，按集合断言。
+    assert.deepEqual(income.entries.filter(event=>event.kind==='level').map(event=>event.level).sort(),[1,2]);
     const received=income.entries.find(event=>event.id===receipt.id);
     assert.equal(received.reason,'写得很清楚');
     assert.equal(received.content_title,'测试作品');
@@ -249,7 +252,7 @@ test('private coin statements reconcile old and new activity and paginate each d
     const removal=(await run(db,other,"select community_request_deletion($1,'下架') id",[theirs])).rows[0].id;
     await run(db,admin,"select community_review_deletion($1,'approved',null)",[removal]);
     const afterRemoval=await read(user,'expense');
-    assert.deepEqual([afterRemoval.balance,afterRemoval.income,afterRemoval.expense],[11,34,23]);
+    assert.deepEqual([afterRemoval.balance,afterRemoval.income,afterRemoval.expense],[31,54,23]);
     assert.ok(afterRemoval.entries.every(event=>event.content_title===null&&event.content_kind==='article'));
   } finally {await db.close();}
 });
