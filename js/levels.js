@@ -21,7 +21,7 @@
   var LEVELS = [
     { level: 0, name: '访客', need: {} },
     { level: 1, name: '记录者', need: { count: 1, article: 1 } },
-    { level: 2, name: '表达者', need: { count: 1, article: 3, album: 2 } },
+    { level: 2, name: '表达者', need: { count: 1, article: 3, featured: 1, album: 2 } },
     { level: 3, name: '创作者', need: { count: 2, article: 8, featured: 1, album: 3, comment: 10 } },
     { level: 4, name: '优质作者', need: { count: 1, article: 15, featured: 3, album: 5, comment: 25 } },
     { level: 5, name: '社区中坚', need: { count: 2, article: 30, featured: 6, album: 8, comment: 60 } },
