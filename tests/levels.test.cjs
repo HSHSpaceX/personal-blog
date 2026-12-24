@@ -80,13 +80,13 @@ test('等级按「任意 N 项」判定：V0–V7 逐级递增，数量门槛跨
 
   assert.equal(L.levelOf({ article: 0 }).level, 0);
   assert.equal(L.levelOf({ article: 1 }).level, 1);
-  // V2 任意 1 项（文章3 / 画册2）：1 篇文章不达标。
+  // V2 任意 1 项（文章3 / 精选1 / 画册2）：1 篇文章不达标。
   assert.equal(L.levelOf({ article: 2 }).level, 1);
   assert.equal(L.levelOf({ article: 3 }).level, 2);
   assert.equal(L.levelOf({ album: 2 }).level, 2);
+  // featured 1 即达 V2（1 篇精选可升 V2）。
+  assert.equal(L.levelOf({ featured: 1 }).level, 2);
   // V3 任意 2 项（文章8 / 精选1 / 画册3 / 评论10）；只 1 项不达标。
-  // featured 1 不是 V1/V2 选项，单独只能到 V0。
-  assert.equal(L.levelOf({ featured: 1 }).level, 0);
   assert.equal(L.levelOf({ featured: 1, article: 8 }).level, 3);
   assert.equal(L.levelOf({ album: 3, comment: 10 }).level, 3);
   assert.equal(L.levelOf({ article: 8, album: 3 }).level, 3);
