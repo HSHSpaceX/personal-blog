@@ -9,6 +9,7 @@ import {createNativeDatabase,nativeConfigured} from './helpers/native-postgres.m
 const {user,other,admin} = actors;
 const levels = createRequire(import.meta.url)('../js/levels.js');
 const migration = '202611300002_shiguang_coins.sql';
+const levelMigration = '202612240001_coin_level_v2_featured.sql';
 const targetsMigration = '202612010001_encouragement_targets.sql';
 const run = (db,actor,sql,args=[]) => asActor(db,actor?'authenticated':'anon',actor,sql,args);
 const balance = async (db,actor) => Number((await run(db,actor,'select community_coin_balance() balance')).rows[0].balance);
@@ -34,12 +35,14 @@ test('coin migration credits eligible accounts and never repeats featured or lev
     await run(db,admin,'select community_set_featured($1,true)',[first]);
     await publication(db,user,'unpublished-article',false);
     await db.exec(await readFile(new URL('../supabase/migrations/'+migration,import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/'+levelMigration,import.meta.url),'utf8'));
     assert.equal(await balance(db,user),30);
     assert.equal(await balance(db,other),0);
     for(const featured of [false,true,false,true]){
       await run(db,admin,'select community_set_featured($1,$2)',[first,featured]);
     }
-    assert.equal(await balance(db,user),30);
+    // V2 现在认精选 1 篇：最后一次 set featured(true) 时触发器补发 V2 等级奖励（10×2）。
+    assert.equal(await balance(db,user),50);
     await publication(db,user,'second-article');
     await publication(db,user,'third-article');
     assert.equal(await balance(db,user),50);
@@ -53,6 +56,7 @@ test('coin migration credits eligible accounts and never repeats featured or lev
     // Account UI and reward issuance must use the same V0–V7 boundaries.
     const scores=[
       [0,0,0,0],[1,0,0,0],[3,0,0,0],[0,0,2,0],[8,1,0,0],[0,3,0,0],
+      [0,1,0,0],[1,1,0,0],[0,1,2,0],
       [0,0,0,25],[30,6,0,0],[50,10,0,0],[80,15,18,0],[79,14,17,199],[80,0,18,200]
     ];
     for(const [a,f,g,c] of scores){
