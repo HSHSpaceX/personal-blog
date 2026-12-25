@@ -15,7 +15,7 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=2026121501">
+  <link rel="stylesheet" href="css/style.css?v=2026122501">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
   <link rel="stylesheet" href="css/points.css?v=202612030001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
@@ -122,6 +122,29 @@
   </div>
 </div>
 
+<div class="about-stats" id="siteStats">
+  <div class="about-stats-head">
+    <div>
+      <h2 class="about-subtitle">网站数据</h2>
+      <p class="about-stats-desc">访问、用户与发布的逐年变化</p>
+    </div>
+    <div class="stats-year-rail" id="statsYears" aria-label="选择年份" role="group"></div>
+  </div>
+  <div class="stats-card">
+    <div class="stats-bar">
+      <div class="stats-tabs" id="statsTabs" role="tablist" aria-label="切换图表">
+        <button class="stats-tab is-active" type="button" role="tab" data-tab="visits" aria-selected="true">访问量</button>
+        <button class="stats-tab" type="button" role="tab" data-tab="users" aria-selected="false">用户量</button>
+        <button class="stats-tab" type="button" role="tab" data-tab="posts" aria-selected="false">发表量</button>
+      </div>
+      <div class="stats-legend" id="statsLegend" aria-hidden="true"></div>
+    </div>
+    <div class="stats-summary" id="statsSummary"></div>
+    <div class="stats-chart" id="statsChart" role="img" aria-label="网站数据折线图"></div>
+    <p class="stats-foot" id="statsFoot"></p>
+  </div>
+</div>
+
       <div class="container comments-section" id="commentsSection" data-slug="about">
         <h2 class="comments-title">评论</h2>
         <p id="commentLoadStatus" class="status-line" role="status" hidden></p>
@@ -161,6 +184,7 @@
   <script src="js/encouragements.js?v=202612030001"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/contributions.js?v=202611261400"></script>
+  <script src="js/site-stats.js?v=2026122501" defer></script>
   <script src="js/levels.js?v=202612030001"></script>
   <script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script><script src="js/site.js?v=2026121501"></script>
 <script src="js/cat.js?v=202612211000" defer></script>
