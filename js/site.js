@@ -1687,7 +1687,11 @@
     refreshNotificationBadge();
     updateFavicon();
     var yearEl = document.getElementById('year');
-    if (yearEl) yearEl.textContent = new Date().getFullYear();
+    if (yearEl) {
+      // 页脚版权年：建站年为 2026；跨年之后自动显示区间（如 2027 年显示「2026－2027」）。
+      var siteYear = 2026, nowYear = new Date().getFullYear();
+      yearEl.textContent = nowYear > siteYear ? siteYear + '－' + nowYear : String(nowYear);
+    }
 
     renderHome();
     Featured_RenderPage();
