@@ -678,7 +678,7 @@
     model.series.forEach(function (series, idx) {
       if (!series.area) return;
       parts.push('<linearGradient id="statsAreaGrad' + idx + '" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" style="stop-color:' + series.color + ';stop-opacity:.26"/>' +
+        '<stop offset="0%" style="stop-color:' + series.color + ';stop-opacity:.2"/>' +
         '<stop offset="100%" style="stop-color:' + series.color + ';stop-opacity:0"/></linearGradient>');
     });
     parts.push('</defs>');
@@ -729,6 +729,9 @@
       geom: { width: W, height: H, left: L, n: n, plotW: plotW, bottom: bottom, compact: compact, xOf: xOf, yOf: yOf }
     };
   }
+
+  var activeTooltipHide = null;
+  var tooltipOutsideBound = false;
 
   function bindHover(container, model, geom) {
     var svg = container.querySelector('svg');
@@ -801,12 +804,43 @@
     function hide() {
       hover.style.display = 'none';
       tip.classList.remove('is-visible');
+      touchSticky = false;
     }
 
-    svg.addEventListener('pointermove', function (event) { show(indexFromEvent(event)); });
-    svg.addEventListener('pointerdown', function (event) { show(indexFromEvent(event)); });
-    svg.addEventListener('pointerleave', hide);
-    svg.addEventListener('pointercancel', hide);
+    var touchSticky = false;
+    activeTooltipHide = hide;
+    bindTooltipOutside();
+
+    svg.addEventListener('pointerdown', function (event) {
+      show(indexFromEvent(event));
+      if (event.pointerType === 'touch') touchSticky = true;
+    });
+    svg.addEventListener('pointermove', function (event) {
+      if (event.pointerType === 'touch' && !touchSticky) return;
+      show(indexFromEvent(event));
+    });
+    svg.addEventListener('pointerup', function (event) {
+      if (event.pointerType === 'touch') return; /* 触摸轻点后保持显示，点图表外或切换标签再收起 */
+      hide();
+    });
+    svg.addEventListener('pointerleave', function (event) {
+      if (event.pointerType === 'touch') return;
+      hide();
+    });
+    svg.addEventListener('pointercancel', function () {
+      hide(); /* 触摸被页面滚动等手势接管时收起 */
+    });
+  }
+
+  /* 触摸屏上轻点图表后，提示保持显示；点到图表外任意位置时收起。 */
+  function bindTooltipOutside() {
+    if (tooltipOutsideBound || !doc) return;
+    tooltipOutsideBound = true;
+    doc.addEventListener('pointerdown', function (event) {
+      var chart = byId('statsChart');
+      if (chart && event.target && chart.contains(event.target)) return;
+      if (activeTooltipHide) activeTooltipHide();
+    });
   }
 
   /* ---------- DOM 渲染 ---------- */
@@ -824,13 +858,14 @@
       '</div>';
   }
 
-  function renderYears() {
-    var rail = byId('statsYears');
-    if (!rail) return;
-    rail.innerHTML = state.years.map(function (year) {
-      var active = year === state.selectedYear;
-      return '<button class="stats-year-button' + (active ? ' is-active' : '') + '" type="button" data-year="' + year + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + year + '</button>';
+  function renderYearSelect() {
+    var select = byId('statsYearSelect');
+    if (!select) return;
+    var html = state.years.map(function (year) {
+      return '<option value="' + year + '"' + (year === state.selectedYear ? ' selected' : '') + '>' + year + ' 年</option>';
     }).join('');
+    if (select.innerHTML !== html) select.innerHTML = html;
+    select.value = String(state.selectedYear);
   }
 
   function updateTabs() {
@@ -864,22 +899,23 @@
       return;
     }
     el.innerHTML = model.summary.map(function (item) {
-      return '<div class="stats-summary-item">' +
-        '<span class="stats-summary-label">' + escapeHtml(item.label) + '</span>' +
-        '<strong class="stats-summary-value">' + escapeHtml(item.value) + '</strong>' +
-        (item.sub ? '<span class="stats-summary-sub">' + escapeHtml(item.sub) + '</span>' : '') +
-        '</div>';
+      return '<span class="stats-metric">' +
+        '<span class="stats-metric-label">' + escapeHtml(item.label) + '</span>' +
+        '<strong class="stats-metric-value">' + escapeHtml(item.value) + '</strong>' +
+        (item.sub ? '<span class="stats-metric-sub">' + escapeHtml(item.sub) + '</span>' : '') +
+        '</span>';
     }).join('');
   }
 
   function render(animate) {
     var section = byId('siteStats');
     if (!section) return;
-    renderYears();
+    renderYearSelect();
     updateTabs();
     var chart = byId('statsChart');
     var foot = byId('statsFoot');
     if (!chart) return;
+    activeTooltipHide = null;
     var compact = chart.clientWidth > 0 && chart.clientWidth < 560;
     chart.classList.toggle('is-compact', compact);
 
@@ -949,12 +985,10 @@
     state.selectedYear = yearOf(todayKey());
     state.tab = 'visits';
 
-    var yearsEl = byId('statsYears');
-    if (yearsEl) {
-      yearsEl.addEventListener('click', function (event) {
-        var button = event.target.closest('.stats-year-button');
-        if (!button) return;
-        var year = Number(button.getAttribute('data-year'));
+    var yearSelect = byId('statsYearSelect');
+    if (yearSelect) {
+      yearSelect.addEventListener('change', function () {
+        var year = Number(yearSelect.value);
         if (!year || year === state.selectedYear) return;
         state.selectedYear = year;
         render();
