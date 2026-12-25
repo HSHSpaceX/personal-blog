@@ -181,4 +181,10 @@ await write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${url('sitemap.xml'
 const feedItems = posts.slice().sort((a, b) => b.date.localeCompare(a.date)).map((post) => `    <item>\n      <title>${xml(post.title)}</title>\n      <link>${xml(postUrl(post))}</link>\n      <guid isPermaLink="true">${xml(postUrl(post))}</guid>\n      <pubDate>${new Date(post.published_at||`${post.date}T00:00:00Z`).toUTCString()}</pubDate>\n      <description>${xml(plain(post.excerpt || post.content))}</description>\n    </item>`).join('\n');
 const latestPostDate = newer(...posts.map((post) => post.date));
 await write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>拾光手记</title>\n    <link>${xml(url())}</link>\n    <description>记录思考，也记录生活。</description>\n    <language>zh-CN</language>\n${latestPostDate ? `    <lastBuildDate>${new Date(`${latestPostDate}T00:00:00Z`).toUTCString()}</lastBuildDate>\n` : ''}${feedItems}\n  </channel>\n</rss>\n`);
-console.log(`Generated ${posts.length} static post(s), ${sitemapUrls.length} sitemap URL(s), feed and robots.txt for ${SITE_BASE_URL}`);
+// Calendar subscription mirror of feed.xml: one all-day reminder per post.
+// feed.ics is written by scripts/generate-calendar.mjs (CRLF, see .gitattributes).
+{
+  const calendar = execFileSync(process.execPath, ['scripts/generate-calendar.mjs'], { cwd: root, encoding: 'utf8' });
+  process.stdout.write(calendar);
+}
+console.log(`Generated ${posts.length} static post(s), ${sitemapUrls.length} sitemap URL(s), feed, feed.ics and robots.txt for ${SITE_BASE_URL}`);

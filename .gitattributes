@@ -4,3 +4,6 @@ assets/vendor/supabase-js-2.117.2/supabase.js whitespace=-blank-at-eol
 
 # Vendored assets are hash-pinned; preserve exact bytes across platforms.
 assets/vendor/** -text
+
+# feed.ics is RFC 5545 calendar text: keep the CRLF line endings Git wrote.
+feed.ics -text

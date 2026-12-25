@@ -1,0 +1,184 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//HSHSpaceX//personal-blog//ZH
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:拾光手记 · 新文章提醒
+X-WR-CALDESC:拾光手记每发布一篇新文章，当天会在日历里
+ 出现一个全天提醒；日历应用会自动刷新。
+X-WR-TIMEZONE:Asia/Shanghai
+X-WR-CALGUID:hsh-personal-blog.pages.dev
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:article-c-f31a0fdc-baad-4c93-9999-80eb7a7ce317@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261223T133818Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20261224
+SUMMARY:新文章｜国内近期的军事发展
+DESCRIPTION:2026年国内军事发展最直观的变化是‌装备列装
+ 密集、无人化提速、演训更贴近实战‌，官方口径的国
+ 防支出为‌1.94万亿元、增长6.9%‌。 🚢 海军：055扩至11
+ 艘，四川舰待入列 ‌055型‌：12月6日珠海舰（舷号183）
+ 官宣入列，055家族扩至‌11艘‌。 ‌四川舰‌：076型两
+ 栖攻击舰，满载‌4万多吨‌\n拾光手记新文章\nhttps://hsh-
+ personal-blog.pages.dev/posts/c-f31a0fdc-baad-4c93-9999-80eb7a7ce317
+URL:https://hsh-personal-blog.pages.dev/posts/c-f31a0fdc-baad-4c93-9999-80e
+ b7a7ce317
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：国内近期的军事发展
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-c-5bd26f55-3ca9-4ca0-8127-e520945f022d@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261220T082533Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:新文章｜给网站加一只会互动的小猫（Star cat）
+DESCRIPTION:最近索性给网站加了个小猫一一Star cat(星猫)\n拾
+ 光手记新文章\nhttps://hsh-personal-blog.pages.dev/posts/c-5bd26f55-3
+ ca9-4ca0-8127-e520945f022d
+URL:https://hsh-personal-blog.pages.dev/posts/c-5bd26f55-3ca9-4ca0-8127-e52
+ 0945f022d
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：给网站加一只会互动的
+ 小猫（Star cat）
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-c-71ed285d-b075-48ee-846e-d2ebd23632f2@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261215T132733Z
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261216
+SUMMARY:新文章｜记录我的一些实时操作系统选择的困惑与
+ 思考
+DESCRIPTION:我最近在做探空火箭飞控，其中最重要的就是实
+ 时操作系统（RTOS）了。毕竟在各种复杂的功能下保持实
+ 时性，裸机程序不仅要自己做时间切片和调度，还很难
+ 做迁移，必须要引入实时操作系统。 其实我很早就开始
+ 尝试做探空火箭飞控了，但是之前一直在重视状态估计
+ 算法，而忽视了程序的实现。如果排除我中学时期做的
+ 简陋至极的飞控，我之\n拾光手记新文章\nhttps://hsh-persona
+ l-blog.pages.dev/posts/c-71ed285d-b075-48ee-846e-d2ebd23632f2
+URL:https://hsh-personal-blog.pages.dev/posts/c-71ed285d-b075-48ee-846e-d2e
+ bd23632f2
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：记录我的一些实时操作
+ 系统选择的困惑与思考
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-c-cb851eff-0f01-488f-b469-3f838815beca@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261128T132515Z
+DTSTART;VALUE=DATE:20261128
+DTEND;VALUE=DATE:20261129
+SUMMARY:新文章｜同一盘棋，三种算法：中日韩围棋规则到
+ 底差在哪
+DESCRIPTION:围棋看似全球通行，实则中日韩三国各用各的规
+ 则。同一盘棋，按中国规则可能赢，按韩国规则可能输
+ ，这并非危言耸听。2025年LG杯决赛，柯洁就因未将提掉
+ 的“死子”放入棋盒盖，在韩国规则下被直接判负。规
+ 则差异从何而来，又为何如此致命？ 核心分歧只有一条
+ ：数子还是数目。中国规则采用“数子法”，终局时计
+ 算的是棋盘上活棋的\n拾光手记新文章\nhttps://hsh-personal-b
+ log.pages.dev/posts/c-cb851eff-0f01-488f-b469-3f838815beca
+URL:https://hsh-personal-blog.pages.dev/posts/c-cb851eff-0f01-488f-b469-3f8
+ 38815beca
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：同一盘棋，三种算法：
+ 中日韩围棋规则到底差在哪
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-c-b17e686f-f003-4645-b1df-aaa42194a61b@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261128T112729Z
+DTSTART;VALUE=DATE:20261128
+DTEND;VALUE=DATE:20261129
+SUMMARY:新文章｜地上的汉水，天上的银河：一条河流如何
+ 命名了一个民族的精神天空
+DESCRIPTION:在中国的地理版图上，汉水是一条温润而低调的
+ 河流，它发源于秦岭南麓，蜿蜒东行，最终汇入长江。
+ 然而，在三千年前中国人的精神世界里，这条江却拥有
+ 一个极为恢弘的镜像——天上的银河。古人将横亘夜空
+ 的璀璨星带称为“天汉”或“云汉”，而地上那条走向
+ 与之遥相呼应的水流，便被赋予了“汉”的名字。这种
+ 天地对应的想象，并非简单的比\n拾光手记新文章\nhttps:/
+ /hsh-personal-blog.pages.dev/posts/c-b17e686f-f003-4645-b1df-aaa42194a61b
+URL:https://hsh-personal-blog.pages.dev/posts/c-b17e686f-f003-4645-b1df-aaa
+ 42194a61b
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：地上的汉水，天上的银
+ 河：一条河流如何命名了一个民族的精神天空
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-c-444a33dd-0def-428f-a696-e1477c7c4672@hsh-personal-blog.pages.
+ dev
+DTSTAMP:20261125T023549Z
+DTSTART;VALUE=DATE:20261125
+DTEND;VALUE=DATE:20261126
+SUMMARY:新文章｜《诗经》与《左传》中的“执子之手”
+DESCRIPTION:“执子之手，与子偕老”常被今人视为爱情誓词
+ ，但若将它放回《春秋左传》所记载的历史语境中，这
+ 句诗的内涵会呈现出更为复杂的面貌。它出自《诗经·邶
+ 风·击鼓》，而《左传》不仅记录了与该诗相关的历史事
+ 件，也揭示了春秋时代贵族如何“用诗”言志。二者之
+ 间的关联，是理解《诗经》从歌谣走向经典的一个重要
+ 切入点。 一、《左传》为\n拾光手记新文章\nhttps://hsh-per
+ sonal-blog.pages.dev/posts/c-444a33dd-0def-428f-a696-e1477c7c4672
+URL:https://hsh-personal-blog.pages.dev/posts/c-444a33dd-0def-428f-a696-e14
+ 77c7c4672
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：《诗经》与《左传》中
+ 的“执子之手”
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:article-post-austria-history@hsh-personal-blog.pages.dev
+DTSTAMP:20260920T000000Z
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261216
+SUMMARY:新文章｜拾光手记 —— 建站记录纪实
+DESCRIPTION:建站心路 · 拾光手记 —— 建站记录纪实，阅读
+ 作者分享的社区记录与生活思考。\n拾光手记新文章\nhttp
+ s://hsh-personal-blog.pages.dev/posts/post-austria-history
+URL:https://hsh-personal-blog.pages.dev/posts/post-austria-history
+CATEGORIES:文章
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:拾光手记发布了新文章：拾光手记 —— 建站记
+ 录纪实
+TRIGGER;RELATED=START:-PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

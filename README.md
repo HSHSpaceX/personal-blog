@@ -1,6 +1,6 @@
 # 拾光手记
 
-纯 HTML/CSS/JavaScript 的个人博客，正式站点及 canonical：<https://hsh-personal-blog.pages.dev/>。文章由 `js/posts.js` 维护，`node scripts/generate-site.mjs` 生成 `posts/<slug>.html`、sitemap、feed、robots 和浏览器公开配置 `js/config.js`。旧 `post.html?slug=...` 入口继续跳转到静态文章。搜索支持文章全文、动态与已审核公开评论。
+纯 HTML/CSS/JavaScript 的个人博客，正式站点及 canonical：<https://hsh-personal-blog.pages.dev/>。文章由 `js/posts.js` 维护，`node scripts/generate-site.mjs` 生成 `posts/<slug>.html`、sitemap、feed、日历订阅 `feed.ics`、robots 和浏览器公开配置 `js/config.js`。旧 `post.html?slug=...` 入口继续跳转到静态文章。搜索支持文章全文、动态与已审核公开评论。
 
 ## 网站介绍
 
@@ -46,7 +46,7 @@ node scripts/submit-indexnow.mjs --dry-run
 git diff --check
 ```
 
-GitHub Actions 的静态站生成工作流在主分支文章变更时自动更新静态文章、sitemap、feed；IndexNow 可在部署后手动运行，失败不影响部署。Bing 排查与待人工检查项见 [Bing 诊断](docs/BING_INDEX_DIAGNOSIS.md)。
+GitHub Actions 的静态站生成工作流在主分支文章变更时自动更新静态文章、sitemap、feed 与日历订阅 `feed.ics`；IndexNow 可在部署后手动运行，失败不影响部署。Bing 排查与待人工检查项见 [Bing 诊断](docs/BING_INDEX_DIAGNOSIS.md)。
 
 安全关键第三方资源固定版本并本地存放在 `assets/vendor/`，完整性由测试验证。上线前应用第三份安全加固迁移；真实 Supabase RLS 验收使用两个普通账号和一个 admin，执行 `scripts/check-supabase-rls.mjs`，具体准备、环境变量和本地 PostgreSQL 验证见 [Supabase 部署](docs/SUPABASE_SETUP.md#上线前安全验收)。未配置项目时不能确认真实 RLS、SMTP 和邀请/恢复邮件流程。
 
