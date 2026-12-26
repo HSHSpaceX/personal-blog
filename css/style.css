@@ -6347,3 +6347,329 @@ html.calendar-open {
     gap: 4px;
   }
 }
+
+/* ===== 评论 UI 精修（2026-12-26） ===== */
+.comments-section {
+  margin-top: 8px;
+  padding: 46px 0 76px;
+}
+
+.comments-section .comments-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.comments-section .comments-title::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+}
+
+.comment-list {
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.comment-item {
+  position: relative;
+  padding: 17px 20px 14px;
+  border-radius: 18px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+  scroll-margin-top: 96px;
+}
+
+@media (hover: hover) {
+  .comment-item:hover {
+    border-color: color-mix(in srgb, var(--accent) 32%, var(--glass-border));
+    box-shadow: var(--glass-shadow-raised);
+  }
+}
+
+.comment-item:target {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--glass-shadow);
+}
+
+.comment-head {
+  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.comment-head > span {
+  margin-left: 0;
+}
+
+.comment-head .comment-avatar {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--glass-border), 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.comment-head strong,
+.comment-head .comment-author {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.comment-head .comment-author:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.comment-head .comment-time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.comment-head .comment-pending {
+  margin-left: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f5a623 16%, transparent);
+  color: #a86500;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+[data-theme="dark"] .comment-head .comment-pending {
+  color: #ffd180;
+}
+
+.comment-content {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.comment-foot {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.comment-reply-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+.comment-reply-btn:hover {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.comment-replies {
+  margin-top: 14px;
+  padding-left: 16px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  gap: 10px;
+}
+
+.comment-replies .comment-item {
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+}
+
+.comment-collapse-toggle {
+  margin-top: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+}
+
+.comment-collapse-toggle:hover {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+  text-decoration: none;
+}
+
+.comment-reply-banner {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--glass-border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  font-size: 13px;
+}
+
+.comment-reply-cancel {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: background-color .16s ease, color .16s ease;
+}
+
+.comment-reply-cancel:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.comment-list .empty-state {
+  margin: 0;
+  padding: 36px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--glass-border);
+  background: color-mix(in srgb, var(--glass-panel) 60%, transparent);
+  font-size: 14px;
+}
+
+.comment-form {
+  gap: 14px;
+  padding: 20px 20px 18px;
+  border-radius: 18px;
+}
+
+.comment-form input,
+.comment-form textarea {
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.comment-form input::placeholder,
+.comment-form textarea::placeholder {
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
+}
+
+.comment-form input:hover,
+.comment-form textarea:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.comment-form input:focus,
+.comment-form textarea:focus {
+  background: var(--bg);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.comment-form textarea {
+  min-height: clamp(8.5rem, 24vh, 11rem);
+  line-height: 1.7;
+}
+
+/* 只有游客昵称一栏时铺满整行（友链评论区） */
+#commentGuestRow {
+  grid-template-columns: 1fr;
+}
+
+.comment-form-foot {
+  gap: 10px 14px;
+}
+
+.comment-submit {
+  padding: 11px 30px;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.comment-tip {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.comment-form .status-line {
+  margin-top: 0;
+}
+
+.vditor-comment {
+  border-radius: 14px;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+}
+
+.vditor-comment:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@media (max-width: 600px) {
+  .comments-section {
+    padding: 36px 0 56px;
+  }
+
+  .comments-section .comments-title {
+    font-size: 21px;
+  }
+
+  .comment-item {
+    padding: 14px 15px 12px;
+    border-radius: 16px;
+  }
+
+  .comment-head {
+    gap: 8px;
+  }
+
+  .comment-head .comment-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .comment-content {
+    font-size: 14.5px;
+  }
+
+  .comment-replies {
+    padding-left: 10px;
+  }
+
+  .comment-form {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .comment-form-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .comment-submit {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .comment-tip {
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment-item,
+  .comment-form input,
+  .comment-form textarea,
+  .vditor-comment {
+    transition: none;
+  }
+}

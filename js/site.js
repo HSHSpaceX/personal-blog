@@ -1345,8 +1345,8 @@
             ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
             : '<strong>' + escapeHtml(item.nick) + '</strong>') +
           (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
-          '<span>' + escapeHtml(item.time || '') + '</span>' +
-          (item.status === 'pending' ? '<span>待审核</span>' : '') +
+          '<span class="comment-time">' + escapeHtml(item.time || '') + '</span>' +
+          (item.status === 'pending' ? '<span class="comment-pending">待审核</span>' : '') +
         '</div>' +
         '<div class="comment-content">' +
           (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content) : '<p>' + escapeHtml(item.content) + '</p>') +
