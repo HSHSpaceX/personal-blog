@@ -17,5 +17,35 @@ window.SITE_FRIENDS = [
     url: "https://www.stardust-lab.org/",
     description: "星尘实验室——一个关于航天、物理与编程的青少年创客实验室网站。",
     icon: "assets/friends/stardust.png"
+  },
+  {
+    name: "Casear的技术栈",
+    url: "https://www.casear.net/",
+    description: "如果你有机会到好望角，请在海边的石头上刻下我的故事👨‍💻",
+    icon: "assets/friends/casear.png"
+  },
+  {
+    name: "Vei Blog",
+    url: "https://blog.veitzn.top/",
+    description: "松窗竹户，万千潇洒。",
+    icon: "assets/friends/veitzn.png"
+  },
+  {
+    name: "魏文超's Blog",
+    url: "https://www.weiwenchao.com/",
+    description: "感性地生活，理性地思考，一个八零后的个人博客。",
+    icon: "assets/friends/weiwenchao.png"
+  },
+  {
+    name: "思迈时光",
+    url: "https://blog.sdsml.top/",
+    description: "于思考中前行，于时光里生长。",
+    icon: "assets/friends/sdsml.png"
+  },
+  {
+    name: "Davidの3号基地",
+    url: "https://www.david03.top/",
+    description: "一入医门深似海，从此笃行无归途。",
+    icon: "assets/friends/david03.png"
   }
 ];
