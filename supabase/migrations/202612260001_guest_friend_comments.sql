@@ -45,7 +45,7 @@ begin
 
   -- 游客不能上传图片：拒绝所有图片形式的标记和本站资源地址。
   if clean_content ~* '!\[[^\]]*\]\('
-     or clean_content ~* '<\s*(img|picture|source|svg|video|audio|iframe|object|embed)\b'
+     or clean_content ~* '<\s*(img|picture|source|svg|video|audio|iframe|object|embed)(\s|>|/)'
      or clean_content ~* 'data:image/'
      or clean_content ~* '/storage/v1/object/'
      or clean_content ~* '/api/public-image/'
