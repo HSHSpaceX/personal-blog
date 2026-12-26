@@ -10,10 +10,10 @@
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.14);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --glass: rgba(249, 251, 255, 0.55);
-  --glass-strong: rgba(250, 252, 255, 0.8);
+  --glass: rgba(249, 251, 255, 0.44);
+  --glass-strong: rgba(250, 252, 255, 0.68);
   --glass-border: rgba(113, 142, 175, 0.26);
-  --glass-shine: rgba(255, 255, 255, 0.72);
+  --glass-shine: rgba(255, 255, 255, 0.58);
   --glass-shade: rgba(137, 170, 216, 0.1);
   --glass-glow: rgba(33, 58, 96, 0.13);
   --glass-selected-fill: rgba(145, 194, 254, 0.36);
@@ -26,7 +26,7 @@
   --glass-card: var(--glass-sheen) var(--glass);
   --glass-panel: var(--glass-sheen) var(--glass-strong);
   --glass-control: var(--glass-sheen) var(--glass-strong);
-  --glass-control-hover: var(--glass-sheen) var(--surface);
+  --glass-control-hover: var(--glass-sheen) var(--glass-strong);
   --glass-selected: var(--glass-sheen) var(--glass-selected-fill);
   --glass-primary-sheen: linear-gradient(155deg, #ffffff29, transparent 62%, #071e3924);
   --glass-primary: var(--glass-primary-sheen) var(--glass-primary-fill);
@@ -51,8 +51,8 @@
   --link: #2997ff;
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
-  --glass: rgba(21, 25, 36, 0.65);
-  --glass-strong: rgba(25, 29, 40, 0.88);
+  --glass: rgba(21, 25, 36, 0.52);
+  --glass-strong: rgba(25, 29, 40, 0.74);
   --glass-border: rgba(208, 222, 255, 0.19);
   --glass-shine: rgba(227, 238, 255, 0.12);
   --glass-shade: rgba(106, 145, 208, 0.1);
