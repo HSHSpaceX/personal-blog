@@ -71,7 +71,12 @@ export async function onRequest({ request, env }) {
       },
       body: JSON.stringify({ post_slug: slug, content, parent_id: parentId, user_id: null, legacy_author_name: nick, status: 'pending' })
     });
-    if (!inserted.ok) return Reply(503, { code: 'comment_unavailable' });
+    if (!inserted.ok) {
+      // Expose only a short, non-sensitive reason code for diagnosis.
+      let reason = 'insert_failed';
+      try { const err = await inserted.json(); reason = String(err.code || '').slice(0, 40) || String(err.message || '').replace(/\s+/g, ' ').slice(0, 160) || reason; } catch { /* ignore */ }
+      return Reply(503, { code: 'comment_unavailable', reason });
+    }
     const row = (await inserted.json())[0] || {};
     return Reply(201, { comment: { id: row.id, slug, nick, content, status: 'pending', guest: true } });
   } catch {
