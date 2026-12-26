@@ -6576,7 +6576,6 @@ html.calendar-open {
 }
 
 .comment-form textarea {
-  min-height: clamp(8.5rem, 24vh, 11rem);
   line-height: 1.7;
 }
 
