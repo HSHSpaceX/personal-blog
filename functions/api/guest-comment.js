@@ -74,7 +74,7 @@ export async function onRequest({ request, env }) {
     if (!inserted.ok) {
       // Expose only a short, non-sensitive reason code for diagnosis.
       let reason = 'insert_failed';
-      try { const err = await inserted.json(); reason = String(err.code || '').slice(0, 40) || String(err.message || '').replace(/\s+/g, ' ').slice(0, 160) || reason; } catch { /* ignore */ }
+      try { const err = await inserted.json(); reason = (String(err.code || '') + ' ' + String(err.message || '')).replace(/\s+/g, ' ').slice(0, 200) || reason; } catch { /* ignore */ }
       return Reply(503, { code: 'comment_unavailable', reason });
     }
     const row = (await inserted.json())[0] || {};
