@@ -42,7 +42,7 @@ export async function onRequest({ request, env }) {
   const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!key) return Reply(503, { code: 'guest_comment_not_configured' });
   // TEMP diagnostics
-  const diag = { keyLen: key.length, keyPrefix: key.slice(0, 10) };
+  const diag = { keyLen: key.length, keyPrefix: key.slice(0, 10), envKeys: Object.keys(env).filter(k=>/SUPABASE|SECRET|SERVICE/i.test(k)).map(k=>k+':'+String(env[k]||'').slice(0,10)).join(',') };
 
   let data;
   try { data = await request.json(); } catch { return Reply(400, { code: 'invalid_json' }); }
