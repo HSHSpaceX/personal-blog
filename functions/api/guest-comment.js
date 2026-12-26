@@ -41,6 +41,8 @@ export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return Reply(405, { code: 'method_not_allowed' }, { Allow: 'POST' });
   const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!key) return Reply(503, { code: 'guest_comment_not_configured' });
+  // TEMP diagnostics
+  const diag = { keyLen: key.length, keyPrefix: key.slice(0, 10) };
 
   let data;
   try { data = await request.json(); } catch { return Reply(400, { code: 'invalid_json' }); }
@@ -62,8 +64,9 @@ export async function onRequest({ request, env }) {
       });
       const rows = check.ok ? await check.json() : [];
       const parent = Array.isArray(rows) ? rows[0] : null;
+      if (!check.ok) return Reply(503, { code: 'comment_unavailable', stage: 'parent_check', status: check.status, ...diag });
       if (!parent || parent.post_slug !== slug || parent.status !== 'approved') return Reply(400, { code: 'invalid_parent' });
-    } catch { return Reply(503, { code: 'comment_unavailable' }); }
+    } catch (e) { return Reply(503, { code: 'comment_unavailable', stage: 'parent_exc', ...diag }); }
   }
 
   try {
@@ -75,10 +78,10 @@ export async function onRequest({ request, env }) {
       },
       body: JSON.stringify({ post_slug: slug, content, parent_id: parentId, user_id: null, legacy_author_name: nick, status: 'pending' })
     });
-    if (!inserted.ok) return Reply(503, { code: 'comment_unavailable' });
+    if (!inserted.ok) { let d=''; try { d = await inserted.text(); } catch {} return Reply(503, { code: 'comment_unavailable', ...diag, status: inserted.status, body: d.slice(0,200) }); }
     const row = (await inserted.json())[0] || {};
     return Reply(201, { comment: { id: row.id, slug, nick, content, status: 'pending', guest: true } });
-  } catch {
-    return Reply(503, { code: 'comment_unavailable' });
+  } catch (e) {
+    return Reply(503, { code: 'comment_unavailable', stage: 'exc', ...diag });
   }
 }
