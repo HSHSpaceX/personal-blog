@@ -41,19 +41,25 @@ test('friends page: cards grid, exchange instructions and public guest comment f
   assert.ok(html.includes('id="friendsMeta"'), 'meta line');
   assert.ok(html.includes('如何加入友链'), 'exchange instructions');
   assert.ok(html.includes('https://hsh-personal-blog.pages.dev/'), 'our site url to exchange');
-  assert.ok(html.includes('记录思考，也记录生活'), 'our description to exchange');
+  assert.ok(html.includes('记录思考，也记录生活：飞控、火箭、代码与读书笔记。'), 'our description to exchange');
+  assert.ok(!html.includes('山野'), 'description does not mention 山野');
   assert.ok(html.includes('assets/icon.jpg'), 'our icon url to exchange');
   assert.ok(html.includes('id="commentsSection" data-slug="friends" data-allow-guest="true"'), 'public comments section');
   assert.ok(html.includes('id="commentNick"'), 'guest nickname input');
+  assert.ok(html.includes('不支持上传图片'), 'friends comment section has no image upload for anyone');
+  assert.ok(!html.includes('登录用户可上传图片'), 'no old per-role image wording');
   assert.ok(html.includes('name="robots" content="noindex,follow"') === false, 'friends page is indexable');
   assert.ok(html.includes('<link rel="canonical" href="https://hsh-personal-blog.pages.dev/friends">'), 'canonical');
 });
 
-test('about page: a friend-link button opens the sheet', async () => {
+test('about page: the friends button navigates straight to friends.html', async () => {
   const html = await read('about.html');
-  assert.ok(html.includes('data-friends-open'), 'about friends button');
-  assert.ok(html.includes('href="friends.html"'), 'fallback link to friends page');
+  assert.ok(html.includes('class="btn friends-link" href="friends.html"'), 'direct link to friends page');
+  assert.ok(!html.includes('data-friends-open'), 'no modal interception');
   assert.ok(html.includes('>友情链接'), 'button label');
+  const script = await read('js/friends.js');
+  assert.ok(!script.includes('friends-sheet'), 'friends script does not build a modal');
+  assert.ok(!script.includes('friends-open'), 'no modal state');
 });
 
 test('guest comments: only the whitelisted page, text only, no images, always pending', async () => {
@@ -76,7 +82,9 @@ test('guest comments: only the whitelisted page, text only, no images, always pe
   assert.ok(data.includes('addGuestComment'), 'client method exists');
   const site = await read('js/site.js');
   assert.ok(site.includes("section.dataset.allowGuest === 'true'"));
-  assert.ok(site.includes('游客评论不能包含图片'));
+  assert.ok(site.includes('这个评论区不支持上传图片'), 'image check applies to every commenter on that page');
+  assert.ok(site.includes('allowImages: !allowGuest'), 'editor image tool disabled on the friends page');
   const editor = await read('js/editor-comment.js');
   assert.ok(editor.includes('allowImages'), 'editor can hide the image button');
+  assert.ok(editor.includes("if (opts.allowImages === false)"), 'image picker refused regardless of login');
 });

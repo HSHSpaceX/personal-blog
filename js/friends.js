@@ -1,4 +1,4 @@
-/* 友情链接页 + 页脚滚动 + 关于页弹窗。
+/* 友情链接页 + 页脚滚动。
  * 数据来自 js/friends-data.js 的 window.SITE_FRIENDS（离线快照，保证可用）。
  * 页面打开后用公开的抓取接口（api.microlink.io，免密钥、支持 CORS）自动抓取
  * 每个站点的标题描述与图标，补充或修正本地快照；抓不到就保留快照，不报错。
@@ -155,46 +155,6 @@
     });
   }
 
-  /* ---------- 关于页「友情链接」按钮 → 弹窗 ---------- */
-  var sheet = null;
-  function buildSheet() {
-    if (sheet) return sheet;
-    sheet = document.createElement('div');
-    sheet.className = 'friends-sheet';
-    sheet.hidden = true;
-    sheet.innerHTML =
-      '<div class="friends-dialog" role="dialog" aria-modal="true" aria-labelledby="friendsSheetTitle">' +
-        '<button class="friends-close" type="button" aria-label="关闭">×</button>' +
-        '<h2 class="friends-sheet-title" id="friendsSheetTitle">友情链接</h2>' +
-        '<div class="friends-grid friends-grid-sheet"></div>' +
-        '<a class="friends-more" href="friends.html">打开友链页面与评论区 →</a>' +
-      '</div>';
-    document.body.appendChild(sheet);
-    sheet.querySelector('.friends-close').addEventListener('click', closeSheet);
-    sheet.addEventListener('click', function (event) { if (event.target === sheet) closeSheet(); });
-    document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !sheet.hidden) closeSheet(); });
-    return sheet;
-  }
-  function openSheet() {
-    buildSheet();
-    mountCards(sheet.querySelector('.friends-grid-sheet'));
-    sheet.hidden = false;
-    document.documentElement.classList.add('friends-open');
-  }
-  function closeSheet() {
-    if (!sheet) return;
-    sheet.hidden = true;
-    document.documentElement.classList.remove('friends-open');
-  }
-  function setupAboutButton() {
-    document.querySelectorAll('[data-friends-open]').forEach(function (btn) {
-      btn.addEventListener('click', function (event) {
-        event.preventDefault();
-        openSheet();
-      });
-    });
-  }
-
   function setupFriendsPage() {
     var grid = document.getElementById('friendsGrid');
     if (grid) {
@@ -204,9 +164,9 @@
     }
   }
 
-  window.BlogFriends = { list: FRIENDS, open: openSheet, close: closeSheet };
+  window.BlogFriends = { list: FRIENDS };
 
-  function ready() { setupFriendsPage(); setupAboutButton(); setupFooter(); }
+  function ready() { setupFriendsPage(); setupFooter(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
   else ready();
 })();

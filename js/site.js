@@ -1416,7 +1416,7 @@
       try { window.localStorage.setItem(nickKey, nickInput.value.trim()); } catch (error) { /* 忽略 */ }
     });
     var editor = window.CommentEditor && window.CommentEditor.enhance(box, {
-      draftKey: false, placeholder: allowGuest ? '写下评论，支持 Markdown（游客不能上传图片）…' : '写下评论，支持 Markdown 与图片…',
+      draftKey: false, placeholder: allowGuest ? '写下评论，支持 Markdown（不支持图片）…' : '写下评论，支持 Markdown 与图片…',
       allowImages: !allowGuest
     });
     form.noValidate = true;
@@ -1594,8 +1594,9 @@
         var source = box.value, content = source.trim(), parentId = replyId;
         if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
         if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
+        /* 友链评论区（data-allow-guest）对所有人都只支持文字与链接，不支持图片。 */
+        if (allowGuest && (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content) || /\/api\/public-image\//i.test(content) || /https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content))) { setStatus(status, '这个评论区不支持上传图片，请用文字和链接。', 'err'); return; }
         if (allowGuest && !auth.user()) {
-          if (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content)) { setStatus(status, '游客评论不能包含图片，登录后可以上传图片。', 'err'); return; }
           var nick = nickInput ? nickInput.value.trim() : '';
           if (!nick) { setStatus(status, '请填写昵称。', 'err'); return; }
           if (Array.from(nick).length > 24) { setStatus(status, '昵称不能超过 24 个字。', 'err'); return; }

@@ -61,9 +61,9 @@
     }
 
     function openPicker() {
-      /* 游客不能上传图片：只有登录用户才会打开资源中心。 */
-      if (opts.allowImages === false && !(root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user())) {
-        if (root.alert) root.alert('游客评论不能上传图片，登录后即可在评论中插入图片。');
+      /* 该评论区不允许图片（如友链评论区）：对所有人都不打开资源中心。 */
+      if (opts.allowImages === false) {
+        if (root.alert) root.alert('这个评论区不支持上传图片，请用文字和链接。');
         return;
       }
       if (!root.CommentAssetPicker) {
@@ -126,8 +126,8 @@
             'inline-code', 'code', 'link', '|',
             'list', 'quote', '|'
           ];
-          /* 游客评论（allowImages:false）不显示「插入图片」按钮。 */
-          if (opts.allowImages !== false || (root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user())) {
+          /* allowImages:false 的评论区（友链评论区）不显示「插入图片」按钮。 */
+          if (opts.allowImages !== false) {
             items.push({ name: 'comment-image', tip: '插入图片', tipPosition: 's', icon: IMAGE_ICON, click: function () { openPicker(); } }, '|');
           }
           items.push('undo', 'redo');
