@@ -62,6 +62,13 @@ test('guest comments: only the whitelisted page, text only, no images, always pe
   assert.ok(fn.includes("status: 'pending'"), 'guest comments always need review');
   assert.ok(fn.includes('legacy_author_name: nick'));
   assert.ok(fn.includes("code: 'images_not_allowed'"));
+  assert.ok(fn.includes('rpc/community_guest_comment'), 'falls back to the anon RPC when no server key');
+  const sql = await read('supabase/migrations/202612260001_guest_friend_comments.sql');
+  assert.ok(sql.includes('create or replace function public.community_guest_comment('));
+  assert.ok(sql.includes("p_slug is distinct from 'friends'"), 'whitelist in database too');
+  assert.ok(sql.includes("'pending')"), 'guest comments always pending in database');
+  assert.ok(sql.includes('Images are not allowed in guest comments'));
+  assert.ok(sql.includes('grant execute on function public.community_guest_comment(text, text, text, uuid) to anon, authenticated'));
   assert.ok(fn.includes('messages_not_allowed') === false);
   const routes = JSON.parse(await read('_routes.json'));
   assert.ok(routes.include.includes('/api/guest-comment'), 'route registered');

@@ -1,9 +1,13 @@
-import { SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL } from '../../site.config.mjs';
+import { SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../site.config.mjs';
 
-/* 游客评论（无需登录）：只允许白名单页面（友链页等）公开发布纯文字评论。
- * 写入走 service_role，强制 status='pending'、user_id=null、legacy_author_name=昵称；
+/* 游客评论（无需登录）：只允许白名单页面（友链页）公开发布纯文字评论。
+ * 强制 status='pending'、user_id=null、legacy_author_name=昵称；
  * 图片/附件/HTML 一律拒绝——游客不能上传图片，只有登录用户走正常的资源中心上传。
- * 复用 community 的审核流程：管理员在后台通过的评论才会公开。 */
+ * 评论仍需管理员审核通过后才公开（与登录用户一致）。
+ *
+ * 写入路径：优先带服务端密钥直接 INSERT；若绑定的是 publishable key（权限不足 42501），
+ * 则回退到 public.community_guest_comment RPC（anon 可执行，在数据库内重复同样的校验），
+ * 见 supabase/migrations/202612260001_guest_friend_comments.sql。 */
 const ALLOWED_SLUGS = ['friends'];
 const MAX_CONTENT = 1000;
 const MAX_NICK = 24;
@@ -19,19 +23,51 @@ function Origins() {
 function CleanText(value, max) {
   return String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
 }
-// 游客评论禁止任何图片标记：Markdown 图片、HTML img/picture/svg、data URI、站内资源签名链接。
 function HasImage(content) {
   return /!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|source|svg|video|audio|iframe|object|embed)\b/i.test(content) ||
     /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content) || /\/api\/public-image\//i.test(content) ||
     /api\/community-storage/i.test(content) || /\bhttps?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content);
 }
-// Supabase 新式 sb_secret_ 密钥只用 apikey 头识别；带上 Bearer 会被当成 anon 而 42501。
-function AuthHeaders(key) {
-  return key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: 'Bearer ' + key };
-}
 function CleanNick(value) {
   const nick = String(value ?? '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NICK);
   return nick || '游客';
+}
+// Supabase 新式 sb_secret_ 密钥只用 apikey 头识别；带 Bearer 会被当成 anon。
+function ServerHeaders(key) {
+  return key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: 'Bearer ' + key };
+}
+function PublicHeaders() {
+  return { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY };
+}
+
+async function InsertDirect(key, row) {
+  const inserted = await fetch(`${SUPABASE_URL}/rest/v1/comments`, {
+    method: 'POST', signal: AbortSignal.timeout(8000),
+    headers: { ...ServerHeaders(key), 'Content-Type': 'application/json', Prefer: 'return=representation', Accept: 'application/json' },
+    body: JSON.stringify(row)
+  });
+  if (!inserted.ok) return null;
+  const rows = await inserted.json().catch(() => []);
+  return Array.isArray(rows) && rows[0] && rows[0].id ? rows[0].id : null;
+}
+async function InsertViaRpc(slug, nick, content, parentId) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/community_guest_comment`, {
+    method: 'POST', signal: AbortSignal.timeout(8000),
+    headers: { ...PublicHeaders(), 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ p_slug: slug, p_nick: nick, p_content: content, p_parent_id: parentId || null })
+  });
+  if (!response.ok) return null;
+  const id = await response.json().catch(() => null);
+  return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+async function ParentValid(slug, parentId) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${parentId}&select=id,post_slug,status&limit=1`, {
+    headers: { ...PublicHeaders(), Accept: 'application/json' }, signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) return false;
+  const rows = await response.json().catch(() => []);
+  const parent = Array.isArray(rows) ? rows[0] : null;
+  return !!(parent && parent.post_slug === slug && parent.status === 'approved');
 }
 
 export async function onRequest({ request, env }) {
@@ -39,10 +75,6 @@ export async function onRequest({ request, env }) {
   const origin = request.headers.get('Origin');
   if (!origin || !allowed.has(origin)) return Reply(403, { code: 'origin_forbidden' });
   if (request.method !== 'POST') return Reply(405, { code: 'method_not_allowed' }, { Allow: 'POST' });
-  const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!key) return Reply(503, { code: 'guest_comment_not_configured' });
-  // TEMP diagnostics
-  const diag = { keyLen: key.length, keyPrefix: key.slice(0, 10), envKeys: Object.keys(env).filter(k=>/SUPABASE|SECRET|SERVICE/i.test(k)).map(k=>k+':'+String(env[k]||'').slice(0,10)).join(',') };
 
   let data;
   try { data = await request.json(); } catch { return Reply(400, { code: 'invalid_json' }); }
@@ -55,33 +87,14 @@ export async function onRequest({ request, env }) {
   const nick = CleanNick(data?.nick);
   const parentId = data?.parentId ? String(data.parentId) : null;
   if (parentId && !/^[0-9a-f-]{36}$/i.test(parentId)) return Reply(400, { code: 'invalid_parent' });
+  if (parentId && !(await ParentValid(slug, parentId).catch(() => false))) return Reply(400, { code: 'invalid_parent' });
 
-  // 回复目标必须存在、同页、已公开（游客无法验证自己的评论）。
-  if (parentId) {
-    try {
-      const check = await fetch(`${SUPABASE_URL}/rest/v1/comments?id=eq.${parentId}&select=id,post_slug,status&limit=1`, {
-        headers: { ...AuthHeaders(key), Accept: 'application/json' }, signal: AbortSignal.timeout(8000)
-      });
-      const rows = check.ok ? await check.json() : [];
-      const parent = Array.isArray(rows) ? rows[0] : null;
-      if (!check.ok) return Reply(503, { code: 'comment_unavailable', stage: 'parent_check', status: check.status, ...diag });
-      if (!parent || parent.post_slug !== slug || parent.status !== 'approved') return Reply(400, { code: 'invalid_parent' });
-    } catch (e) { return Reply(503, { code: 'comment_unavailable', stage: 'parent_exc', ...diag }); }
+  let id = null;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (key && !key.startsWith('sb_publishable_')) {
+    id = await InsertDirect(key, { post_slug: slug, content, parent_id: parentId, user_id: null, legacy_author_name: nick, status: 'pending' }).catch(() => null);
   }
-
-  try {
-    const inserted = await fetch(`${SUPABASE_URL}/rest/v1/comments`, {
-      method: 'POST', signal: AbortSignal.timeout(8000),
-      headers: {
-        ...AuthHeaders(key), 'Content-Type': 'application/json',
-        Prefer: 'return=representation', Accept: 'application/json'
-      },
-      body: JSON.stringify({ post_slug: slug, content, parent_id: parentId, user_id: null, legacy_author_name: nick, status: 'pending' })
-    });
-    if (!inserted.ok) { let d=''; try { d = await inserted.text(); } catch {} return Reply(503, { code: 'comment_unavailable', ...diag, status: inserted.status, body: d.slice(0,200) }); }
-    const row = (await inserted.json())[0] || {};
-    return Reply(201, { comment: { id: row.id, slug, nick, content, status: 'pending', guest: true } });
-  } catch (e) {
-    return Reply(503, { code: 'comment_unavailable', stage: 'exc', ...diag });
-  }
+  if (!id) id = await InsertViaRpc(slug, nick, content, parentId).catch(() => null);
+  if (!id) return Reply(503, { code: 'comment_unavailable' });
+  return Reply(201, { comment: { id, slug, nick, content, status: 'pending', guest: true } });
 }
