@@ -6953,3 +6953,14 @@ html.calendar-open {
 .moment-text,
 .prose p,
 .prose li { overflow-wrap: anywhere; }
+
+/* 画廊照片墙：手机上排成两列缩略图，不再一张占满整行 */
+@media (max-width: 720px) {
+  .photo-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .album-grid { gap: 14px; }
+}
+
+@media (max-width: 480px) {
+  .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .photo-item { border-radius: 12px; }
+}
