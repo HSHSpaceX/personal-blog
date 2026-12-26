@@ -38,7 +38,7 @@ const checkImages = (markup, label, requireDescription = false) => {
 const sitemap = await read('sitemap.xml');
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 const expected = [
-  full(), ...['about', 'archive', 'featured', 'timeline', 'gallery', 'moments'].map(full),
+  full(), ...['about', 'archive', 'featured', 'timeline', 'gallery', 'moments', 'friends'].map(full),
   ...posts.map((post) => full(`posts/${post.slug}`))
 ];
 assert.deepEqual(new Set(urls), new Set(expected), 'Sitemap URLs must exactly match indexable pages');
@@ -117,7 +117,7 @@ for (const page of [...(await readdir(root)).filter(name => name.endsWith('.html
     assert.ok(!(href === 'login.html' && (attrs.class || '').split(/\s+/).includes('footer-link')), `Footer login management link: ${page}`);
   }
 }
-for (const page of ['index.html', 'about.html', 'archive.html', 'timeline.html', 'gallery.html', 'moments.html', 'post.html', 'search.html', ...posts.map((post) => `posts/${post.slug}.html`)]) {
+for (const page of ['index.html', 'about.html', 'archive.html', 'timeline.html', 'gallery.html', 'moments.html', 'friends.html', 'post.html', 'search.html', ...posts.map((post) => `posts/${post.slug}.html`)]) {
   const contents = await read(page);
   const helper = contents.indexOf('src="js/urls.js');
   const site = contents.indexOf('src="js/site.js');

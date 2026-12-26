@@ -61,6 +61,23 @@
     var status = typeof auth.isAdmin === 'function' && auth.isAdmin() ? 'approved' : 'pending';
     return value(await db().from('comments').insert({ post_slug: slug, content: content, parent_id: parentId || null, user_id: id, status: status }).select().single());
   }
+  /* 游客评论（无需登录）：只走同源 Pages Function（/api/guest-comment），
+   * 只接受纯文字；图片只能由登录用户通过资源中心上传。 */
+  async function addGuestComment(slug, content, nick, parentId) {
+    var response = await fetch('/api/guest-comment', {
+      method: 'POST', credentials: 'omit', redirect: 'error',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: slug, content: content, nick: nick || '', parentId: parentId || null })
+    });
+    var payload = null;
+    try { payload = await response.json(); } catch (error) { payload = null; }
+    if (!response.ok) {
+      var messages = { images_not_allowed: '游客评论不能包含图片，登录后可以上传图片。', content_too_long: '评论不能超过 1000 字。', empty_content: '请输入评论内容。', slug_not_allowed: '这个页面不支持游客评论。', invalid_parent: '原评论不可回复。' };
+      throw new Error((payload && messages[payload.code]) || '游客评论暂时不可用，请稍后再试。');
+    }
+    var comment = payload && payload.comment;
+    if (!comment || !comment.id) throw new Error('游客评论暂时不可用，请稍后再试。');
+    return { id: comment.id, slug: slug, parentId: parentId || null, nick: comment.nick, time: comment.time || new Date().toISOString().slice(0, 10), content: comment.content, status: 'pending', guest: true, legacy: true };
+  }
   async function listModeration() {
     await auth.ready(); auth.requireAdmin();
     return value(await db().from('comments').select('*').order('created_at', { ascending: false }));
@@ -275,7 +292,7 @@
     return !has;
   }
   async function Review_Count(){await auth.ready();auth.requireAdmin();return Number(value(await db().rpc('community_review_count')));}
-  window.BlogData = {reviewCount:Review_Count, errorMessage:Backend_FormatError, listComments: listComments, addComment: addComment, listModeration: listModeration,
+  window.BlogData = {reviewCount:Review_Count, errorMessage:Backend_FormatError, listComments: listComments, addComment: addComment, addGuestComment: addGuestComment, listModeration: listModeration,
     coinBalance:Coin_Balance, coinStatement:Coin_Statement, articleEncouragements:Coin_ListEncouragements, sendEncouragement:Coin_SendEncouragement,
     targetEncouragements:Coin_TargetEncouragements, sendTargetEncouragement:Coin_SendTargetEncouragement,
     targetPoints:Points_TargetPage, commentPoints:Points_CommentPages, pointsSent:Points_SentPage,

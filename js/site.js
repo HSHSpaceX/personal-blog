@@ -1407,10 +1407,25 @@
     var send = form.querySelector('button[type="submit"]');
     var auth = window.BlogAuth;
     var store = window.DraftStore;
+    var allowGuest = section.dataset.allowGuest === 'true';
+    var nickInput = document.getElementById('commentNick');
+    var guestRow = document.getElementById('commentGuestRow');
+    var nickKey = 'blog-comment-nick';
+    try { if (nickInput && !nickInput.value) nickInput.value = window.localStorage.getItem(nickKey) || ''; } catch (error) { /* 忽略 */ }
+    if (nickInput) nickInput.addEventListener('change', function () {
+      try { window.localStorage.setItem(nickKey, nickInput.value.trim()); } catch (error) { /* 忽略 */ }
+    });
     var editor = window.CommentEditor && window.CommentEditor.enhance(box, {
-      draftKey: false, placeholder: '写下评论，支持 Markdown 与图片…'
+      draftKey: false, placeholder: allowGuest ? '写下评论，支持 Markdown（游客不能上传图片）…' : '写下评论，支持 Markdown 与图片…',
+      allowImages: !allowGuest
     });
     form.noValidate = true;
+    /* 游客：隐藏昵称栏（登录后用账号昵称）；游客评论不支持图片，提示文字同步。 */
+    function Comment_SyncGuestUi() {
+      if (guestRow) guestRow.hidden = !allowGuest || !!(auth.user && auth.user());
+      if (nickInput) nickInput.required = false;
+    }
+    Comment_SyncGuestUi();
     var rows = [], expanded = new Set(), loaded = false, failed = false, generation = 0;
     var replyId = null, sending = null, draftOwner = null, draftDirty = false, identity = null;
     var loginDraftKey = 'blog-comment-login:' + slug;
@@ -1511,6 +1526,7 @@
       }
     }
     function Comment_SyncIdentity() {
+      Comment_SyncGuestUi();
       var actor = auth.user();
       var owner = actor ? actor.id : 'anon';
       var nextIdentity = owner + ':' + (actor && auth.isAdmin());
@@ -1578,6 +1594,25 @@
         var source = box.value, content = source.trim(), parentId = replyId;
         if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
         if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
+        if (allowGuest && !auth.user()) {
+          if (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content)) { setStatus(status, '游客评论不能包含图片，登录后可以上传图片。', 'err'); return; }
+          var nick = nickInput ? nickInput.value.trim() : '';
+          if (!nick) { setStatus(status, '请填写昵称。', 'err'); return; }
+          if (Array.from(nick).length > 24) { setStatus(status, '昵称不能超过 24 个字。', 'err'); return; }
+          if (Array.from(content).length > 1000) { setStatus(status, '游客评论不能超过 1000 字，登录后可发表更长评论。', 'err'); return; }
+          if (parentId && !Comment_ReplyTarget()) { setStatus(status, '暂时无法找到要回复的评论，请重试加载或取消回复。', 'err'); return; }
+          setStatus(status, '正在提交…');
+          var guestSaved = await window.BlogData.addGuestComment(slug, content, nick, parentId);
+          if (submittingOwner !== draftOwner) return;
+          try { window.localStorage.setItem(nickKey, nick); } catch (error) { /* 忽略 */ }
+          if (source === box.value && parentId === replyId) {
+            box.value = ''; replyId = null;
+            Comment_ShowReply(); draftDirty = true; Comment_SaveDraft();
+          }
+          setStatus(status, guestSaved && guestSaved.status === 'approved' ? '评论已发布。' : '评论已提交，审核通过后公开可见。', 'ok');
+          Comment_Refresh();
+          return;
+        }
         if (!auth.user() && store) {
           draftDirty = true; Comment_SaveDraft();
           try {

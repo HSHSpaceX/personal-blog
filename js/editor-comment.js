@@ -61,6 +61,11 @@
     }
 
     function openPicker() {
+      /* 游客不能上传图片：只有登录用户才会打开资源中心。 */
+      if (opts.allowImages === false && !(root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user())) {
+        if (root.alert) root.alert('游客评论不能上传图片，登录后即可在评论中插入图片。');
+        return;
+      }
       if (!root.CommentAssetPicker) {
         if (root.alert) root.alert('图片选择器未加载，请刷新页面后重试。');
         return;
@@ -115,13 +120,19 @@
         cache: { enable: false },
         placeholder: opts.placeholder || '写下你的想法…',
         toolbarConfig: { pin: false },
-        toolbar: [
-          'bold', 'italic', 'strike', '|',
-          'inline-code', 'code', 'link', '|',
-          'list', 'quote', '|',
-          { name: 'comment-image', tip: '插入图片', tipPosition: 's', icon: IMAGE_ICON, click: function () { openPicker(); } },
-          '|', 'undo', 'redo'
-        ],
+        toolbar: (function () {
+          var items = [
+            'bold', 'italic', 'strike', '|',
+            'inline-code', 'code', 'link', '|',
+            'list', 'quote', '|'
+          ];
+          /* 游客评论（allowImages:false）不显示「插入图片」按钮。 */
+          if (opts.allowImages !== false || (root.BlogAuth && root.BlogAuth.user && root.BlogAuth.user())) {
+            items.push({ name: 'comment-image', tip: '插入图片', tipPosition: 's', icon: IMAGE_ICON, click: function () { openPicker(); } }, '|');
+          }
+          items.push('undo', 'redo');
+          return items;
+        })(),
         input: sync,
         after: function () {
           Promise.resolve().then(function () {

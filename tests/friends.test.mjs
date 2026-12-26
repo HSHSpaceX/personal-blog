@@ -1,0 +1,75 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const read = (name) => readFile(new URL(name, root), 'utf8');
+
+test('friends data: every friend has name, https url, description and a local rounded icon', async () => {
+  const source = await read('js/friends-data.js');
+  const context = { window: {} };
+  // The data file is a plain assignment; evaluate it without a DOM.
+  new Function('window', source)(context.window);
+  const friends = context.window.SITE_FRIENDS;
+  assert.ok(Array.isArray(friends) && friends.length >= 3, 'at least the three original friends');
+  for (const friend of friends) {
+    assert.ok(friend.name && friend.name.trim(), 'name required');
+    assert.match(friend.url, /^https:\/\//, `https url: ${friend.name}`);
+    assert.ok(friend.description && friend.description.trim().length >= 8, `description: ${friend.name}`);
+    assert.match(friend.icon, /^assets\/friends\/[a-z0-9-]+\.png$/, `local icon: ${friend.name}`);
+    const icon = await readFile(new URL(friend.icon, root));
+    assert.equal(icon.subarray(0, 4).toString('hex'), '89504e47', `png header: ${friend.icon}`);
+  }
+});
+
+test('footer: every page has the marquee structure and a link to friends.html', async () => {
+  const pages = ['index.html', 'about.html', 'archive.html', 'featured.html', 'gallery.html', 'moments.html', 'timeline.html', 'search.html', 'post.html', 'friends.html'];
+  for (const page of pages) {
+    const html = await read(page);
+    assert.ok(html.includes('data-footer-friends'), `footer marker: ${page}`);
+    assert.ok(html.includes('class="footer-links-marquee"'), `marquee wrapper: ${page}`);
+    assert.ok(html.includes('class="footer-links-track"'), `marquee track: ${page}`);
+    assert.ok(html.includes('href="friends.html" title="查看友情链接页面"'), `friends page entry: ${page}`);
+    assert.ok(html.includes('src="js/friends-data.js'), `friends data script: ${page}`);
+    assert.ok(html.includes('src="js/friends.js'), `friends script: ${page}`);
+  }
+});
+
+test('friends page: cards grid, exchange instructions and public guest comment form', async () => {
+  const html = await read('friends.html');
+  assert.ok(html.includes('id="friendsGrid"'), 'cards grid');
+  assert.ok(html.includes('id="friendsMeta"'), 'meta line');
+  assert.ok(html.includes('如何加入友链'), 'exchange instructions');
+  assert.ok(html.includes('https://hsh-personal-blog.pages.dev/'), 'our site url to exchange');
+  assert.ok(html.includes('记录思考，也记录生活'), 'our description to exchange');
+  assert.ok(html.includes('assets/icon.jpg'), 'our icon url to exchange');
+  assert.ok(html.includes('id="commentsSection" data-slug="friends" data-allow-guest="true"'), 'public comments section');
+  assert.ok(html.includes('id="commentNick"'), 'guest nickname input');
+  assert.ok(html.includes('name="robots" content="noindex,follow"') === false, 'friends page is indexable');
+  assert.ok(html.includes('<link rel="canonical" href="https://hsh-personal-blog.pages.dev/friends">'), 'canonical');
+});
+
+test('about page: a friend-link button opens the sheet', async () => {
+  const html = await read('about.html');
+  assert.ok(html.includes('data-friends-open'), 'about friends button');
+  assert.ok(html.includes('href="friends.html"'), 'fallback link to friends page');
+  assert.ok(html.includes('>友情链接'), 'button label');
+});
+
+test('guest comments: only the whitelisted page, text only, no images, always pending', async () => {
+  const fn = await read('functions/api/guest-comment.js');
+  assert.match(fn, /ALLOWED_SLUGS = \['friends'\]/);
+  assert.ok(fn.includes("status: 'pending'"), 'guest comments always need review');
+  assert.ok(fn.includes('legacy_author_name: nick'));
+  assert.ok(fn.includes("code: 'images_not_allowed'"));
+  assert.ok(fn.includes('messages_not_allowed') === false);
+  const routes = JSON.parse(await read('_routes.json'));
+  assert.ok(routes.include.includes('/api/guest-comment'), 'route registered');
+  const data = await read('js/blog-data.js');
+  assert.ok(data.includes('addGuestComment'), 'client method exists');
+  const site = await read('js/site.js');
+  assert.ok(site.includes("section.dataset.allowGuest === 'true'"));
+  assert.ok(site.includes('游客评论不能包含图片'));
+  const editor = await read('js/editor-comment.js');
+  assert.ok(editor.includes('allowImages'), 'editor can hide the image button');
+});
