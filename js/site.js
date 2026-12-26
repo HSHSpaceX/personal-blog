@@ -148,7 +148,7 @@
   }
   /* 胶囊预览只展示纯文本：剥离代码块/图片/链接等 Markdown 记号，压缩空白并截断。
      原始 Markdown 含超长不可断 URL（nowrap 下会撑爆卡片栅格），且直接展示可读性差。 */
-  function Capsule_Plain(content) {
+  function Capsule_Plain(content, limit) {
     var text = String(content || '');
     text = text.replace(/```[\s\S]*?```/g, ' [代码] ');
     text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, function (match, alt) { return alt.trim() ? alt : '[图片]'; });
@@ -158,7 +158,8 @@
     text = text.replace(/\*{1,3}|~~/g, '');
     text = text.replace(/\s+/g, ' ').trim();
     var chars = Array.from(text);
-    if (chars.length > 80) text = chars.slice(0, 80).join('') + '…';
+    var max = Number(limit) > 0 ? Number(limit) : 80;
+    if (chars.length > max) text = chars.slice(0, max).join('') + '…';
     return text;
   }
   function Capsule_HTML(comment, href) {
@@ -208,6 +209,7 @@
     var moments = content ? content.mergeMoments(window.BLOG_MOMENTS) : window.BLOG_MOMENTS || [];
     var albums = content ? content.mergeAlbums(window.SITE_ALBUMS) : window.SITE_ALBUMS || [];
     if (item.slug === 'about') return { title: '关于', link: 'about.html#commentsSection', commentHref: 'about.html#comment-' + item.id };
+    if (item.slug === 'friends') return { title: '友情链接', link: 'friends.html#commentsSection', commentHref: 'friends.html#comment-' + item.id };
     if (item.slug.indexOf('community-') === 0 && content) {
       var target = (snapshot.items || []).find(function (i) { return 'community-' + i.id === item.slug; });
       if (!target) return null;
@@ -425,21 +427,56 @@
     return allComments.slice(0, 9);
   }
 
+  /* 首页评论卡的时间：近 30 天用「今天 / 昨天 / N 天前」，更早的当年显示 MM-DD。 */
+  function HomeComment_Time(value) {
+    var text = String(value || '');
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    if (!match) return text;
+    var day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var diff = Math.round((today - day) / 86400000);
+    if (diff <= 0) return '今天';
+    if (diff === 1) return '昨天';
+    if (diff < 30) return diff + ' 天前';
+    if (day.getFullYear() === now.getFullYear()) return match[2] + '-' + match[3];
+    return match[1] + '-' + match[2] + '-' + match[3];
+  }
+
+  /* 首页最新评论卡：头像 + 昵称/等级 + 相对时间，正文为去掉 Markdown 记号的纯文本，
+     底部是评论所属页面（文章 / 关于 / 友情链接 …），整体可点击直达该条评论。 */
+  function HomeComment_Card(item) {
+    var src = Comment_Source(item);
+    if (!src) return '';
+    var link = src.commentHref || src.link;
+    var avatar = item.avatar || 'assets/avatar-default.jpg';
+    var nick = item.nick || '匿名读者';
+    var text = Capsule_Plain(item.content, 160);
+    return '<a class="home-comment-card" href="' + escapeHtml(link) + '">' +
+      '<span class="hc-head">' +
+        '<img class="hc-avatar" src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(nick) + ' 的头像" loading="lazy" decoding="async">' +
+        '<span class="hc-who">' +
+          '<strong class="hc-nick">' + escapeHtml(nick) + '</strong>' +
+          (item.profileId && !item.legacy && window.SiteLevels ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
+        '</span>' +
+        '<time class="hc-time" datetime="' + escapeHtml(String(item.time || '').slice(0, 10)) + '">' + escapeHtml(HomeComment_Time(item.time)) + '</time>' +
+      '</span>' +
+      '<p class="home-comment-text">' + escapeHtml(text) + '</p>' +
+      '<span class="hc-foot">' +
+        '<span class="hc-source" title="评论于「' + escapeHtml(src.title) + '」">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+          '<span class="hc-source-text">评论于 ' + escapeHtml(src.title) + '</span>' +
+        '</span>' +
+        '<svg class="hc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+      '</span>' +
+    '</a>';
+  }
+
   function renderHomeComments(latestComments) {
     var homeCommentsEl = document.getElementById('homeComments');
     if (!homeCommentsEl) return;
     var commentsBand = homeCommentsEl.closest('.band');
-    homeCommentsEl.innerHTML = latestComments.map(function (item) {
-      var src = Comment_Source(item);
-      if (!src) return '';
-      var source = src.title;
-      var link = src.commentHref || src.link;
-      var summary='<p class="home-comment-text">' + escapeHtml(item.content) + '</p>' +
-        '<div class="home-comment-meta"><strong>' + escapeHtml(item.nick) + '</strong>' +
-        (item.profileId && !item.legacy && window.SiteLevels ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
-        '<span>' + escapeHtml(item.time || '') + ' · ' + escapeHtml(source) + '</span></div>';
-      return '<a class="home-comment-card" href="' + escapeHtml(link) + '">'+summary+'</a>';
-    }).join('');
+    homeCommentsEl.innerHTML = (latestComments || []).map(HomeComment_Card).join('');
     if (commentsBand) commentsBand.hidden = !homeCommentsEl.children.length;
     if (window.SiteLevels) window.SiteLevels.decorateComments(homeCommentsEl);
   }
@@ -999,6 +1036,11 @@
     var toggle = document.getElementById('menuToggle');
     var nav = document.getElementById('siteNav');
     if (!toggle || !nav) return;
+    function closeMenu() {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', '打开菜单');
+    }
 
     toggle.addEventListener('click', function () {
       var open = nav.classList.toggle('open');
@@ -1007,10 +1049,18 @@
     });
 
     nav.addEventListener('click', function (event) {
-      if (event.target.closest('a')) {
-        nav.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
+      if (event.target.closest('a')) closeMenu();
+    });
+    /* 手机上点菜单外部或按 Esc 就收起下拉面板。 */
+    document.addEventListener('click', function (event) {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(event.target) || toggle.contains(event.target)) return;
+      closeMenu();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || !nav.classList.contains('open')) return;
+      closeMenu();
+      toggle.focus();
     });
   }
 

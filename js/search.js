@@ -37,6 +37,7 @@
     if(hit.slug&&hit.slug.startsWith('community-')&&window.COMMUNITY_PUBLIC){var i=window.COMMUNITY_PUBLIC.items.find(function(i){return 'community-'+i.id===hit.slug;});return i?window.CommunityPublic.target(i):'moments.html';}
     if(hit.slug&&hit.slug.startsWith('album-'))return 'gallery.html?album='+encodeURIComponent(hit.slug.slice(6));
     if (hit.slug === 'about') return 'about.html#commentsSection';
+    if (hit.slug === 'friends') return 'friends.html#commentsSection';
     if (hit.slug && hit.slug.indexOf('moment-') === 0) return 'moments.html#' + encodeURIComponent(hit.slug);
     return window.BlogUrls.postUrl(hit.slug) + '#commentsSection';
   }
@@ -114,7 +115,7 @@
     } catch (error) { comments = window.SITE_COMMENTS || {}; }
     var posts=window.CommunityPublic?window.CommunityPublic.mergePosts(window.BLOG_POSTS):window.BLOG_POSTS||[],moments=window.CommunityPublic?window.CommunityPublic.mergeMoments(window.BLOG_MOMENTS):window.BLOG_MOMENTS||[];
     var albums=window.CommunityPublic?window.CommunityPublic.mergeAlbums(window.SITE_ALBUMS):window.SITE_ALBUMS||[];
-    var allowed=new Set(['about'].concat(posts.map(function(p){return p.community?'community-'+p.item_id:p.slug;}),moments.map(function(m){return (m.community?'community-':'moment-')+m.id;}),albums.filter(function(a){return a.visibility!=='private';}).map(function(a){return (a.community?'community-':'album-')+a.id;})));
+    var allowed=new Set(['about','friends'].concat(posts.map(function(p){return p.community?'community-'+p.item_id:p.slug;}),moments.map(function(m){return (m.community?'community-':'moment-')+m.id;}),albums.filter(function(a){return a.visibility!=='private';}).map(function(a){return (a.community?'community-':'album-')+a.id;})));
     Object.keys(comments).forEach(function(slug){if(!allowed.has(slug))delete comments[slug];});
     index = core.createIndex(posts, moments, comments);
     ready = true;

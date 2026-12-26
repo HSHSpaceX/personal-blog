@@ -6672,3 +6672,284 @@ html.calendar-open {
     transition: none;
   }
 }
+
+/* ===== 首页最新评论卡片（2026-12-26 重做） =====
+   头像 + 昵称/等级 + 相对时间；正文纯文本；底部是评论所属页面（文章/关于/友情链接…）。
+   整张卡是链接，点击直达该条评论。 */
+#homeComments.post-grid {
+  gap: 16px;
+  align-items: stretch;
+}
+
+#homeComments .home-comment-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 11px;
+  height: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 16px 17px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+
+@media (hover: hover) {
+  #homeComments .home-comment-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--glass-border));
+    box-shadow: var(--glass-shadow-raised);
+  }
+  #homeComments .home-comment-card:hover .hc-arrow {
+    transform: translateX(3px);
+    color: var(--accent);
+  }
+}
+
+@media (hover: none) {
+  #homeComments .home-comment-card:hover {
+    transform: none;
+    box-shadow: var(--glass-shadow);
+  }
+  #homeComments .home-comment-card:active {
+    transform: scale(.985);
+  }
+}
+
+#homeComments .home-comment-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#homeComments .hc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#homeComments .hc-avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--glass-border), 0 4px 10px rgba(0, 0, 0, .12);
+}
+
+#homeComments .hc-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#homeComments .hc-nick {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#homeComments .hc-who .comment-level {
+  flex: 0 0 auto;
+  display: inline-flex;
+}
+
+#homeComments .hc-time {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#homeComments .home-comment-text {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.68;
+}
+
+#homeComments .hc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px dashed color-mix(in srgb, var(--line) 72%, transparent);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#homeComments .hc-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+#homeComments .hc-source svg {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  opacity: .75;
+}
+
+#homeComments .hc-source-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#homeComments .hc-arrow {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform .2s ease, color .2s ease;
+}
+
+/* 页脚友链分隔符：比边线稍显一点，浅色玻璃底上也看得见「|」 */
+.footer-links .footer-sep {
+  color: var(--muted);
+  opacity: .5;
+}
+
+/* ===== 移动端体验优化（2026-12-26） ===== */
+@media (max-width: 720px) {
+  /* 留白与字号：手机屏更紧凑但不局促 */
+  .band { padding: 32px 0; }
+  .intro { padding: 36px 0 28px; }
+  .intro h1 { font-size: clamp(29px, 8.4vw, 38px); line-height: 1.2; }
+  .intro-text { margin-top: 12px; font-size: 15.5px; line-height: 1.72; }
+  .intro-stats { margin-top: 18px; gap: 8px; }
+  .stat { padding: 7px 13px; font-size: 12.5px; }
+  .eyebrow { margin-bottom: 10px; font-size: 11.5px; }
+
+  .section-head { margin-bottom: 16px; gap: 10px; }
+  .section-head h2,
+  .category-band h2,
+  .about-band h2 { font-size: 22px; }
+  .latest-band { padding-top: 30px; }
+  .post-grid { gap: 14px; }
+
+  /* 首页「最新评论」标题与「查看全部」同排，省一行高度 */
+  .home-comments-band .section-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .home-comments-band .section-head .btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+
+  /* 首页最新评论卡：单列略收紧，正文放宽到 4 行 */
+  #homeComments.post-grid { gap: 12px; }
+  #homeComments .home-comment-card { padding: 14px 15px 11px; border-radius: 18px; gap: 10px; }
+  #homeComments .hc-avatar { width: 32px; height: 32px; }
+  #homeComments .home-comment-text { font-size: 14px; -webkit-line-clamp: 4; }
+  #homeComments .hc-foot { padding-top: 10px; }
+
+  /* 顶部导航：弹出面板改成 3 列宫格，6 个链接在窄屏不再挤成一行 */
+  .site-nav {
+    padding: 10px;
+    border-radius: 18px;
+    background: var(--glass-panel);
+    box-shadow: var(--glass-shadow-raised);
+  }
+  .site-nav.open {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .site-nav .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .site-nav .nav-link.active {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+
+  /* 首页动态横幅、分类区 */
+  .moments-band-inner { gap: 12px; }
+  .category-list { gap: 8px; margin-top: 16px; }
+  .category-chip { padding: 9px 16px; font-size: 13.5px; }
+
+  /* 文章正文：手机阅读字号与行距 */
+  .prose { font-size: 16.5px; line-height: 1.8; }
+  .prose h2 { margin: 30px 0 12px; font-size: 22px; }
+  .prose h3 { font-size: 19px; }
+  .prose p { margin-bottom: 15px; }
+}
+
+@media (max-width: 480px) {
+  .band { padding: 28px 0; }
+  .intro { padding: 30px 0 24px; }
+
+  /* 顶部栏：略缩图标与间距，320–375px 屏也能单行放得下 */
+  .site-header { top: 8px; margin-top: 8px; }
+  .header-inner { min-height: 54px; gap: 6px; padding-inline: 10px; }
+  .brand-mark { width: 42px; height: 42px; }
+  .brand-name { font-size: 14.5px; }
+  .header-actions { gap: 4px; }
+  .header-actions .icon-btn { width: 36px; height: 36px; }
+  .btn-login { padding: 6px 12px; }
+
+  .page-head { padding: 34px 0 22px; }
+  .page-head h1 { font-size: 30px; }
+
+  /* 页脚：居中排列，© / 友链 / 右侧链接不再左一句右一句 */
+  .site-footer { padding: 20px 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .footer-inner { justify-content: center; text-align: center; gap: 6px 12px; }
+  .footer-links { justify-content: center; }
+  .footer-right { flex-wrap: wrap; justify-content: center; }
+  .footer-links.is-marquee .footer-links-marquee { max-width: min(68vw, 420px); }
+}
+
+@media (max-width: 360px) {
+  .brand-name { display: none; }
+}
+
+@media (pointer: coarse) {
+  /* 输入控件 16px 起步：iOS 聚焦时不再自动放大页面 */
+  input, select, textarea { font-size: max(16px, 1em); }
+  .vditor-comment .vditor-reset { font-size: 16px; }
+  .category-chip, .filter-chip { min-height: 38px; }
+  /* 页脚友链链接加大点击热区 */
+  .footer-friend, .footer-links-label { display: inline-flex; align-items: center; min-height: 32px; }
+}
+
+/* 正文/评论里的长链接、长单词不撑破屏幕 */
+.comment-content,
+.comment-html,
+.moment-text,
+.prose p,
+.prose li { overflow-wrap: anywhere; }

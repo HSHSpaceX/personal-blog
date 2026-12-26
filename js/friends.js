@@ -100,10 +100,13 @@
   }
 
   /* ---------- 页脚：由 SITE_FRIENDS 渲染友链；超过 3 个时横向滚动（自动，悬停/聚焦暂停） ---------- */
+  /* 每个名字后面都带一个分隔符：滚动时 track 会被复制一份，末尾若没有「|」，
+     接缝处（最后一个友链 → 第一个「科创」）就会缺分隔符。 */
   function footerLinksHTML() {
     return FRIENDS.map(function (friend) {
-      return '<a class="footer-friend" data-friend href="' + esc(normalize(friend.url)) + '" target="_blank" rel="noopener">' + esc(friend.name) + '</a>';
-    }).join('<span class="footer-sep"> | </span>');
+      return '<a class="footer-friend" data-friend href="' + esc(normalize(friend.url)) + '" target="_blank" rel="noopener">' + esc(friend.name) + '</a>' +
+        '<span class="footer-sep" aria-hidden="true"> | </span>';
+    }).join('');
   }
   function setupFooter() {
     document.querySelectorAll('.footer-links[data-footer-friends]').forEach(function (box) {
