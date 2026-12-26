@@ -15,7 +15,7 @@ create or replace function public.community_guest_comment(
   p_content text,
   p_parent_id uuid default null
 ) returns uuid
-language plpgsql leakproof security definer set search_path='' as $$
+language plpgsql security definer set search_path='' as $$
 declare
   new_id uuid;
   clean_nick text;
