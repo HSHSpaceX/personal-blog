@@ -56,6 +56,7 @@
 44. 202612150001_community_discovery.sql
 45. 202612240001_coin_level_v2_featured.sql
 46. 202612250001_article_categories_v2.sql
+47. 202612260001_guest_friend_comments.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 
