@@ -6411,8 +6411,8 @@ html.calendar-open {
 .comment-head .comment-avatar {
   width: 36px;
   height: 36px;
-  border: 2px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--glass-border), 0 4px 10px rgba(0, 0, 0, 0.12);
+  border: 0;
+  box-shadow: none;
 }
 
 .comment-head strong,
@@ -6738,8 +6738,8 @@ html.calendar-open {
   border-radius: 50%;
   object-fit: cover;
   background: var(--surface-2);
-  border: 2px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--glass-border), 0 4px 10px rgba(0, 0, 0, .12);
+  border: 0;
+  box-shadow: none;
 }
 
 #homeComments .hc-who {
@@ -6963,4 +6963,81 @@ html.calendar-open {
 @media (max-width: 480px) {
   .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .photo-item { border-radius: 12px; }
+}
+
+/* ===== 评论操作按钮统一尺寸（2026-12-26） =====
+   点赞 / 回复 / 折叠回复同为 32px 高的小胶囊；鼓励、加分、编辑为 32px 圆形图标按钮。 */
+.comment-foot {
+  gap: 6px;
+  row-gap: 6px;
+}
+
+.comment-foot .comment-reply-btn,
+.comment-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-control);
+  -webkit-backdrop-filter: var(--glass-control-blur);
+  backdrop-filter: var(--glass-control-blur);
+  box-shadow: var(--glass-control-shadow);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.comment-foot .comment-reply-btn:hover,
+.comment-collapse-toggle:hover {
+  background: var(--glass-control-hover);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.comment-foot .comment-like-btn {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.comment-foot .glass-action-icon {
+  --action-size: 32px;
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.comment-foot > .btn {
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.comment-foot > .btn .action-icon {
+  width: 15px;
+  height: 15px;
+  margin: 0;
 }
