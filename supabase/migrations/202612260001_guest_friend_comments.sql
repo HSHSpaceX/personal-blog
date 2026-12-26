@@ -26,7 +26,7 @@ begin
     raise exception 'Guest comments are not allowed on this page' using errcode='42501';
   end if;
 
-  clean_nick := btrim(regexp_replace(coalesce(p_nick, ''), E'[\x00-\x1f\x7f]', '', 'g'));
+  clean_nick := btrim(regexp_replace(coalesce(p_nick, ''), '[[:cntrl:]]', '', 'g'));
   clean_nick := regexp_replace(clean_nick, '\s+', ' ', 'g');
   if char_length(clean_nick) = 0 then
     raise exception 'Nickname is required' using errcode='22023';
@@ -35,7 +35,7 @@ begin
     raise exception 'Nickname is too long' using errcode='22023';
   end if;
 
-  clean_content := btrim(regexp_replace(coalesce(p_content, ''), E'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', 'g'));
+  clean_content := btrim(regexp_replace(coalesce(p_content, ''), '[[:cntrl:]]', '', 'g'));
   if char_length(clean_content) = 0 then
     raise exception 'Comment content is required' using errcode='22023';
   end if;
