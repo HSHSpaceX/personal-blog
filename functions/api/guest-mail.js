@@ -1,4 +1,4 @@
-import { SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../site.config.mjs';
+import { GITHUB_OWNER, GITHUB_REPO, SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../site.config.mjs';
 
 /* 访客回复邮件提醒：管理员通过评论审核 / 回复访客后，浏览器调用此接口把
  * guest_reply_mail_queue 里待发的邮件通过 Resend 发出去（每封最多尝试 3 次）。
@@ -6,7 +6,9 @@ import { SITE_BASE_URL, SITE_MIRROR_BASE_URLS, SUPABASE_URL, SUPABASE_PUBLISHABL
  *   SUPABASE_SERVICE_ROLE_KEY  —— 真正的 service_role / sb_secret_ 密钥（不能用 publishable key）
  *   RESEND_API_KEY             —— Resend API Key
  *   GUEST_MAIL_FROM            —— 发件人，如 "拾光手记 <no-reply@yourdomain>"
- * 未配置时返回 503 { code: 'mail_not_configured' }，前端静默忽略，不影响评论本身。 */
+ * 未配置 Resend 时：若站点有 GitHub Actions token（GUEST_MAIL_GITHUB_TOKEN 或 COMMUNITY_SYNC_GITHUB_TOKEN），
+ * 则立即 dispatch guest-mail-smtp.yml 工作流，由 GitHub Actions 通过 SMTP 发信；
+ * 都没有时返回 503 { code: 'mail_not_configured' }，前端静默忽略，不影响评论本身。 */
 const MAX_BATCH = 10;
 const MAX_ATTEMPTS = 3;
 
@@ -64,10 +66,27 @@ export async function onRequest({ request, env }) {
   if (!await AdminCheck(token)) return Reply(403, { code: 'admin_required' });
 
   const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (!serviceKey || serviceKey.startsWith('sb_publishable_')) return Reply(503, { code: 'mail_unavailable' });
   const resendKey = String(env.RESEND_API_KEY || '').trim();
   const from = String(env.GUEST_MAIL_FROM || '').trim();
-  if (!resendKey || !from) return Reply(503, { code: 'mail_not_configured' });
+  const canSendResend = !!serviceKey && !serviceKey.startsWith('sb_publishable_') && !!resendKey && !!from;
+  if (!canSendResend) {
+    /* 未配置 Resend：如果站点有 GitHub Actions token，立即触发 guest-mail-smtp workflow，
+     * 由它用 SMTP 账号发信（复用 /api/community-sync 的 COMMUNITY_SYNC_GITHUB_TOKEN，也可单独设 GUEST_MAIL_GITHUB_TOKEN）。 */
+    const githubToken = String(env.GUEST_MAIL_GITHUB_TOKEN || env.COMMUNITY_SYNC_GITHUB_TOKEN || '').trim();
+    if (!githubToken) return Reply(503, { code: 'mail_not_configured' });
+    try {
+      const dispatch = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/guest-mail-smtp.yml/dispatches`, {
+        method: 'POST', signal: AbortSignal.timeout(12000),
+        headers: {
+          Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + githubToken,
+          'Content-Type': 'application/json', 'User-Agent': 'hsh-personal-blog-pages'
+        },
+        body: JSON.stringify({ ref: 'main' })
+      });
+      if (dispatch.status !== 204 && dispatch.status !== 200) return Reply(502, { code: 'dispatch_rejected' });
+      return Reply(202, { dispatched: true });
+    } catch { return Reply(502, { code: 'dispatch_unconfirmed' }); }
+  }
 
   const rest = SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
   const headers = { ...ServerHeaders(serviceKey), Accept: 'application/json' };

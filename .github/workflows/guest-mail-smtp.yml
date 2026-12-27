@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: guest-mail-smtp
+  cancel-in-progress: false
+
 jobs:
   mail:
     runs-on: ubuntu-latest
