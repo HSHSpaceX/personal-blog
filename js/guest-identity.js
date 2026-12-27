@@ -155,7 +155,7 @@
       back.className = 'guest-dialog-backdrop';
       back.innerHTML = '<div class="guest-dialog" role="dialog" aria-modal="true" aria-labelledby="guestDialogTitle">' +
         '<h3 id="guestDialogTitle">先确认访客身份</h3>' +
-        '<p class="guest-dialog-lead">点赞前请填写名字和邮箱（邮箱不会公开），或关联 GitHub 账号。</p>' +
+        '<p class="guest-dialog-lead">请填写名字和邮箱（邮箱不会公开），或关联 GitHub 账号。</p>' +
         '<form class="guest-dialog-form">' +
           '<input type="text" name="name" maxlength="24" autocomplete="name" placeholder="你的名字" aria-label="你的名字">' +
           '<input type="email" name="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +

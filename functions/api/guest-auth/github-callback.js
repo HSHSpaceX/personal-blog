@@ -1,4 +1,4 @@
-import { SITE_BASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../../site.config.mjs';
+import { SITE_BASE_URL, SUPABASE_URL } from '../../../site.config.mjs';
 import { ReadState, SafeNext } from './github-start.js';
 
 /* GitHub 访客关联：第二步 —— GitHub 回跳后换取 access token、读取 GitHub 资料，

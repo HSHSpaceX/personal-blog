@@ -114,9 +114,8 @@
     } catch (error) { /* offline */ }
   }
   async function toggleMomentLike(id) {
-    if (!window.BlogAuth.user()) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash); return; }
     try { await window.BlogData.toggleLike(isCommunity(id)?'content':'moment', id); await refreshLikeCounts(); }
-    catch (error) { alert(error.message); }
+    catch (error) { if (!(error && error.cancelled)) alert(error.message); }
   }
 
   function commentSlug(id) {
@@ -146,17 +145,21 @@
   }
 
   function commentItemHtml(item, all) {
-    var encourage=window.Encouragements?.commentButton(item);
-    var points=window.ShiguangPoints?.comment(item);
+    var isGuest=!!item.guest;
+    var encourage=!isGuest?window.Encouragements?.commentButton(item):null;
+    var points=!isGuest?window.ShiguangPoints?.comment(item):null;
+    var guestAvatar=item.guest&&item.guest.provider==='github'&&item.guest.avatarUrl?item.guest.avatarUrl:'';
+    var avatar=guestAvatar||(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
     var replies = (all || []).filter(function (entry) {
       return entry.parentId === item.id;
     });
     return '<div class="comment-item moment-comment-item">' +
-      '<div class="comment-head"><img class="comment-avatar" src="' + escapeHtml(optImg(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'), 64)) + '" alt="' + escapeHtml((item.nick || item.username || '用户') + '的头像') + '">' +
+      '<div class="comment-head' + (isGuest?' is-guest':'') + '"><img class="comment-avatar" src="' + escapeHtml(optImg(avatar, 64)) + '" alt="' + escapeHtml((item.nick || item.username || '用户') + '的头像') + '">' +
       (item.username
         ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
         : '<strong>' + escapeHtml(item.nick) + '</strong>') +
       (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
+      (window.BlogCommentUI ? window.BlogCommentUI.guestCard(item) + window.BlogCommentUI.guestLevel(item) : '') +
       '<span>' + escapeHtml(item.time || '') + '</span>' +
       (item.status === 'pending' ? '<span>待审核</span>' : '') +
       '</div>' +
@@ -196,7 +199,7 @@
     panel.innerHTML = '<div class="moment-comment-list">' +
       (items.length ? items.map(function (entry) { return commentItemHtml(entry, data); }).join('') : '<p class="empty-state">还没有评论。</p>') +
       '</div><form class="moment-comment-form" data-moment-form="' + escapeHtml(id) + '">' +
-      '<textarea name="content" rows="2" maxlength="2000" placeholder="登录后写下评论…"></textarea>' +
+      '<textarea name="content" rows="2" maxlength="2000" placeholder="写下评论（支持 Markdown）…"></textarea>' +
       '<div class="moment-comment-foot"><span class="status-line"></span><button class="comment-submit" type="submit">评论</button></div></form>';
     var box = panel.querySelector('textarea[name="content"]');
     if (box && isAuthed()) box.placeholder='写下评论…';
@@ -247,9 +250,26 @@
     var button = form.querySelector('button[type="submit"]');
     if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
     if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
-    if (!window.BlogAuth.user()) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash); return; }
     button.disabled = true;
     try {
+      if (!window.BlogAuth.user()) {
+        /* 未登录访客：确认访客身份（名字+邮箱或 GitHub）后以访客身份评论，只支持纯文字。 */
+        var guest=window.GuestIdentity;
+        if (!guest) { setStatus(status, '访客评论暂时不可用，请稍后再试。', 'err'); return; }
+        if (Array.from(content).length > 1000) { setStatus(status, '游客评论不能超过 1000 字，登录后可发表更长评论。', 'err'); return; }
+        if (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content)) { setStatus(status, '访客评论不支持图片，请用文字和链接。', 'err'); return; }
+        var token=await guest.ensure();
+        if (!token) { setStatus(status, '需要先确认访客身份才能评论。', 'err'); return; }
+        var identity=guest.get();
+        setStatus(status, '正在提交…');
+        var guestSaved=await window.BlogData.addGuestComment(commentSlug(id), content, { token: token, name: identity.name, email: identity.email, parentId: form._replyTarget && form._replyTarget.id });
+        guest.absorb(guestSaved);
+        await renderMomentComments(id);
+        var guestNext=document.querySelector('[data-moment-form="' + id + '"] .status-line');
+        setStatus(guestNext, '评论已提交，审核通过后公开可见。', 'ok');
+        return;
+      }
+      setStatus(status, '正在提交…');
       await window.BlogData.addComment(commentSlug(id), content, form._replyTarget && form._replyTarget.id);
       await renderMomentComments(id);
       var next = document.querySelector('[data-moment-form="' + id + '"] .status-line');

@@ -1406,6 +1406,9 @@
     return '<span class="level-chip guest-level" data-level="0" title="拾光等级 V0 · 访客"><span class="level-chip-v">V0</span><span class="level-chip-name">访客</span></span>';
   }
 
+  /* 其它评论界面（如动态页）复用同一套访客卡片 / V0 等级标记。 */
+  window.BlogCommentUI = { guestCard: GuestCardHTML, guestLevel: GuestLevelHTML };
+
   function renderComment(item) {
     var isGuest = !!item.guest;
     /* 访客评论没有鼓励 / 加分按键（游客不能给评论鼓励，也没有拾光分）。 */

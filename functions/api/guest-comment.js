@@ -39,7 +39,10 @@ function CleanToken(value) {
   return /^[a-f0-9]{32,128}$/i.test(token) ? token : '';
 }
 function PublicHeaders() {
-  return { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY };
+  /* 新式 sb_publishable_ 密钥只用 apikey 头（带 Bearer 会被当成无效 JWT）。 */
+  return SUPABASE_PUBLISHABLE_KEY.startsWith('sb_')
+    ? { apikey: SUPABASE_PUBLISHABLE_KEY }
+    : { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY };
 }
 function RpcErrorCode(message) {
   const text = String(message || '');
