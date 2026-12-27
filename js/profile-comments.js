@@ -23,6 +23,7 @@
   }
   async function page(token){
     var result=await auth.client().rpc('community_public_comments_v2',{p_item_id:item,p_limit:20,p_offset:offset});
+    if(result&&result.error&&(['PGRST202','42883'].includes(result.error.code)||/Could not find the function/i.test(result.error.message||'')))result=await auth.client().rpc('community_public_comments',{p_item_id:item,p_limit:20,p_offset:offset});
     if(result.error)throw result.error;if(token!==generation)return;
     slot.replaceChildren(node('h2','评论与回复'));
     var status=node('p',undefined,'status-line');status.setAttribute('role','status');slot.appendChild(status);
