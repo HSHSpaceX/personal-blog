@@ -127,7 +127,7 @@ test('compact album, moment and comment buttons share the article icons and use 
         {id:reader,status:'pending',profileId:reader,nick:'读者',time:'2026-11-30',content:'待审留言'}];
       let blog,auth;
       Object.defineProperty(window,'BlogAuth',{get:()=>auth,set(value){
-        value.client=()=>({rpc:async name=>({data:name==='community_public_comments'?[{
+        value.client=()=>({rpc:async name=>({data:(name==='community_public_comments'||name==='community_public_comments_v2')?[{
           id:comment,author_id:reader,username:'travel_reader',display_name:'旅行读者',avatar_url:avatar,
           content:'图册讨论',created_at:'2026-11-29T08:00:00Z'
         }]:[]})});

@@ -7346,3 +7346,8 @@ a.guest-card-github:hover {
     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* 图册讨论区 / 个人主页留言板里的访客作者（2026-12-27） */
+.guest-author { gap: 6px; }
+.guest-author img { border-radius: 50%; object-fit: cover; }
+.guest-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 2px; vertical-align: middle; }

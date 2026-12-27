@@ -33,7 +33,7 @@ async function Points_Fixture(page,role) {
     window.pointAttempts=[];
     window.commentPointCalls=[];
     Object.defineProperty(window,'BlogAuth',{get:()=>auth,set(value){
-      value.client=()=>({rpc:async name=>({data:name==='community_public_comments'?
+      value.client=()=>({rpc:async name=>({data:(name==='community_public_comments'||name==='community_public_comments_v2')?
         [{id:comment,author_id:reader,username:author.username,display_name:author.display_name,avatar_url:author.avatar_url,content:'图册讨论',created_at:timestamp}]:[]})});
       auth=value;
     }});
