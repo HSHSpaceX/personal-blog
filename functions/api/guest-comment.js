@@ -45,7 +45,8 @@ function CleanAvatar(value) {
   const avatar = String(value).trim();
   const preset = /^assets\/guest-avatars\/avatar-[1-8]\.png$/.test(avatar);
   const uploaded = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/guest-avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/i.test(avatar);
-  return preset || uploaded ? avatar : '';
+  const favicon = /^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=[a-z0-9.-]{4,120}$/.test(avatar);
+  return preset || uploaded || favicon ? avatar : '';
 }
 function PublicHeaders() {
   /* 新式 sb_publishable_ 密钥只用 apikey 头（带 Bearer 会被当成无效 JWT）。 */

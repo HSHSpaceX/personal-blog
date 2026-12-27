@@ -7634,3 +7634,13 @@ a.guest-card-github:hover {
 [data-theme="dark"] .guest-avatar-status.err {
   color: #ff8a80;
 }
+
+/* 访客的网站卡片（填了网站后显示域名链接） */
+.guest-card-site {
+  color: var(--link);
+}
+
+a.guest-card-site:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -1395,9 +1395,14 @@
     }
     if (guest.provider === 'email') {
       var hint = guest.emailHint || '邮箱访客';
-      return '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
+      var card = '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>' +
         '<span>' + escapeHtml(hint) + '</span></span>';
+      var site = /^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=([a-z0-9.-]{4,120})$/.exec(guest.avatarUrl || '');
+      if (site) card += '<a class="guest-card guest-card-site" href="https://' + site[1] + '" target="_blank" rel="noopener nofollow" title="访客的网站">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>' +
+        '<span>' + escapeHtml(site[1]) + '</span></a>';
+      return card;
     }
     return '';
   }
@@ -1487,6 +1492,7 @@
       '<div class="guest-inputs" data-guest-inputs>' +
         '<input id="commentNick" name="guestName" class="guest-input" type="text" maxlength="24" autocomplete="name" placeholder="你的名字（必填）" aria-label="你的名字">' +
         '<input id="commentEmail" name="guestEmail" class="guest-input" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +
+        '<input id="commentWebsite" name="guestWebsite" class="guest-input" type="text" maxlength="120" autocomplete="url" inputmode="url" placeholder="你的网站（选填，自动用网站图标做头像）" aria-label="你的网站（选填）">' +
         '<button type="button" class="guest-github-btn" data-guest-github aria-label="关联 GitHub 账号评论">' +
           '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>' +
           '<span>关联 GitHub 账号</span>' +
@@ -1523,6 +1529,7 @@
     var guestFields = Comment_MountGuestFields(form, box);
     var nickInput = guestFields.querySelector('#commentNick');
     var emailInput = guestFields.querySelector('#commentEmail');
+    var websiteInput = guestFields.querySelector('#commentWebsite');
     var guestInputs = guestFields.querySelector('[data-guest-inputs]');
     var avatarRow = guestFields.querySelector('[data-guest-avatars]');
     var avatarFileInput = avatarRow ? avatarRow.querySelector('[data-guest-avatar-file]') : null;
@@ -1542,6 +1549,21 @@
     form.noValidate = true;
     if (nickInput) nickInput.addEventListener('change', function () { if (guest) guest.remember({ name: nickInput.value }); });
     if (emailInput) emailInput.addEventListener('change', function () { if (guest) guest.remember({ email: emailInput.value }); });
+    if (websiteInput) websiteInput.addEventListener('change', async function () {
+      if (!guest) return;
+      if (!websiteInput.value.trim()) {
+        guest.remember({ website: '' }); await guest.setWebsite('');
+        if (avatarStatusEl) { avatarStatusEl.textContent = ''; avatarStatusEl.className = 'guest-avatar-status'; }
+        return;
+      }
+      var result = await guest.setWebsite(websiteInput.value);
+      if (result && result.host) websiteInput.value = result.host;
+      if (avatarStatusEl) {
+        if (result && result.icon) { avatarStatusEl.textContent = '已使用网站图标作为头像'; avatarStatusEl.className = 'guest-avatar-status ok'; }
+        else if (result && result.host) { avatarStatusEl.textContent = '没找到网站图标，可上传自定义头像'; avatarStatusEl.className = 'guest-avatar-status err'; }
+        else { avatarStatusEl.textContent = '网址格式不正确，请填域名（如 example.com）'; avatarStatusEl.className = 'guest-avatar-status err'; }
+      }
+    });
     if (githubBtn) githubBtn.addEventListener('click', function () {
       if (guest) guest.useGithub();
       else setStatus(status, 'GitHub 关联暂时不可用，请填写名字和邮箱评论。', 'err');
@@ -1577,6 +1599,7 @@
       var githubLinked = !!(identity.token && identity.profile && identity.profile.provider === 'github');
       if (nickInput && !nickInput.value && identity.name) nickInput.value = identity.name;
       if (emailInput && !emailInput.value && identity.email) emailInput.value = identity.email;
+      if (websiteInput && !websiteInput.value && identity.website) websiteInput.value = identity.website;
       if (guestInputs) guestInputs.hidden = githubLinked;
       if (avatarRow) {
         avatarRow.hidden = githubLinked;

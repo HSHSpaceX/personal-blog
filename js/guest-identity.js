@@ -6,13 +6,15 @@
  * 对外暴露 window.GuestIdentity。 */
 (function () {
   'use strict';
-  var KEYS = { name: 'blog-guest-name', email: 'blog-guest-email', token: 'blog-guest-token', profile: 'blog-guest-profile', avatar: 'blog-guest-avatar' };
+  var KEYS = { name: 'blog-guest-name', email: 'blog-guest-email', token: 'blog-guest-token', profile: 'blog-guest-profile', avatar: 'blog-guest-avatar', website: 'blog-guest-website' };
   var TOKEN = /^[a-f0-9]{32,128}$/i;
   var AVATARS = ['assets/guest-avatars/avatar-1.png', 'assets/guest-avatars/avatar-2.png', 'assets/guest-avatars/avatar-3.png', 'assets/guest-avatars/avatar-4.png',
     'assets/guest-avatars/avatar-5.png', 'assets/guest-avatars/avatar-6.png', 'assets/guest-avatars/avatar-7.png', 'assets/guest-avatars/avatar-8.png'];
   var AVATAR_RE = /^assets\/guest-avatars\/avatar-[1-8]\.png$/;
   var AVATAR_UPLOAD_RE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/guest-avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/i;
-  var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, lastError: '' };
+  var FAVICON_BASE = 'https://hsh-personal-blog.pages.dev/api/guest-favicon?host=';
+  var AVATAR_FAVICON_RE = /^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=([a-z0-9.-]{4,120})$/;
+  var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, website: '', lastError: '' };
   var readyPromise = null;
   var dialog = null;
 
@@ -26,7 +28,32 @@
   }
   function CleanAvatar(value) {
     var avatar = String(value == null ? '' : value).trim();
-    return AVATAR_RE.test(avatar) || AVATAR_UPLOAD_RE.test(avatar) ? avatar : '';
+    return AVATAR_RE.test(avatar) || AVATAR_UPLOAD_RE.test(avatar) || AVATAR_FAVICON_RE.test(avatar) ? avatar : '';
+  }
+  function ValidHost(host) {
+    if (!host || host.length < 4 || host.length > 120) return false;
+    var labels = host.split('.');
+    if (labels.length < 2) return false;
+    if (/^\d+(\.\d+)+$/.test(host)) return false;
+    for (var i = 0; i < labels.length; i++) if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(labels[i])) return false;
+    return true;
+  }
+  /* 选填的「自己的网站」只保留域名（example.com），用于图标代理与展示。 */
+  function CleanWebsite(value) {
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return '';
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = 'https://' + text;
+    try {
+      var parsed = new URL(text);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+      var host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      return ValidHost(host) ? host : '';
+    } catch (error) { return ''; }
+  }
+  function FaviconURL(host) { return FAVICON_BASE + host; }
+  function WebsiteHostFromAvatar(url) {
+    var match = AVATAR_FAVICON_RE.exec(String(url || ''));
+    return match ? match[1] : '';
   }
   function NewUuid() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -96,7 +123,7 @@
   }
   function Persist() {
     Write(KEYS.name, state.name); Write(KEYS.email, state.email); Write(KEYS.token, state.token);
-    Write(KEYS.profile, state.profile ? JSON.stringify(state.profile) : ''); Write(KEYS.avatar, state.avatar);
+    Write(KEYS.profile, state.profile ? JSON.stringify(state.profile) : ''); Write(KEYS.avatar, state.avatar); Write(KEYS.website, state.website);
   }
   function Emit() {
     if (typeof document === 'undefined' || !document.dispatchEvent) return;
@@ -107,6 +134,7 @@
     state.email = CleanEmail(Read(KEYS.email));
     state.token = Read(KEYS.token);
     state.avatar = CleanAvatar(Read(KEYS.avatar));
+    state.website = CleanWebsite(Read(KEYS.website));
     try { state.profile = ParseProfile(JSON.parse(Read(KEYS.profile) || 'null')); } catch (error) { state.profile = null; }
   }
   async function PublicRpc(name, args) {
@@ -160,6 +188,8 @@
           if (state.profile && state.profile.provider === 'email') {
             var serverAvatar = CleanAvatar(me.avatar_url);
             if (serverAvatar) state.avatar = serverAvatar;
+            var iconHost = WebsiteHostFromAvatar(state.avatar);
+            if (iconHost) state.website = iconHost;
             state.profile.avatarUrl = state.avatar;
           }
         }
@@ -176,7 +206,7 @@
   }
   function Get() {
     return {
-      name: state.name, email: state.email, token: state.token, avatar: state.avatar, avatarSend: AvatarSend(),
+      name: state.name, email: state.email, token: state.token, avatar: state.avatar, avatarSend: AvatarSend(), website: state.website,
       profile: state.profile ? Object.assign({}, state.profile) : null
     };
   }
@@ -188,6 +218,8 @@
     if (provider === 'email') {
       var savedAvatar = CleanAvatar(data.avatarUrl || data.avatar_url);
       if (savedAvatar) state.avatar = savedAvatar;
+      var savedHost = WebsiteHostFromAvatar(state.avatar);
+      if (savedHost) state.website = savedHost;
     }
     state.profile = ParseProfile({
       id: data.id || data.guest_id || '', provider: provider, display_name: data.nick || state.name,
@@ -216,7 +248,33 @@
     if (values && values.name !== undefined) state.name = CleanName(values.name);
     if (values && values.email !== undefined) state.email = CleanEmail(values.email);
     if (values && values.avatar !== undefined) state.avatar = CleanAvatar(values.avatar);
+    if (values && values.website !== undefined) state.website = CleanWebsite(values.website);
     Persist();
+  }
+  function ProbeImage(src) {
+    return new Promise(function (resolve) {
+      if (typeof Image !== 'function') { resolve(false); return; }
+      var done = false, img = new Image();
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(false); } }, 8000);
+      img.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(true); } };
+      img.onerror = function () { if (!done) { done = true; clearTimeout(timer); resolve(false); } };
+      img.src = src;
+    });
+  }
+  /* 填了网站 → 自动抓取网站图标当头像（探测成功才替换）；清空网站时若头像是网站图标则恢复默认。 */
+  async function SetWebsite(value) {
+    var host = CleanWebsite(value);
+    state.website = host;
+    Persist(); Emit();
+    if (!host) {
+      if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); return { host: '', icon: false, cleared: true }; }
+      return { host: '', icon: false, cleared: false };
+    }
+    var iconUrl = FaviconURL(host);
+    var ok = await ProbeImage(iconUrl);
+    if (ok) { await SetAvatar(iconUrl); return { host: host, icon: true, cleared: false }; }
+    if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); return { host: host, icon: false, cleared: true }; }
+    return { host: host, icon: false, cleared: false };
   }
   /* 选择预设头像（'' = 用回默认头像）。已有关联邮箱身份时同步写入数据库。 */
   async function SetAvatar(value) {
@@ -346,9 +404,14 @@
       return '<span class="guest-card guest-card-github" title="GitHub 访客">' + icon + '<span>GitHub 访客</span></span>';
     }
     if (guest.provider === 'email') {
-      return '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
+      var card = '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>' +
         '<span>' + Esc(guest.emailHint || '邮箱访客') + '</span></span>';
+      var site = WebsiteHostFromAvatar(guest.avatarUrl);
+      if (site) card += '<a class="guest-card guest-card-site" href="https://' + Esc(site) + '" target="_blank" rel="noopener nofollow" title="访客的网站">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>' +
+        '<span>' + Esc(site) + '</span></a>';
+      return card;
     }
     return '';
   }
@@ -380,6 +443,7 @@
       '<div class="guest-inputs" data-guest-inputs>' +
         '<input class="guest-input" data-guest-nick type="text" maxlength="24" autocomplete="name" placeholder="你的名字（必填）" aria-label="你的名字">' +
         '<input class="guest-input" data-guest-email type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +
+        '<input class="guest-input" data-guest-website type="text" maxlength="120" autocomplete="url" inputmode="url" placeholder="你的网站（选填，自动用网站图标做头像）" aria-label="你的网站（选填）">' +
         '<button type="button" class="guest-github-btn" data-guest-github aria-label="关联 GitHub 账号评论">' + GH_ICON + '<span>关联 GitHub 账号</span></button>' +
       '</div>' +
       AvatarPickerHTML() +
@@ -393,6 +457,7 @@
     else form.insertBefore(wrap, form.firstChild);
     var nick = wrap.querySelector('[data-guest-nick]');
     var email = wrap.querySelector('[data-guest-email]');
+    var website = wrap.querySelector('[data-guest-website]');
     var inputs = wrap.querySelector('[data-guest-inputs]');
     var avatarRow = wrap.querySelector('[data-guest-avatars]');
     var hint = wrap.querySelector('.guest-hint');
@@ -402,6 +467,16 @@
     var linkedLogin = wrap.querySelector('[data-guest-linked-login]');
     nick.addEventListener('change', function () { Remember({ name: nick.value }); });
     email.addEventListener('change', function () { Remember({ email: email.value }); });
+    if (website) website.addEventListener('change', async function () {
+      if (!website.value.trim()) { Remember({ website: '' }); await SetWebsite(''); if (avatarStatus) { avatarStatus.textContent = ''; avatarStatus.className = 'guest-avatar-status'; } return; }
+      var result = await SetWebsite(website.value);
+      if (result.host) website.value = result.host;
+      if (avatarStatus) {
+        if (result.icon) { avatarStatus.textContent = '已使用网站图标作为头像'; avatarStatus.className = 'guest-avatar-status ok'; }
+        else if (result.host) { avatarStatus.textContent = '没找到网站图标，可上传自定义头像'; avatarStatus.className = 'guest-avatar-status err'; }
+        else { avatarStatus.textContent = '网址格式不正确，请填域名（如 example.com）'; avatarStatus.className = 'guest-avatar-status err'; }
+      }
+    });
     wrap.querySelector('[data-guest-github]').addEventListener('click', UseGithub);
     wrap.querySelector('[data-guest-switch]').addEventListener('click', function () { Disconnect(); sync(); nick.focus(); });
     if (avatarRow) {
@@ -428,6 +503,7 @@
       var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
       if (!nick.value && state.name) nick.value = state.name;
       if (!email.value && state.email) email.value = state.email;
+      if (website && !website.value && state.website) website.value = state.website;
       if (inputs) inputs.hidden = githubLinked;
       if (hint) hint.hidden = githubLinked;
       if (avatarRow) {
@@ -464,6 +540,7 @@
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
     consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML,
     mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar, uploadAvatar: UploadAvatar,
+    setWebsite: SetWebsite, websiteOfAvatar: WebsiteHostFromAvatar,
     avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();
