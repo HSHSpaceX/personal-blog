@@ -202,6 +202,8 @@
       '<textarea name="content" rows="2" maxlength="2000" placeholder="写下评论（支持 Markdown）…"></textarea>' +
       '<div class="moment-comment-foot"><span class="status-line"></span><button class="comment-submit" type="submit">评论</button></div></form>';
     var box = panel.querySelector('textarea[name="content"]');
+    var mform = panel.querySelector('.moment-comment-form');
+    if (mform && box && window.GuestIdentity && window.GuestIdentity.mountFields) window.GuestIdentity.mountFields(mform, box);
     if (box && isAuthed()) box.placeholder='写下评论…';
     if (box && window.CommentEditor) window.CommentEditor.enhance(box, { placeholder: '写下评论，支持 Markdown 与图片…' });
     if (window.SiteLightbox) window.SiteLightbox.watch(panel);
@@ -258,11 +260,13 @@
         if (!guest) { setStatus(status, '访客评论暂时不可用，请稍后再试。', 'err'); return; }
         if (Array.from(content).length > 1000) { setStatus(status, '游客评论不能超过 1000 字，登录后可发表更长评论。', 'err'); return; }
         if (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content)) { setStatus(status, '访客评论不支持图片，请用文字和链接。', 'err'); return; }
-        var token=await guest.ensure();
-        if (!token) { setStatus(status, '需要先确认访客身份才能评论。', 'err'); return; }
-        var identity=guest.get();
+        var fields=form._guestFields, info=fields?fields.values():{name:'',email:'',githubLinked:false,token:guest.token()};
+        if (!info.githubLinked) {
+          if (!info.name) { setStatus(status, '请填写你的名字。', 'err'); return; }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)) { setStatus(status, '请填写正确的邮箱地址（用于接收回复提醒，不会公开）。', 'err'); return; }
+        }
         setStatus(status, '正在提交…');
-        var guestSaved=await window.BlogData.addGuestComment(commentSlug(id), content, { token: token, name: identity.name, email: identity.email, parentId: form._replyTarget && form._replyTarget.id });
+        var guestSaved=await window.BlogData.addGuestComment(commentSlug(id), content, { token: info.token || '', name: info.githubLinked ? '' : info.name, email: info.githubLinked ? '' : info.email, parentId: form._replyTarget && form._replyTarget.id });
         guest.absorb(guestSaved);
         await renderMomentComments(id);
         var guestNext=document.querySelector('[data-moment-form="' + id + '"] .status-line');
@@ -283,7 +287,9 @@
     clearReplyBanner(form);
     var banner = document.createElement('div');
     banner.className = 'comment-reply-banner';
-    banner.innerHTML = '回复 @' + escapeHtml(nick) + ' <button type="button" class="comment-reply-cancel" aria-label="取消回复">×</button>';
+    banner.innerHTML = window.GuestIdentity && window.GuestIdentity.replyBannerHTML
+      ? window.GuestIdentity.replyBannerHTML(nick, '')
+      : '回复 @' + escapeHtml(nick) + ' <button type="button" class="comment-reply-cancel" aria-label="取消回复">×</button>';
     form.insertBefore(banner, form.firstChild);
     banner.querySelector('.comment-reply-cancel').addEventListener('click', function () {
       form._replyTarget = null;

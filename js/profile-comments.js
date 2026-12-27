@@ -27,6 +27,10 @@
     if(result.error)throw result.error;if(token!==generation)return;
     slot.replaceChildren(node('h2','评论与回复'));
     var status=node('p',undefined,'status-line');status.setAttribute('role','status');slot.appendChild(status);
+    var replyBanner=node('div',undefined,'comment-reply-banner');replyBanner.hidden=true;
+    function clearReply(){reply=null;replyBanner.hidden=true;replyBanner.replaceChildren();}
+    function setReplyTo(c){reply=c.id;var nick=c.guest_name||c.display_name||c.username||'读者';if(window.GuestIdentity&&window.GuestIdentity.replyBannerHTML)replyBanner.innerHTML=window.GuestIdentity.replyBannerHTML(nick,'');else replyBanner.textContent='回复 @'+nick;replyBanner.hidden=false;var ta=slot.querySelector('form textarea');if(ta)ta.focus();}
+    replyBanner.addEventListener('click',function(event){if(event.target.closest('.comment-reply-cancel')){clearReply();var ta=slot.querySelector('form textarea');if(ta)ta.focus();}});
     result.data.forEach(function(c){
       var guestInfo=c.guest_id?true:false;
       var row=node('article',undefined,'public-content-card');
@@ -42,7 +46,7 @@
       var points=guestInfo?null:window.ShiguangPoints?.comment(c);
       if(points)actions.append(points.button);
       var b=node('button','回复','comment-reply-btn');b.type='button';
-      b.addEventListener('click',function(){reply=c.id;status.textContent='正在回复 '+(c.guest_name||c.display_name||c.username||'用户');});
+      b.addEventListener('click',function(){setReplyTo(c);});
       actions.appendChild(b);
       if(auth.user()&&c.author_id===auth.user().id){
         var link=node('a','编辑我的评论','btn');link.rel='nofollow';link.href='account.html?comment='+encodeURIComponent(c.id)+'#my-comments';link.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true">';link.setAttribute('title','编辑我的评论');link.setAttribute('aria-label','编辑我的评论');actions.appendChild(link);
@@ -55,8 +59,9 @@
     if(!result.data.length)slot.appendChild(node('p','暂无公开评论。'));
     var paging=node('div',undefined,'admin-row');
     [['上一页评论',offset===0,-20],['下一页评论',result.data.length<20,20]].forEach(function(entry){var b=node('button',entry[0],'btn');b.type='button';b.disabled=entry[1];b.addEventListener('click',function(){offset+=entry[2];var request=++generation;page(request).catch(function(e){if(request===generation)status.textContent=e.message;});});paging.appendChild(b);});slot.appendChild(paging);
-    var form=node('form'),label=node('label','发表评论（支持 Markdown 排版；未登录访客只能用文字）'),text=node('textarea'),send=node('button','提交评论','btn primary'),cancel=node('button','取消回复','btn');
-    text.maxLength=2000;text.rows=3;text.setAttribute('aria-label','评论正文');send.type='submit';cancel.type='button';cancel.addEventListener('click',function(){reply=null;status.textContent='';});form.append(label,text,send,cancel);slot.appendChild(form);
+    var form=node('form'),label=node('label','发表评论（支持 Markdown 排版；未登录访客只能用文字）'),text=node('textarea'),send=node('button','提交评论','btn primary');
+    text.maxLength=2000;text.rows=3;text.setAttribute('aria-label','评论正文');send.type='submit';form.append(replyBanner,label,text,send);slot.appendChild(form);
+    var guestFields=window.GuestIdentity&&window.GuestIdentity.mountFields?window.GuestIdentity.mountFields(form,text):null;
     if(window.CommentEditor)window.CommentEditor.enhance(text,{placeholder:'写下评论，支持 **加粗**、*斜体*、[链接](url)、`代码`…'});
     form.addEventListener('submit',async function(event){event.preventDefault();var actor=auth.user(),body=text.value,revision=generation;
       if(!body.trim()){status.textContent='请输入评论内容。';return;}
@@ -68,17 +73,19 @@
           var guest=window.GuestIdentity;if(!guest){status.textContent='访客评论暂时不可用，请稍后再试。';return;}
           if(Array.from(body).length>1000){status.textContent='游客评论不能超过 1000 字，登录后可发表更长评论。';return;}
           if(/!\[[^\]]*\]\(/.test(body)||/<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(body)||/data:image\//i.test(body)||/https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(body)){status.textContent='访客评论不支持图片，请用文字和链接。';return;}
-          var guestToken=await guest.ensure();
-          if(!guestToken||revision!==generation){if(revision===generation)status.textContent='需要先确认访客身份才能评论。';return;}
-          var identity=guest.get();
-          var saved=await window.BlogData.addGuestComment('community-'+item,body,{token:guestToken,name:identity.name,email:identity.email,parentId:reply});
+          var info=guestFields?guestFields.values():{name:'',email:'',githubLinked:false,token:guest.token()};
+          if(!info.githubLinked){
+            if(!info.name){status.textContent='请填写你的名字。';return;}
+            if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)){status.textContent='请填写正确的邮箱地址（用于接收回复提醒，不会公开）。';return;}
+          }
+          var saved=await window.BlogData.addGuestComment('community-'+item,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,parentId:reply});
           if(revision!==generation)return;
           guest.absorb(saved);
-          text.value='';reply=null;status.textContent='评论已提交，审核通过后公开。';
+          text.value='';clearReply();status.textContent='评论已提交，审核通过后公开。';
           return;
         }
         await window.BlogData.addComment('community-'+item,body,reply);if(revision!==generation||!auth.user()||auth.user().id!==actor.id)return;
-        text.value='';reply=null;status.textContent=auth.isAdmin()?'评论已公开。':'评论已提交，审核通过后公开。';if(auth.isAdmin())await page(revision);
+        text.value='';clearReply();status.textContent=auth.isAdmin()?'评论已公开。':'评论已提交，审核通过后公开。';if(auth.isAdmin())await page(revision);
       }catch(e){if(revision===generation)status.textContent=e.message;}finally{send.disabled=false;}
     });
   }

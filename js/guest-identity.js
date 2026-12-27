@@ -245,10 +245,89 @@
     return '<span class="level-chip guest-level" data-level="0" title="拾光等级 V0 · 访客"><span class="level-chip-v">V0</span><span class="level-chip-name">访客</span></span>';
   }
 
+  var GH_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+
+  /* 「回复 @某人」提示条（带原评论摘要）——评论列表 / 动态 / 图册 / 留言板共用同一套样式。 */
+  function ReplyBannerHTML(nick, quote) {
+    return '<span class="crb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l-5-5 5-5"/><path d="M4 12h11a5 5 0 0 1 5 5v1"/></svg></span>' +
+      '<span class="crb-text">回复 <strong>@' + Esc(nick || '读者') + '</strong>' +
+      (quote ? '<span class="crb-quote"> · ' + Esc(quote) + '</span>' : '') + '</span>' +
+      '<button type="button" class="comment-reply-cancel" aria-label="取消回复">×</button>';
+  }
+
+  /* 动态 / 图册讨论区 / 个人主页留言板 的评论表单复用同一个访客输入栏：
+   * 名字 + 邮箱 或 「关联 GitHub 账号」；登录后自动隐藏。返回 { root, sync, values }。 */
+  function MountFields(form, anchor, options) {
+    if (!form) return null;
+    var old = form.querySelector('[data-guest-fields]');
+    if (old) old.remove();
+    var hintText = (options && options.hint) || '未登录也可评论：填名字和邮箱（不会公开），或关联 GitHub 账号同步头像和名字。';
+    var wrap = document.createElement('div');
+    wrap.className = 'guest-fields';
+    wrap.setAttribute('data-guest-fields', '');
+    wrap.innerHTML =
+      '<div class="guest-inputs" data-guest-inputs>' +
+        '<input class="guest-input" data-guest-nick type="text" maxlength="24" autocomplete="name" placeholder="你的名字（必填）" aria-label="你的名字">' +
+        '<input class="guest-input" data-guest-email type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +
+        '<button type="button" class="guest-github-btn" data-guest-github aria-label="关联 GitHub 账号评论">' + GH_ICON + '<span>关联 GitHub 账号</span></button>' +
+      '</div>' +
+      '<p class="guest-hint">' + Esc(hintText) + '</p>' +
+      '<div class="guest-linked" data-guest-linked hidden>' +
+        '<img class="guest-linked-avatar" alt="GitHub 头像" width="32" height="32" loading="lazy">' +
+        '<span class="guest-linked-who"><strong data-guest-linked-name></strong><span class="guest-card guest-card-github" data-guest-linked-login></span></span>' +
+        '<button type="button" class="guest-switch-btn" data-guest-switch>切换身份</button>' +
+      '</div>';
+    if (anchor && anchor.parentNode === form) form.insertBefore(wrap, anchor);
+    else form.insertBefore(wrap, form.firstChild);
+    var nick = wrap.querySelector('[data-guest-nick]');
+    var email = wrap.querySelector('[data-guest-email]');
+    var inputs = wrap.querySelector('[data-guest-inputs]');
+    var hint = wrap.querySelector('.guest-hint');
+    var linked = wrap.querySelector('[data-guest-linked]');
+    var avatar = wrap.querySelector('.guest-linked-avatar');
+    var linkedName = wrap.querySelector('[data-guest-linked-name]');
+    var linkedLogin = wrap.querySelector('[data-guest-linked-login]');
+    nick.addEventListener('change', function () { Remember({ name: nick.value }); });
+    email.addEventListener('change', function () { Remember({ email: email.value }); });
+    wrap.querySelector('[data-guest-github]').addEventListener('click', UseGithub);
+    wrap.querySelector('[data-guest-switch]').addEventListener('click', function () { Disconnect(); sync(); nick.focus(); });
+    function sync() {
+      var auth = Auth();
+      var logged = !!(auth && auth.user && auth.user());
+      wrap.hidden = logged;
+      if (logged) return;
+      var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
+      if (!nick.value && state.name) nick.value = state.name;
+      if (!email.value && state.email) email.value = state.email;
+      if (inputs) inputs.hidden = githubLinked;
+      if (hint) hint.hidden = githubLinked;
+      if (linked) {
+        linked.hidden = !githubLinked;
+        if (githubLinked) {
+          var profile = state.profile || {};
+          if (profile.avatarUrl) avatar.src = profile.avatarUrl; else avatar.removeAttribute('src');
+          linkedName.textContent = profile.displayName || state.name || 'GitHub 访客';
+          linkedLogin.innerHTML = '<span>' + Esc(profile.githubLogin ? '@' + profile.githubLogin : 'GitHub 访客') + '</span>';
+        }
+      }
+    }
+    function values() {
+      var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
+      return { name: CleanName(nick.value), email: CleanEmail(email.value), githubLinked: githubLinked, token: state.token };
+    }
+    document.addEventListener('guest-identity-change', function () { if (wrap.isConnected) sync(); });
+    document.addEventListener('blog-auth-change', function () { if (wrap.isConnected) sync(); });
+    sync();
+    var api = { root: wrap, sync: sync, values: values };
+    form._guestFields = api;
+    return api;
+  }
+
   window.GuestIdentity = {
     get: Get, ready: function () { return readyPromise || Promise.resolve(); }, identify: Identify, remember: Remember,
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
-    consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML
+    consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML,
+    mountFields: MountFields, replyBannerHTML: ReplyBannerHTML
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();
 })();

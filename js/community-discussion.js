@@ -45,12 +45,22 @@
   };
 
   var form=cards.node('form',undefined,'comment-form');
+  var replyBanner=cards.node('div',undefined,'comment-reply-banner');replyBanner.hidden=true;
+  function Discussion_ClearReply(){reply=null;replyBanner.hidden=true;replyBanner.replaceChildren();}
+  function Discussion_SetReply(c){
+   reply=c.id;
+   var nick=c.guest_name||c.display_name||c.username||'读者';
+   if(window.GuestIdentity&&window.GuestIdentity.replyBannerHTML)replyBanner.innerHTML=window.GuestIdentity.replyBannerHTML(nick,'');
+   else replyBanner.textContent='回复 @'+nick;
+   replyBanner.hidden=false;
+   if(editor)editor.focus();else input.focus();
+  }
+  replyBanner.addEventListener('click',function(event){if(event.target.closest('.comment-reply-cancel')){Discussion_ClearReply();if(editor)editor.focus();else input.focus();}});
   var input=cards.node('textarea');input.rows=3;input.maxLength=2000;input.placeholder='写下你的评论…';input.setAttribute('aria-label','图册评论');
   var foot=cards.node('div',undefined,'comment-form-foot');
   var send=cards.node('button','提交评论','comment-submit');send.type='submit';
-  var cancel=cards.node('button','取消回复','comment-reply-btn');cancel.type='button';cancel.hidden=true;
-  cancel.onclick=function(){reply=null;cancel.hidden=true;status.textContent='';};
-  foot.append(send,cancel);form.append(input,foot);slot.append(form);
+  foot.append(send);form.append(replyBanner,input,foot);slot.append(form);
+  var guestFields=window.GuestIdentity&&window.GuestIdentity.mountFields?window.GuestIdentity.mountFields(form,input):null;
   var editor=window.CommentEditor?.enhance(input,{placeholder:'写下评论，支持 Markdown 与图片…',
    draftKey:window.DraftStore?.scope('comment','community-'+id,auth.user()?.id||'anon')});
 
@@ -83,7 +93,7 @@
     var points=guestInfo?null:window.ShiguangPoints?.comment(c);
     if(points)actions.append(points.button);
     var button=cards.node('button','回复','comment-reply-btn');button.type='button';
-    button.onclick=function(){reply=c.id;cancel.hidden=false;status.textContent='回复 @'+(c.guest_name||c.display_name||c.username||'读者');if(editor)editor.focus();else input.focus();};
+    button.onclick=function(){Discussion_SetReply(c);};
     actions.append(button);row.append(actions);
     if(points)row.append(points.records);
     list.append(row);
@@ -117,20 +127,22 @@
      var guest=window.GuestIdentity;if(!guest){status.textContent='访客评论暂时不可用，请稍后再试。';return;}
      if(Array.from(body).length>1000){status.textContent='游客评论不能超过 1000 字，登录后可发表更长评论。';return;}
      if(/!\[[^\]]*\]\(/.test(body)||/<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(body)||/data:image\//i.test(body)||/https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(body)){status.textContent='访客评论不支持图片，请用文字和链接。';return;}
-     var guestToken=await guest.ensure();
-     if(!guestToken||token!==generation){if(token===generation)status.textContent='需要先确认访客身份才能评论。';return;}
-     var identity=guest.get();
-     var saved=await data.addGuestComment('community-'+id,body,{token:guestToken,name:identity.name,email:identity.email,parentId:reply});
+     var info=guestFields?guestFields.values():{name:'',email:'',githubLinked:false,token:guest.token()};
+     if(!info.githubLinked){
+      if(!info.name){status.textContent='请填写你的名字。';return;}
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)){status.textContent='请填写正确的邮箱地址（用于接收回复提醒，不会公开）。';return;}
+     }
+     var saved=await data.addGuestComment('community-'+id,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,parentId:reply});
      if(token!==generation)return;
      guest.absorb(saved);
-     input.value='';reply=null;cancel.hidden=true;offset=0;
+     input.value='';Discussion_ClearReply();offset=0;
      status.textContent='评论已提交，审核通过后公开。';
      await Discussion_Page();
      return;
     }
     await data.addComment('community-'+id,body,reply);
     if(token!==generation||auth.user()?.id!==actor)return;
-    input.value='';reply=null;cancel.hidden=true;
+    input.value='';Discussion_ClearReply();
     var drafts=window.DraftStore;if(drafts)drafts.clear(drafts.scope('comment','community-'+id,actor));
     status.textContent='评论已提交，审核通过后公开。';offset=0;
     await Discussion_Page();

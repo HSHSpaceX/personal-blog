@@ -7351,3 +7351,123 @@ a.guest-card-github:hover {
 .guest-author { gap: 6px; }
 .guest-author img { border-radius: 50%; object-fit: cover; }
 .guest-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 2px; vertical-align: middle; }
+
+/* ===== 评论回复样式重做（2026-12-27） ===== */
+.comment-reply-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-panel);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 2px 8px var(--glass-glow);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.comment-reply-banner[hidden] {
+  display: none;
+}
+
+.crb-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.crb-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.crb-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crb-text strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.crb-quote {
+  color: var(--muted);
+  opacity: .9;
+}
+
+.comment-reply-banner .comment-reply-cancel {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+
+.comment-reply-banner .comment-reply-cancel:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.comment-reply-banner .comment-reply-cancel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 嵌套回复：更轻的独立面板 + 渐变连接线 */
+.comment-replies {
+  position: relative;
+  margin-top: 12px;
+  padding-left: 20px;
+  border-left: 0;
+  gap: 8px;
+}
+
+.comment-replies::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--line) 45%, transparent));
+}
+
+.comment-replies .comment-item {
+  padding: 12px 15px 10px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--glass-panel) 70%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-shine);
+}
+
+.comment-replies .comment-head .comment-avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.comment-replies .comment-foot {
+  margin-top: 9px;
+  padding-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .comment-reply-banner { min-height: 40px; font-size: 12px; }
+  .comment-replies { padding-left: 16px; }
+  .comment-replies .comment-item { padding: 11px 12px 9px; }
+}

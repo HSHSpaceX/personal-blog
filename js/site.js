@@ -1590,11 +1590,15 @@
       replyBanner.replaceChildren();
       if (!replyId) return;
       var parent = Comment_ReplyTarget();
-      var label = parent ? '回复 @' + parent.nick : loaded ? '原评论暂时不可回复' : '正在查找回复对象…';
-      var cancel = document.createElement('button');
-      cancel.type = 'button'; cancel.className = 'comment-reply-cancel';
-      cancel.setAttribute('aria-label', '取消回复'); cancel.textContent = '×';
-      replyBanner.append(label, cancel);
+      var icon = '<span class="crb-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l-5-5 5-5"/><path d="M4 12h11a5 5 0 0 1 5 5v1"/></svg></span>';
+      var cancel = '<button type="button" class="comment-reply-cancel" aria-label="取消回复">×</button>';
+      if (parent) {
+        var quote = parent.content ? Capsule_Plain(parent.content, 34) : '';
+        replyBanner.innerHTML = icon + '<span class="crb-text">回复 <strong>@' + escapeHtml(parent.nick) + '</strong>' +
+          (quote ? '<span class="crb-quote"> · ' + escapeHtml(quote) + '</span>' : '') + '</span>' + cancel;
+      } else {
+        replyBanner.innerHTML = icon + '<span class="crb-text">' + escapeHtml(loaded ? '原评论暂时不可回复' : '正在查找回复对象…') + '</span>' + cancel;
+      }
     }
     function Comment_DraftKeys(owner) {
       var keys = [store.scope('comment', slug, owner)];
