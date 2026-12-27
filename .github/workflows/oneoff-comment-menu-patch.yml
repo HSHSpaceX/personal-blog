@@ -1,0 +1,53 @@
+name: oneoff-comment-menu-patch
+on:
+  push:
+    paths:
+      - .github/workflows/oneoff-comment-menu-patch.yml
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply comment menu patch
+        run: |
+          cat > /tmp/comment-menu.b64 <<'B64'
+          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
+          B64
+          base64 -d /tmp/comment-menu.b64 | gzip -d > /tmp/comment-menu.patch
+          git apply --whitespace=nowarn /tmp/comment-menu.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          repl = {
+            'css/style.css?v=2026121501': 'css/style.css?v=2026122704',
+            'js/site.js?v=2026121501': 'js/site.js?v=2026122704',
+            'js/moments-page.js?v=202612201100': 'js/moments-page.js?v=2026122704',
+            'js/community-discussion.js?v=202612030001': 'js/community-discussion.js?v=2026122704',
+            'js/profile-comments.js?v=202612030001': 'js/profile-comments.js?v=2026122704',
+            'js/guest-identity.js?v=2026122702': 'js/guest-identity.js?v=2026122704',
+          }
+          for p in list(Path('.').glob('*.html')) + list(Path('posts').glob('*.html')):
+              s = p.read_text(encoding='utf-8')
+              t = s
+              for a, b in repl.items():
+                  t = t.replace(a, b)
+              if t != s:
+                  p.write_text(t, encoding='utf-8')
+          PY
+          node --check js/guest-identity.js
+          node --check js/site.js
+          node --check js/moments-page.js
+          node --check js/community-discussion.js
+          node --check js/profile-comments.js
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then echo 'nothing to change'; exit 0; fi
+          git commit -m 'feat(comments): 修改/鼓励/加分收进评论右上角三点菜单'
+          git pull --rebase origin main
+          git push origin HEAD:main
