@@ -131,7 +131,7 @@ test('raw likes and follows are private while public RPCs return counts only', a
 test('guest cannot write and ordinary user cannot moderate', async () => {
   const guest = dataHarness();
   await assert.rejects(guest.data.addComment('post', 'hello'), /login required/);
-  await assert.rejects(guest.data.toggleLike('post', 'post'), /login required/);
+  await assert.rejects(guest.data.toggleLike('post', 'post'), /访客需要先填写名字和邮箱/);
   await assert.rejects(guest.data.saveProfile({ bio: 'x' }), /login required/);
   await assert.rejects(guest.data.toggleFollow('owner'), /login required/);
   assert.equal(guest.calls.length, 0);

@@ -148,41 +148,37 @@ test('real comment editor restores the old draft and saves the reply target befo
   });
 });
 
-test('a guest reply survives the sign-in round trip without exposing the prior account’s draft', options, async () => {
+test('a guest can reply with name and email, and the name and email are remembered on the next visit', options, async () => {
   await browse(async (page,base) => {
-    await mockComments(page,{actor:'',rows:[row(parent,'登录后可回复')]});
+    await mockComments(page,{actor:'',rows:[row(parent,'登录后可以回复')]});
+    let posted=null;
+    await page.route('**/api/guest-comment', async route=>{
+      posted=JSON.parse(route.request().postData()||'{}');
+      await route.fulfill({status:201,contentType:'application/json',body:JSON.stringify({comment:{id:'20000000-0000-4000-8000-000000000001',slug:posted.slug,nick:posted.nick,content:posted.content,status:'pending',guest:true,token:'a'.repeat(64),provider:'email',guest_id:'30000000-0000-4000-8000-000000000001',email_hint:'gu***@example.com'}})});
+    });
     await page.goto(base+article);
     await page.locator(`[data-reply-id="${parent}"]`).click();
-    await page.locator('#commentContent').fill('正在登录之前写的回复');
+    await page.locator('#commentContent').fill('访客也能回复了');
     await page.getByRole('button',{name:'提交评论',exact:true}).click();
-    await page.waitForURL('**/login.html?next=*');
-    await page.evaluate(id=>sessionStorage.setItem('fixture-comment-actor',id),uid);
-    await page.goto(base+article);
-    await page.getByText('回复 @测试读者',{exact:false}).waitFor();
-    assert.equal(await page.locator('#commentContent').inputValue(),'正在登录之前写的回复');
-    await page.evaluate(id=>{
-      sessionStorage.setItem('fixture-comment-actor',id);
-      document.dispatchEvent(new Event('blog-auth-change'));
-    },other);
-    assert.equal(await page.locator('#commentContent').inputValue(),'');
-    assert.equal(await page.locator('.comment-reply-banner').isHidden(),true);
-    await page.evaluate(id=>{
-      sessionStorage.setItem('fixture-comment-actor',id);
-      document.dispatchEvent(new Event('blog-auth-change'));
-    },uid);
-    assert.equal(await page.locator('#commentContent').inputValue(),'正在登录之前写的回复');
-    const unclaimed=await page.evaluate(({uid,slug})=>{
-      sessionStorage.setItem('fixture-comment-actor','');
-      document.dispatchEvent(new Event('blog-auth-change'));
-      const savedAt=Date.now();
-      localStorage.setItem(`blog-draft:v1:comment:${slug}:anon`,JSON.stringify({v:1,savedAt,payload:{text:'另一个未完成的访客回复'}}));
-      sessionStorage.setItem('blog-comment-login:'+slug,String(savedAt));
-      sessionStorage.setItem('fixture-comment-actor',uid);
-      document.dispatchEvent(new Event('blog-auth-change'));
-      return sessionStorage.getItem('blog-comment-login:'+slug);
-    },{uid,slug});
-    assert.equal(unclaimed,null,'a login handoff must not apply to a later account');
-    assert.equal(await page.locator('#commentContent').inputValue(),'正在登录之前写的回复');
+    await page.getByText('请填写你的名字。',{exact:true}).waitFor();
+    assert.equal(await page.locator('#commentNick').isVisible(),true);
+    assert.equal(await page.locator('#commentEmail').isVisible(),true);
+    assert.equal(await page.locator('.guest-github-btn').isVisible(),true);
+    await page.locator('#commentNick').fill('访客甲');
+    await page.locator('#commentEmail').fill('guest@example.com');
+    await page.getByRole('button',{name:'提交评论',exact:true}).click();
+    await page.getByText('评论已提交，审核通过后公开可见。',{exact:true}).waitFor();
+    assert.equal(posted.slug,slug);
+    assert.equal(posted.parentId,parent);
+    assert.equal(posted.nick,'访客甲');
+    assert.equal(posted.email,'guest@example.com');
+    const remembered=await page.evaluate(()=>({name:localStorage.getItem('blog-guest-name'),email:localStorage.getItem('blog-guest-email'),token:localStorage.getItem('blog-guest-token')}));
+    assert.equal(remembered.name,'访客甲');
+    assert.equal(remembered.email,'guest@example.com');
+    assert.equal(remembered.token,'a'.repeat(64));
+    await page.reload();
+    await page.waitForFunction(()=>document.getElementById('commentNick').value==='访客甲');
+    assert.equal(await page.locator('#commentEmail').inputValue(),'guest@example.com');
   });
 });
 

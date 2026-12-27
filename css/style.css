@@ -7041,3 +7041,308 @@ html.calendar-open {
   height: 15px;
   margin: 0;
 }
+
+/* ===== 访客评论 UI（2026-12-27） ===== */
+.guest-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 35%, var(--surface));
+}
+
+.guest-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.guest-input {
+  flex: 1 1 150px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.guest-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
+}
+
+.guest-input:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.guest-input:focus {
+  border-color: var(--accent);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.guest-github-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--ink) 24%, var(--glass-border));
+  background: color-mix(in srgb, var(--ink) 6%, var(--glass-control));
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+.guest-github-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.guest-github-btn:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--glass-control));
+}
+
+.guest-github-btn:active {
+  transform: scale(.98);
+}
+
+.guest-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.guest-linked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-panel);
+}
+
+.guest-linked-avatar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.guest-linked-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.guest-linked-who strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.guest-switch-btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guest-switch-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 评论里的访客身份卡片（邮箱卡片 / GitHub 卡片）与 V0 访客等级 */
+.comment-head .guest-card,
+.comment-head .guest-level {
+  flex: 0 0 auto;
+}
+
+.guest-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 190px;
+  height: 22px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.guest-card svg {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+}
+
+.guest-card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guest-card-email {
+  color: #7a5a00;
+  border-color: color-mix(in srgb, #f5a623 35%, var(--glass-border));
+  background: color-mix(in srgb, #f5a623 12%, transparent);
+}
+
+[data-theme="dark"] .guest-card-email {
+  color: #ffd180;
+}
+
+.guest-card-github {
+  color: var(--ink);
+}
+
+a.guest-card-github:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 访客身份小弹窗（点赞前确认身份） */
+.guest-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.guest-dialog {
+  width: min(400px, 100%);
+  padding: 20px 20px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-panel);
+  box-shadow: var(--glass-shadow-raised);
+}
+
+.guest-dialog h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.guest-dialog-lead {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.guest-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guest-dialog-form input {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.guest-dialog-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.guest-dialog-status {
+  margin: 0;
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.guest-dialog-status.err {
+  color: #c62828;
+}
+
+[data-theme="dark"] .guest-dialog-status.err {
+  color: #ff8a80;
+}
+
+.guest-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.guest-dialog-actions .guest-switch-btn,
+.guest-dialog-actions .guest-github-btn {
+  height: 36px;
+  border-radius: 999px;
+}
+
+.guest-dialog-actions .comment-submit {
+  min-height: 36px;
+  padding: 8px 18px;
+}
+
+@media (max-width: 600px) {
+  .guest-inputs { flex-direction: column; align-items: stretch; }
+  .guest-input { flex: 1 1 auto; width: 100%; }
+  .guest-github-btn { width: 100%; }
+  .comment-head .guest-card { max-width: 150px; }
+  .guest-dialog-backdrop { align-items: flex-end; padding: 0; }
+  .guest-dialog {
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}

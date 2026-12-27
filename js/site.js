@@ -1257,14 +1257,14 @@
       } catch (error) { count.textContent = '—'; }
     }
     btn.onclick = async function () {
-      if (!loginForAction()) return;
       btn.disabled = true;
       try { await window.BlogData.toggleLike(type, slug); await refresh(); }
-      catch (error) { alert(error.message); }
+      catch (error) { if (!(error && error.cancelled)) alert(error.message); }
       finally { btn.disabled = false; }
     };
     refresh();
     document.addEventListener('blog-auth-change', refresh);
+    document.addEventListener('guest-identity-change', refresh);
   }
   var CommentLikes = (function () {
     var bound = false;
@@ -1279,10 +1279,9 @@
         document.addEventListener('click', async function (event) {
           var btn = event.target.closest('[data-clike]');
           if (!btn) return;
-          if (!loginForAction()) return;
           btn.disabled = true;
           try { await window.BlogData.toggleLike('comment', btn.dataset.clike); await decorate(document); }
-          catch (error) { alert(error.message); }
+          catch (error) { if (!(error && error.cancelled)) alert(error.message); }
           finally { btn.disabled = false; }
         });
       }
@@ -1384,17 +1383,45 @@
   })();
   window.SiteLightbox = SiteLightbox;
 
+  /* 访客身份卡片 + V0 访客等级（只对访客评论显示；注册用户仍是动态等级占位）。 */
+  function GuestCardHTML(item) {
+    var guest = item.guest;
+    if (!guest) return '';
+    if (guest.provider === 'github') {
+      var login = guest.githubLogin || '';
+      var icon = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+      if (login) return '<a class="guest-card guest-card-github" href="https://github.com/' + encodeURIComponent(login) + '" target="_blank" rel="noopener nofollow" title="GitHub 访客">' + icon + '<span>@' + escapeHtml(login) + '</span></a>';
+      return '<span class="guest-card guest-card-github" title="GitHub 访客">' + icon + '<span>GitHub 访客</span></span>';
+    }
+    if (guest.provider === 'email') {
+      var hint = guest.emailHint || '邮箱访客';
+      return '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>' +
+        '<span>' + escapeHtml(hint) + '</span></span>';
+    }
+    return '';
+  }
+  function GuestLevelHTML(item) {
+    if (!item.guest) return '';
+    return '<span class="level-chip guest-level" data-level="0" title="拾光等级 V0 · 访客"><span class="level-chip-v">V0</span><span class="level-chip-name">访客</span></span>';
+  }
+
   function renderComment(item) {
-    var encourage = window.Encouragements?.commentButton(item);
-    var points=window.ShiguangPoints?.comment(item);
+    var isGuest = !!item.guest;
+    /* 访客评论没有鼓励 / 加分按键（游客不能给评论鼓励，也没有拾光分）。 */
+    var encourage = !isGuest ? window.Encouragements?.commentButton(item) : null;
+    var points = !isGuest ? window.ShiguangPoints?.comment(item) : null;
+    var guestAvatar = item.guest && item.guest.provider === 'github' && item.guest.avatarUrl ? item.guest.avatarUrl : '';
+    var avatarSrc = guestAvatar || (item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
     return '' +
       '<div class="comment-item" id="comment-' + escapeHtml(item.id) + '">' +
-        '<div class="comment-head">' +
-          '<img class="comment-avatar" src="' + escapeHtml(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg')) + '" alt="评论用户头像">' +
+        '<div class="comment-head' + (isGuest ? ' is-guest' : '') + '">' +
+          '<img class="comment-avatar" src="' + escapeHtml(avatarSrc) + '" alt="评论用户头像">' +
           (item.username
             ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
             : '<strong>' + escapeHtml(item.nick) + '</strong>') +
           (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
+          GuestCardHTML(item) + GuestLevelHTML(item) +
           '<span class="comment-time">' + escapeHtml(item.time || '') + '</span>' +
           (item.status === 'pending' ? '<span class="comment-pending">待审核</span>' : '') +
         '</div>' +
@@ -1443,6 +1470,35 @@
     if (kind) el.classList.add(kind);
   }
 
+  /* 访客身份栏（全站评论区通用）：未登录时显示「名字 + 邮箱」输入或 GitHub 关联卡片。
+   * 由 site.js 动态插入到每个评论表单，避免逐页改 HTML。 */
+  function Comment_MountGuestFields(form, box) {
+    var old = form.querySelector('[data-guest-fields]');
+    if (old) old.remove();
+    var oldRow = document.getElementById('commentGuestRow');
+    if (oldRow && oldRow.parentNode === form) oldRow.remove();
+    var fields = document.createElement('div');
+    fields.className = 'guest-fields';
+    fields.setAttribute('data-guest-fields', '');
+    fields.innerHTML =
+      '<div class="guest-inputs" data-guest-inputs>' +
+        '<input id="commentNick" name="guestName" class="guest-input" type="text" maxlength="24" autocomplete="name" placeholder="你的名字（必填）" aria-label="你的名字">' +
+        '<input id="commentEmail" name="guestEmail" class="guest-input" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +
+        '<button type="button" class="guest-github-btn" data-guest-github aria-label="关联 GitHub 账号评论">' +
+          '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>' +
+          '<span>关联 GitHub 账号</span>' +
+        '</button>' +
+      '</div>' +
+      '<p class="guest-hint">未登录也可评论：填名字和邮箱（不会公开），或关联 GitHub 账号同步头像和名字。</p>' +
+      '<div class="guest-linked" data-guest-linked hidden>' +
+        '<img class="guest-linked-avatar" alt="GitHub 头像" width="32" height="32" loading="lazy">' +
+        '<span class="guest-linked-who"><strong data-guest-linked-name></strong><span class="guest-card guest-card-github" data-guest-linked-login></span></span>' +
+        '<button type="button" class="guest-switch-btn" data-guest-switch>切换身份</button>' +
+      '</div>';
+    form.insertBefore(fields, box);
+    return fields;
+  }
+
   function initComments() {
     var section = document.getElementById('commentsSection');
     if (!section) return;
@@ -1457,23 +1513,63 @@
     var send = form.querySelector('button[type="submit"]');
     var auth = window.BlogAuth;
     var store = window.DraftStore;
-    var allowGuest = section.dataset.allowGuest === 'true';
-    var nickInput = document.getElementById('commentNick');
-    var guestRow = document.getElementById('commentGuestRow');
-    var nickKey = 'blog-comment-nick';
-    try { if (nickInput && !nickInput.value) nickInput.value = window.localStorage.getItem(nickKey) || ''; } catch (error) { /* 忽略 */ }
-    if (nickInput) nickInput.addEventListener('change', function () {
-      try { window.localStorage.setItem(nickKey, nickInput.value.trim()); } catch (error) { /* 忽略 */ }
-    });
+    /* 友链评论区：对所有人都不支持图片；其它评论区：登录用户可上传图片，访客只能发纯文字。 */
+    var friendsOnly = section.dataset.allowGuest === 'true';
+    var guest = window.GuestIdentity;
+    var guestFields = Comment_MountGuestFields(form, box);
+    var nickInput = guestFields.querySelector('#commentNick');
+    var emailInput = guestFields.querySelector('#commentEmail');
+    var guestInputs = guestFields.querySelector('[data-guest-inputs]');
+    var githubBtn = guestFields.querySelector('[data-guest-github]');
+    var guestHint = guestFields.querySelector('.guest-hint');
+    var guestLinked = guestFields.querySelector('[data-guest-linked]');
+    var guestLinkedAvatar = guestFields.querySelector('.guest-linked-avatar');
+    var guestLinkedName = guestFields.querySelector('[data-guest-linked-name]');
+    var guestLinkedLogin = guestFields.querySelector('[data-guest-linked-login]');
+    var guestSwitch = guestFields.querySelector('[data-guest-switch]');
     var editor = window.CommentEditor && window.CommentEditor.enhance(box, {
-      draftKey: false, placeholder: allowGuest ? '写下评论，支持 Markdown（不支持图片）…' : '写下评论，支持 Markdown 与图片…',
-      allowImages: !allowGuest
+      draftKey: false, placeholder: friendsOnly ? '写下评论，支持 Markdown（不支持图片）…' : '写下评论，支持 Markdown（登录后可插入图片）…',
+      allowImages: !friendsOnly
     });
     form.noValidate = true;
-    /* 游客：隐藏昵称栏（登录后用账号昵称）；游客评论不支持图片，提示文字同步。 */
+    if (nickInput) nickInput.addEventListener('change', function () { if (guest) guest.remember({ name: nickInput.value }); });
+    if (emailInput) emailInput.addEventListener('change', function () { if (guest) guest.remember({ email: emailInput.value }); });
+    if (githubBtn) githubBtn.addEventListener('click', function () {
+      if (guest) guest.useGithub();
+      else setStatus(status, 'GitHub 关联暂时不可用，请填写名字和邮箱评论。', 'err');
+    });
+    if (guestSwitch) guestSwitch.addEventListener('click', function () {
+      if (guest) guest.disconnect();
+      Comment_SyncGuestUi();
+      if (nickInput) nickInput.focus();
+    });
+    /* 未登录：显示访客身份栏；GitHub 已关联：显示 GitHub 卡片并隐藏输入框。 */
     function Comment_SyncGuestUi() {
-      if (guestRow) guestRow.hidden = !allowGuest || !!(auth.user && auth.user());
+      var logged = !!(auth.user && auth.user());
+      if (guestFields) guestFields.hidden = logged;
       if (nickInput) nickInput.required = false;
+      if (emailInput) emailInput.required = false;
+      if (logged) return;
+      var identity = guest ? guest.get() : { name: '', email: '', token: '', profile: null };
+      var githubLinked = !!(identity.token && identity.profile && identity.profile.provider === 'github');
+      if (nickInput && !nickInput.value && identity.name) nickInput.value = identity.name;
+      if (emailInput && !emailInput.value && identity.email) emailInput.value = identity.email;
+      if (guestInputs) guestInputs.hidden = githubLinked;
+      if (guestHint) {
+        guestHint.hidden = githubLinked;
+        guestHint.textContent = friendsOnly
+          ? '未登录也可评论：填名字和邮箱（不会公开），或关联 GitHub 账号；友链评论区不支持图片。'
+          : '未登录也可评论：填名字和邮箱（不会公开），或关联 GitHub 账号同步头像和名字。';
+      }
+      if (guestLinked) {
+        guestLinked.hidden = !githubLinked;
+        if (githubLinked) {
+          var profile = identity.profile || {};
+          if (guestLinkedAvatar) { if (profile.avatarUrl) guestLinkedAvatar.src = profile.avatarUrl; else guestLinkedAvatar.removeAttribute('src'); }
+          if (guestLinkedName) guestLinkedName.textContent = profile.displayName || identity.name || 'GitHub 访客';
+          if (guestLinkedLogin) guestLinkedLogin.innerHTML = '<span>' + escapeHtml(profile.githubLogin ? '@' + profile.githubLogin : 'GitHub 访客') + '</span>';
+        }
+      }
     }
     Comment_SyncGuestUi();
     var rows = [], expanded = new Set(), loaded = false, failed = false, generation = 0;
@@ -1644,18 +1740,34 @@
         var source = box.value, content = source.trim(), parentId = replyId;
         if (!content) { setStatus(status, '请输入评论内容。', 'err'); return; }
         if (Array.from(content).length > 2000) { setStatus(status, '评论不能超过 2000 字。', 'err'); return; }
+        var hasImage = /!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content) || /\/api\/public-image\//i.test(content) || /https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content);
         /* 友链评论区（data-allow-guest）对所有人都只支持文字与链接，不支持图片。 */
-        if (allowGuest && (/!\[[^\]]*\]\(/.test(content) || /<\s*(?:img|picture|svg|video|audio|iframe|object|embed)\b/i.test(content) || /data:image\//i.test(content) || /\/storage\/v1\/object\//i.test(content) || /\/api\/public-image\//i.test(content) || /https?:\/\/[^\s)]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif)\b/i.test(content))) { setStatus(status, '这个评论区不支持上传图片，请用文字和链接。', 'err'); return; }
-        if (allowGuest && !auth.user()) {
-          var nick = nickInput ? nickInput.value.trim() : '';
-          if (!nick) { setStatus(status, '请填写昵称。', 'err'); return; }
-          if (Array.from(nick).length > 24) { setStatus(status, '昵称不能超过 24 个字。', 'err'); return; }
+        if (friendsOnly && hasImage) { setStatus(status, '这个评论区不支持上传图片，请用文字和链接。', 'err'); return; }
+        /* 未登录访客：全站评论区开放（名字 + 邮箱，或 GitHub 关联）；访客只能发纯文字。 */
+        if (!auth.user()) {
+          if (hasImage) { setStatus(status, '访客评论不支持图片，请用文字和链接。', 'err'); return; }
           if (Array.from(content).length > 1000) { setStatus(status, '游客评论不能超过 1000 字，登录后可发表更长评论。', 'err'); return; }
           if (parentId && !Comment_ReplyTarget()) { setStatus(status, '暂时无法找到要回复的评论，请重试加载或取消回复。', 'err'); return; }
+          var identityNow = guest ? guest.get() : { name: '', email: '', token: '', profile: null };
+          var githubLinked = !!(identityNow.token && identityNow.profile && identityNow.profile.provider === 'github');
+          var nick = nickInput ? nickInput.value.trim() : '';
+          var email = emailInput ? emailInput.value.trim() : '';
+          if (!githubLinked) {
+            if (!nick) { setStatus(status, '请填写你的名字。', 'err'); return; }
+            if (Array.from(nick).length > 24) { setStatus(status, '名字不能超过 24 个字。', 'err'); return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus(status, '请填写正确的邮箱地址（用于接收回复提醒，不会公开）。', 'err'); return; }
+          }
           setStatus(status, '正在提交…');
-          var guestSaved = await window.BlogData.addGuestComment(slug, content, nick, parentId);
+          var guestSaved = await window.BlogData.addGuestComment(slug, content, {
+            name: githubLinked ? '' : nick, email: githubLinked ? '' : email,
+            token: identityNow.token || '', parentId: parentId
+          });
           if (submittingOwner !== draftOwner) return;
-          try { window.localStorage.setItem(nickKey, nick); } catch (error) { /* 忽略 */ }
+          if (guest) {
+            guest.absorb(guestSaved);
+            if (guestSaved.nick && nickInput) nickInput.value = guestSaved.nick;
+            if (email && emailInput) emailInput.value = email;
+          }
           if (source === box.value && parentId === replyId) {
             box.value = ''; replyId = null;
             Comment_ShowReply(); draftDirty = true; Comment_SaveDraft();
@@ -1663,13 +1775,6 @@
           setStatus(status, guestSaved && guestSaved.status === 'approved' ? '评论已发布。' : '评论已提交，审核通过后公开可见。', 'ok');
           Comment_Refresh();
           return;
-        }
-        if (!auth.user() && store) {
-          draftDirty = true; Comment_SaveDraft();
-          try {
-            var guest = store.load(Comment_DraftKeys('anon')[0]);
-            if (guest && guest.payload.text === source) window.sessionStorage.setItem(loginDraftKey, String(guest.savedAt));
-          } catch (error) { /* Private mode can disable session storage. */ }
         }
         if (!loginForAction()) return;
         if (parentId && !Comment_ReplyTarget()) {
@@ -1685,6 +1790,8 @@
         }
         setStatus(status, saved && saved.status === 'approved' ? '评论已发布。' : '评论已提交，审核通过后公开可见。', 'ok');
         Comment_Refresh();
+        /* 管理员直接回复访客会立即通过审核：顺手把回复邮件发出去（未配置邮件服务时静默跳过）。 */
+        if (guest && auth.isAdmin && auth.isAdmin()) guest.flushMail();
       } catch (error) {
         if (submittingOwner === draftOwner) setStatus(status, '提交失败：' + error.message, 'err');
       } finally {
@@ -1692,7 +1799,13 @@
       }
     });
     document.addEventListener('blog-auth-change', Comment_SyncIdentity);
+    document.addEventListener('guest-identity-change', function () { Comment_SyncGuestUi(); CommentLikes.decorate(listEl); });
     auth.ready().then(Comment_SyncIdentity, Comment_SyncIdentity);
+    if (guest && guest.ready) guest.ready().then(function () {
+      Comment_SyncGuestUi();
+      var notice = guest.consumeError && guest.consumeError();
+      if (notice) setStatus(status, notice, 'err');
+    }, function () { /* ignore */ });
     Comment_Refresh();
   }
 

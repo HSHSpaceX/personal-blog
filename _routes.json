@@ -4,7 +4,9 @@
     "/api/community-sync",
     "/api/community-storage",
     "/api/public-image/*",
-    "/api/guest-comment"
+    "/api/guest-comment",
+    "/api/guest-auth/*",
+    "/api/guest-mail"
   ],
   "exclude": []
 }

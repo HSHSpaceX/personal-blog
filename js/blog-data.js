@@ -5,17 +5,38 @@
   function Backend_FormatError(error) { return error && (['PGRST202','PGRST205','42883','42P01'].includes(error.code) || /Could not find (?:the function|the table).*schema cache/i.test(error.message||'')) ? '当前 Supabase 环境缺少所需表或 RPC，请站长核对项目配置、执行 migrations 并刷新 schema cache。操作未完成。' : error.message; }
   function value(result) { if (result.error) {var error=new Error(Backend_FormatError(result.error));error.code=result.error.code;throw error;} return result.data; }
   function requireLogin() { return auth.requireUser().id; }
-  function normalizeComment(row, profiles) {
+  function normalizeComment(row, profiles, guests) {
     var profile = row.user_id && profiles[row.user_id];
+    var author = row.guest_author_id && guests && guests[row.guest_author_id];
+    var guest = author ? {
+      id: author.id, provider: author.provider, name: author.display_name || '',
+      githubLogin: author.github_login || '', avatarUrl: author.avatar_url || '', emailHint: author.email_hint || ''
+    } : (!row.user_id ? { id: null, provider: 'legacy', name: row.legacy_author_name || '游客', githubLogin: '', avatarUrl: '', emailHint: '' } : null);
     return {
       id: row.id, slug: row.post_slug, parentId: row.parent_id,
-      nick: row.legacy_author_name || (profile && (profile.display_name || profile.username)) || (row.user_id ? '站内读者' : '已注销用户'),
+      nick: (author && author.display_name) || row.legacy_author_name || (profile && (profile.display_name || profile.username)) || (row.user_id ? '站内读者' : '已注销用户'),
       username: profile && profile.username,
       profileId: row.user_id,
-      avatar: profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url),
+      avatar: author && author.provider === 'github' ? author.avatar_url : (profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url)),
       time: row.created_at.slice(0, 10), content: row.content, status: row.status,
-      own: !!(auth.user() && row.user_id === auth.user().id)
+      own: !!(auth.user() && row.user_id === auth.user().id),
+      guest: guest, guestId: author ? author.id : null
     };
+  }
+  /* 访客作者资料（公开列：不含邮箱/token）。旧库或测试桩没有该表时静默为空。 */
+  async function Comment_Guests(client, rows) {
+    var ids = [...new Set(rows.map(function (row) { return row.guest_author_id; }).filter(Boolean))];
+    var guests = Object.create(null);
+    for (var start = 0; start < ids.length; start += 80) {
+      try {
+        var query = client.from('guest_authors').select('id,provider,display_name,github_login,avatar_url,email_hint').in('id', ids.slice(start, start + 80));
+        if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) query.abortSignal(AbortSignal.timeout(4000));
+        var result = await query;
+        if (result && result.error) continue;
+        (result && result.data || []).forEach(function (author) { guests[author.id] = author; });
+      } catch (error) { /* 访客资料是可选的展示增强。 */ }
+    }
+    return guests;
   }
   async function Comment_Profiles(client, rows) {
     var ids = [...new Set(rows.map(function (row) { return row.user_id; }).filter(Boolean))];
@@ -44,14 +65,15 @@
     }
     var rows = [], size = 200, page;
     do {
-      var query = client.from('comments').select('id,post_slug,parent_id,user_id,legacy_author_name,created_at,content,status')
+      var query = client.from('comments').select('id,post_slug,parent_id,user_id,legacy_author_name,guest_author_id,created_at,content,status')
         .eq('post_slug', slug).in('status', onlyApproved ? ['approved'] : ['approved', 'pending'])
         .order('created_at', { ascending: true }).order('id', { ascending: true });
       page = value(await query.range(rows.length, rows.length + size - 1));
       rows = rows.concat(page);
     } while (page.length === size);
     var profiles = await Comment_Profiles(client, rows);
-    return rows.map(function (row) { return normalizeComment(row, profiles); });
+    var guests = await Comment_Guests(client, rows);
+    return rows.map(function (row) { return normalizeComment(row, profiles, guests); });
   }
   async function addComment(slug, content, parentId) {
     var actor = auth.user();
@@ -61,22 +83,29 @@
     var status = typeof auth.isAdmin === 'function' && auth.isAdmin() ? 'approved' : 'pending';
     return value(await db().from('comments').insert({ post_slug: slug, content: content, parent_id: parentId || null, user_id: id, status: status }).select().single());
   }
-  /* 游客评论（无需登录）：只走同源 Pages Function（/api/guest-comment），
-   * 只接受纯文字；图片只能由登录用户通过资源中心上传。 */
-  async function addGuestComment(slug, content, nick, parentId) {
+  /* 访客评论（全站开放，无需登录）：走同源 Pages Function（/api/guest-comment）。
+   * 访客要么提供名字 + 邮箱（不设置头像），要么带着 GitHub 关联拿到的访客 token；
+   * 只接受纯文字（≤1000 字）；图片只能由登录用户通过资源中心上传。 */
+  async function addGuestComment(slug, content, options) {
+    var opts = options || {};
     var response = await fetch('/api/guest-comment', {
       method: 'POST', credentials: 'omit', redirect: 'error',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: slug, content: content, nick: nick || '', parentId: parentId || null })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null })
     });
     var payload = null;
     try { payload = await response.json(); } catch (error) { payload = null; }
     if (!response.ok) {
-      var messages = { images_not_allowed: '游客评论不能包含图片，登录后可以上传图片。', content_too_long: '评论不能超过 1000 字。', empty_content: '请输入评论内容。', slug_not_allowed: '这个页面不支持游客评论。', invalid_parent: '原评论不可回复。' };
-      throw new Error((payload && messages[payload.code]) || '游客评论暂时不可用，请稍后再试。');
+      var messages = { images_not_allowed: '访客评论不能包含图片，请用文字和链接。', content_too_long: '游客评论不能超过 1000 字，登录后可发表更长评论。', empty_content: '请输入评论内容。', slug_not_allowed: '这个页面暂时不能评论。', invalid_parent: '原评论不可回复。', name_required: '请填写你的名字。', email_invalid: '请填写正确的邮箱地址。' };
+      throw new Error((payload && messages[payload.code]) || '访客评论暂时不可用，请稍后再试。');
     }
     var comment = payload && payload.comment;
-    if (!comment || !comment.id) throw new Error('游客评论暂时不可用，请稍后再试。');
-    return { id: comment.id, slug: slug, parentId: parentId || null, nick: comment.nick, time: comment.time || new Date().toISOString().slice(0, 10), content: comment.content, status: 'pending', guest: true, legacy: true };
+    if (!comment || !comment.id) throw new Error('访客评论暂时不可用，请稍后再试。');
+    return {
+      id: comment.id, slug: slug, parentId: opts.parentId || null, nick: comment.nick, time: comment.time || new Date().toISOString().slice(0, 10),
+      content: comment.content, status: 'pending', guest: true, token: comment.token || '', provider: comment.provider || 'email',
+      githubLogin: comment.github_login || '', avatarUrl: comment.avatar_url || '', emailHint: comment.email_hint || ''
+    };
   }
   async function listModeration() {
     await auth.ready(); auth.requireAdmin();
@@ -111,11 +140,12 @@
     if (!auth.configured()) return [];
     var size = Number(limit) || 9;
     var rows = value(await db().from('comments')
-      .select('id,post_slug,user_id,legacy_author_name,created_at,content,status').eq('status', 'approved')
+      .select('id,post_slug,user_id,legacy_author_name,guest_author_id,created_at,content,status').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(size));
     var profiles = await Comment_Profiles(db(), rows);
+    var guests = await Comment_Guests(db(), rows);
     return rows.filter(function (row) { return row.status === 'approved'; })
-      .map(function (row) { return normalizeComment(row, profiles); });
+      .map(function (row) { return normalizeComment(row, profiles, guests); });
   }
 
   var personalGeneration = 0;
@@ -227,11 +257,19 @@
       var batch = uniqueIds.slice(start, start + 100);
       batch.forEach(function (id) { out[id] = { count: 0, liked: false }; });
       var counts = value(await db().rpc('like_counts', { p_target_type: type, p_target_ids: batch }));
-      counts.forEach(function (row) { out[row.target_id].count = Number(row.like_count); });
+      (Array.isArray(counts) ? counts : []).forEach(function (row) { if (out[row.target_id]) out[row.target_id].count = Number(row.like_count) || 0; });
       if (auth.user()) {
         var mine = value(await db().from('likes').select('target_id')
           .eq('user_id', auth.user().id).eq('target_type', type).in('target_id', batch));
         mine.forEach(function (row) { out[row.target_id].liked = true; });
+      } else {
+        var guestToken = window.GuestIdentity && window.GuestIdentity.token ? window.GuestIdentity.token() : '';
+        if (guestToken) {
+          try {
+            var liked = value(await auth.publicClient().rpc('community_guest_liked', { p_token: guestToken, p_target_type: type, p_target_ids: batch }));
+            (Array.isArray(liked) ? liked : []).forEach(function (id) { if (out[id]) out[id].liked = true; });
+          } catch (error) { /* 访客点赞状态读取失败时按未点赞显示 */ }
+        }
       }
     }
     return out;
@@ -248,6 +286,16 @@
   }
   async function toggleLike(type, id) {
     await auth.ready();
+    if (!auth.configured()) throw new Error('Supabase 尚未配置。');
+    if (!auth.user()) {
+      /* 访客点赞：需要访客身份（名字+邮箱或 GitHub），由 community_guest_like 切换。 */
+      var guest = window.GuestIdentity;
+      if (!guest || !guest.ensure) throw new Error('访客需要先填写名字和邮箱。');
+      var token = await guest.ensure();
+      if (!token) { var cancelled = new Error('需要先确认访客身份才能点赞。'); cancelled.cancelled = true; throw cancelled; }
+      var result = value(await auth.publicClient().rpc('community_guest_like', { p_token: token, p_target_type: type, p_target_id: id }));
+      return !!(result && result.liked);
+    }
     var userId = requireLogin();
     var existing = value(await db().from('likes').select('user_id').eq('user_id', userId).eq('target_type', type).eq('target_id', id));
     if (existing.length) value(await db().from('likes').delete().eq('user_id', userId).eq('target_type', type).eq('target_id', id));
