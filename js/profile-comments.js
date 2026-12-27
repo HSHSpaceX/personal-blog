@@ -51,15 +51,19 @@
       var clientHTML=window.GuestIdentity&&window.GuestIdentity.clientLabel?window.GuestIdentity.clientLabel(c):'';
       if(clientHTML){var clientSlot=node('span',undefined,'comment-client-slot');clientSlot.innerHTML=clientHTML;actions.appendChild(clientSlot);}
       var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
-      if(encourage)actions.appendChild(encourage);
       var points=guestInfo?null:window.ShiguangPoints?.comment(c);
-      if(points)actions.append(points.button);
+      var canEdit=!!(auth.user()&&c.author_id===auth.user().id);
+      var menuHTML=window.GuestIdentity&&window.GuestIdentity.commentMenu?window.GuestIdentity.commentMenu({
+        editHref:canEdit?'account.html?comment='+encodeURIComponent(c.id)+'#my-comments':'',
+        encourageId:encourage?c.id:'',
+        pointsId:points?c.id:'',
+        pointsLabel:c.display_name||c.username||c.guest_name||'',
+        pointsHidden:points?points.button.hidden:false
+      }):'';
+      if(menuHTML){var moreSlot=node('span',undefined,'comment-more-slot public-comment-more');moreSlot.innerHTML=menuHTML;row.appendChild(moreSlot);}
       var b=node('button','回复','comment-reply-btn');b.type='button';
       b.addEventListener('click',function(){setReplyTo(c);});
       actions.appendChild(b);
-      if(auth.user()&&c.author_id===auth.user().id){
-        var link=node('a','编辑我的评论','btn');link.rel='nofollow';link.href='account.html?comment='+encodeURIComponent(c.id)+'#my-comments';link.innerHTML='<img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true">';link.setAttribute('title','编辑我的评论');link.setAttribute('aria-label','编辑我的评论');actions.appendChild(link);
-      }
       if(actions.children.length)row.appendChild(actions);
       if(points)row.append(points.records);
       slot.appendChild(row);

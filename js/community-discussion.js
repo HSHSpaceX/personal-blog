@@ -77,15 +77,26 @@
     var meta=cards.node('div',undefined,'album-comment-meta');
     var date=cards.node('time',c.created_at.slice(0,10));date.dateTime=c.created_at;
     var guestInfo=c.guest_id?{id:c.guest_id,provider:c.guest_provider,name:c.guest_name||'',githubLogin:c.guest_login||'',avatarUrl:c.guest_avatar||'',emailHint:c.guest_hint||'',website:c.guest_website||''}:null;
+    var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
+    var points=guestInfo?null:window.ShiguangPoints?.comment(c);
+    var commentMenu=window.GuestIdentity&&window.GuestIdentity.commentMenu?window.GuestIdentity.commentMenu({
+     encourageId:encourage?c.id:'',
+     pointsId:points?c.id:'',
+     pointsLabel:c.nick||c.display_name||c.username||'',
+     pointsHidden:points?points.button.hidden:false
+    }):'';
     if(guestInfo){
      var guestAuthor=cards.node('span',undefined,'public-author guest-author');
      var guestImg=cards.node('img');guestImg.src=/^(https:\/\/|assets\/guest-avatars\/)/.test(guestInfo.avatarUrl)?guestInfo.avatarUrl:'assets/avatar-default.jpg';guestImg.alt=(guestInfo.name||'访客')+'的头像';guestImg.width=36;guestImg.height=36;guestImg.loading='lazy';
      guestAuthor.appendChild(guestImg);var guestNameEl=guestInfo.website?cards.node('a',guestInfo.name||'访客','guest-name-link'):cards.node('strong',guestInfo.name||'访客');if(guestInfo.website){guestNameEl.href='https://'+guestInfo.website;guestNameEl.target='_blank';guestNameEl.rel='noopener nofollow';guestNameEl.title='访问他的网站';}guestAuthor.appendChild(guestNameEl);
      if(window.GuestIdentity){var guestBadges=cards.node('span',undefined,'guest-badges');guestBadges.innerHTML=window.GuestIdentity.cardHTML(guestInfo)+window.GuestIdentity.levelHTML();guestAuthor.appendChild(guestBadges);}
-     meta.append(guestAuthor,date);
-    }else meta.append(cards.author(c),date);
+     meta.append(guestAuthor);
+    }else meta.append(cards.author(c));
     var authorBadgeHTML=window.GuestIdentity&&window.GuestIdentity.authorBadge?window.GuestIdentity.authorBadge(c,owner):'';
-    if(authorBadgeHTML){var badgeSlot=cards.node('span',undefined,'author-badge-slot');badgeSlot.innerHTML=authorBadgeHTML;meta.insertBefore(badgeSlot,date);}
+    if(authorBadgeHTML){var badgeSlot=cards.node('span',undefined,'author-badge-slot');badgeSlot.innerHTML=authorBadgeHTML;meta.append(badgeSlot);}
+    var side=cards.node('span',undefined,'album-comment-side');side.append(date);
+    if(commentMenu){var moreSlot=cards.node('span',undefined,'comment-more-slot');moreSlot.innerHTML=commentMenu;side.append(moreSlot);}
+    meta.append(side);
     var body=cards.node('div',undefined,'comment-content');
     if(window.CommentMarkdown)body.innerHTML=window.CommentMarkdown.buildHtml(c.content,document.baseURI);
     else body.textContent=c.content;
@@ -94,10 +105,6 @@
     var actions=cards.node('div',undefined,'comment-foot');
     var clientHTML=window.GuestIdentity&&window.GuestIdentity.clientLabel?window.GuestIdentity.clientLabel(c):'';
     if(clientHTML){var clientSlot=cards.node('span',undefined,'comment-client-slot');clientSlot.innerHTML=clientHTML;actions.append(clientSlot);}
-    var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
-    if(encourage)actions.append(encourage);
-    var points=guestInfo?null:window.ShiguangPoints?.comment(c);
-    if(points)actions.append(points.button);
     var button=cards.node('button','回复','comment-reply-btn');button.type='button';
     button.onclick=function(){Discussion_SetReply(c);};
     actions.append(button);row.append(actions);

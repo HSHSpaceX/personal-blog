@@ -148,6 +148,13 @@
     var isGuest=!!item.guest;
     var encourage=!isGuest?window.Encouragements?.commentButton(item):null;
     var points=!isGuest?window.ShiguangPoints?.comment(item):null;
+    var commentMenu=window.GuestIdentity&&window.GuestIdentity.commentMenu?window.GuestIdentity.commentMenu({
+      editHref:item.own&&!item.legacy?'account.html?comment='+encodeURIComponent(item.id)+'#my-comments':'',
+      encourageId:encourage?item.id:'',
+      pointsId:points?item.id:'',
+      pointsLabel:item.nick||item.username||'',
+      pointsHidden:points?points.button.hidden:false
+    }):'';
     var guestAvatar=item.guest&&item.guest.avatarUrl?item.guest.avatarUrl:'';
     var avatar=guestAvatar||(item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
     var replies = (all || []).filter(function (entry) {
@@ -165,13 +172,11 @@
       (window.GuestIdentity && window.GuestIdentity.authorBadge ? window.GuestIdentity.authorBadge(item, owner) : '') +
       '<span>' + escapeHtml(item.time || '') + '</span>' +
       (item.status === 'pending' ? '<span>待审核</span>' : '') +
+      commentMenu +
       '</div>' +
       (item.parentNick ? '<p class="comment-parent-hint">回复 @' + escapeHtml(item.parentNick) + '</p>' : '') +
       '<div class="comment-content">' + (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content, document.baseURI) : '<p>' + escapeHtml(item.content) + '</p>') + '</div>' +
       '<div class="comment-foot">' + (window.GuestIdentity && window.GuestIdentity.clientLabel ? window.GuestIdentity.clientLabel(item) : '') + (window.CommentLikes && item.status === 'approved' && !item.legacy ? window.CommentLikes.button(String(item.id)) : '') +
-        (encourage?encourage.outerHTML:'') +
-        (points?points.button.outerHTML:'') +
-        (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
         '<button type="button" class="comment-reply-btn" data-mcreply="' + escapeHtml(item.id) + '" data-mcnick="' + escapeHtml(item.nick) + '">回复</button>' +
       '</div>' +
       (points?points.records.outerHTML:'') +

@@ -603,6 +603,55 @@
       '<span>' + Esc(text) + '</span></span>';
   }
 
+  /* 评论右上角「更多」三点菜单：把修改 / 鼓励 / 加分收进按钮，点击展开。 */
+  function CommentMenuHTML(options) {
+    options = options || {};
+    var items = '';
+    if (options.editHref) items += '<a class="comment-more-item" role="menuitem" rel="nofollow" href="' + Esc(options.editHref) + '">修改</a>';
+    if (options.encourageId) items += '<button type="button" class="comment-more-item" role="menuitem" data-encourage-kind="comment" data-encourage-id="' + Esc(options.encourageId) + '">鼓励</button>';
+    if (options.pointsId) items += '<button type="button" class="comment-more-item" role="menuitem" data-points-grant="comment" data-points-id="' + Esc(options.pointsId) + '" data-points-label="' + Esc(options.pointsLabel || '') + '" aria-haspopup="dialog" aria-label="为评论发放拾光分"' + (options.pointsHidden ? ' hidden' : '') + '>加分</button>';
+    if (!items) return '';
+    return '<span class="comment-more">' +
+      '<button type="button" class="comment-more-btn" aria-label="更多操作" title="更多操作" aria-haspopup="menu" aria-expanded="false">' +
+        '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>' +
+      '</button>' +
+      '<span class="comment-more-menu" role="menu" hidden>' + items + '</span>' +
+    '</span>';
+  }
+  function CloseCommentMenus(except) {
+    if (typeof document === 'undefined') return;
+    var menus = document.querySelectorAll('.comment-more-menu:not([hidden])');
+    for (var i = 0; i < menus.length; i++) {
+      var menu = menus[i];
+      if (except && menu.parentNode === except) continue;
+      menu.hidden = true;
+      var button = menu.parentNode && menu.parentNode.querySelector('.comment-more-btn');
+      if (button) button.setAttribute('aria-expanded', 'false');
+    }
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var toggle = target.closest('.comment-more-btn');
+      if (toggle) {
+        var wrap = toggle.closest('.comment-more');
+        var menu = wrap && wrap.querySelector('.comment-more-menu');
+        if (!menu) return;
+        var open = menu.hidden;
+        CloseCommentMenus(wrap);
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        return;
+      }
+      if (target.closest('.comment-more-item')) { CloseCommentMenus(); return; }
+      if (!target.closest('.comment-more')) CloseCommentMenus();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') CloseCommentMenus();
+    });
+  }
+
   window.GuestIdentity = {
     get: Get, ready: function () { return readyPromise || Promise.resolve(); }, identify: Identify, remember: Remember,
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
@@ -610,7 +659,7 @@
     mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar, uploadAvatar: UploadAvatar,
     setWebsite: SetWebsite, websiteOfAvatar: WebsiteHostFromAvatar,
     authorBadge: AuthorBadgeHTML, clientText: ClientText, clientLabel: ClientLabelHTML,
-    avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
+    commentMenu: CommentMenuHTML, avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();
 })();

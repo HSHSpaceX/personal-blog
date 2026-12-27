@@ -1429,6 +1429,13 @@
     /* 访客评论没有鼓励 / 加分按键（游客不能给评论鼓励，也没有拾光分）。 */
     var encourage = !isGuest ? window.Encouragements?.commentButton(item) : null;
     var points = !isGuest ? window.ShiguangPoints?.comment(item) : null;
+    var commentMenu = window.GuestIdentity && window.GuestIdentity.commentMenu ? window.GuestIdentity.commentMenu({
+      editHref: item.own && !item.legacy ? 'account.html?comment=' + encodeURIComponent(item.id) + '#my-comments' : '',
+      encourageId: encourage ? item.id : '',
+      pointsId: points ? item.id : '',
+      pointsLabel: item.nick || item.username || '',
+      pointsHidden: points ? points.button.hidden : false
+    }) : '';
     var guestAvatar = item.guest && item.guest.avatarUrl ? item.guest.avatarUrl : '';
     var avatarSrc = guestAvatar || (item.avatar && /^(https:\/\/|assets\/guest-avatars\/)/.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
     return '' +
@@ -1445,6 +1452,7 @@
           (window.GuestIdentity && window.GuestIdentity.authorBadge ? window.GuestIdentity.authorBadge(item, author) : '') +
           '<span class="comment-time">' + escapeHtml(item.time || '') + '</span>' +
           (item.status === 'pending' ? '<span class="comment-pending">待审核</span>' : '') +
+          commentMenu +
         '</div>' +
         '<div class="comment-content">' +
           (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content) : '<p>' + escapeHtml(item.content) + '</p>') +
@@ -1452,9 +1460,6 @@
         '<div class="comment-foot">' +
           (window.GuestIdentity && window.GuestIdentity.clientLabel ? window.GuestIdentity.clientLabel(item) : '') +
           (item.status === 'approved' && !item.legacy ? CommentLikes.button(String(item.id)) : '') +
-          (encourage ? encourage.outerHTML : '') +
-          (points ? points.button.outerHTML : '') +
-          (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
           (!item.legacy ? '<button type="button" class="comment-reply-btn" data-reply-id="' + escapeHtml(item.id) + '">回复</button>' : '') +
         '</div>' +
         (points ? points.records.outerHTML : '') +

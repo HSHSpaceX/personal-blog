@@ -92,8 +92,9 @@ test('article share and virtual encouragement render a safe, dated capsule after
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await capsule.scrollIntoViewIfNeeded();
     await screenshot(page,'article-encouragement-dark');
-    await page.locator('.comment-list .action-icon').first().waitFor();
-    assert.match(await page.locator('.comment-list .action-icon').first().evaluate(node=>getComputedStyle(node).filter),/invert/);
+    await page.locator('.comment-list .comment-more-btn').first().waitFor();
+    await page.locator('.comment-list .comment-more-btn').first().click();
+    await page.locator('.comment-list .comment-more-item').filter({hasText:'修改'}).first().waitFor();
   });
 });
 
@@ -158,9 +159,13 @@ test('compact album, moment and comment buttons share the article icons and use 
 
     async function give(button,kind,id,reason) {
       await button.waitFor();
-      assert.equal((await button.innerText()).trim(),'');
-      const box=await button.boundingBox();assert.ok(box.width<=38&&box.height<=38);
-      const stamp=await button.locator('.coin-icon').boundingBox();assert.ok(stamp.width>12&&stamp.height>12);
+      if (await button.evaluate(node=>node.classList.contains('comment-more-item'))) {
+        assert.equal((await button.innerText()).trim(),'鼓励');
+      } else {
+        assert.equal((await button.innerText()).trim(),'');
+        const box=await button.boundingBox();assert.ok(box.width<=38&&box.height<=38);
+        const stamp=await button.locator('.coin-icon').boundingBox();assert.ok(stamp.width>12&&stamp.height>12);
+      }
       await button.click();
       const modal=page.locator('#postEncourageDialog');
       assert.equal(await modal.isVisible(),true);
@@ -197,7 +202,9 @@ test('compact album, moment and comment buttons share the article icons and use 
     await page.locator('#albumActions [data-encourage-kind]').click();
     await page.locator('#coinDialogList').getByText('照片的光线很舒服').waitFor();
     await page.keyboard.press('Escape');
-    await give(page.locator('#communityDiscussion [data-encourage-kind="comment"]'),'comment',comment,'图册留言也能收到鼓励');
+    const galleryComment=page.locator('#communityDiscussion .comment-item').filter({hasText:'图册讨论'});
+    await galleryComment.locator('.comment-more-btn').click();
+    await give(galleryComment.locator('[data-encourage-kind="comment"]'),'comment',comment,'图册留言也能收到鼓励');
     await page.setViewportSize({width:1120,height:810});
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await screenshot(page,'gallery-album-light');
@@ -212,12 +219,16 @@ test('compact album, moment and comment buttons share the article icons and use 
     assert.equal(await shareMask(card.locator('.share-icon')),mask);
     await give(card.locator('[data-encourage-kind="moment"]'),'moment','item:'+moment,'动态也收到鼓励');
     await card.getByRole('button',{name:'评论这条动态'}).click();
-    await card.locator('[data-encourage-kind="comment"]').waitFor();
-    assert.equal(await card.locator('[data-encourage-kind="comment"]').count(),1);
+    const momentComment=card.locator('.moment-comment-item').filter({hasText:'公开留言'});
+    await momentComment.locator('.comment-more-btn').waitFor();
+    await momentComment.locator('.comment-more-btn').click();
+    assert.equal(await momentComment.locator('[data-encourage-kind="comment"]').count(),1);
     assert.equal(await noOverflow(),true);
     await page.goto(base+'/about.html');
     await page.evaluate(()=>{window.__actor=null;document.dispatchEvent(new Event('blog-auth-change'));});
-    await page.locator('#commentList [data-encourage-kind="comment"]').click();
+    const aboutComment=page.locator('#commentList .comment-item').filter({hasText:'公开留言'});
+    await aboutComment.locator('.comment-more-btn').click();
+    await aboutComment.locator('[data-encourage-kind="comment"]').click();
     await page.getByRole('link',{name:'登录后鼓励'}).waitFor();
     assert.equal(await page.locator('#postEncourageForm').isHidden(),true);
     assert.equal(await page.locator('#coinDialogList .encouragement-card').count(),1);

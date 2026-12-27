@@ -114,7 +114,9 @@ test('Chromium points controls follow admin auth and render escaped article, alb
     await dialog.getByText('已发放 2 拾光分。').waitFor();
     await page.keyboard.press('Escape');
     await page.locator('#albumPoints').getByText('冬日图册').waitFor();
-    const commentButton=page.locator('#communityDiscussion [data-points-grant="comment"]');
+    const galleryComment=page.locator('#communityDiscussion .comment-item').filter({hasText:'图册讨论'});
+    await galleryComment.locator('.comment-more-btn').click();
+    const commentButton=galleryComment.locator('[data-points-grant="comment"]');
     await Points_Give(page,commentButton,1,'图册评论有帮助');
     await dialog.getByText('已发放 1 拾光分。').waitFor();
     await page.keyboard.press('Escape');
