@@ -73,13 +73,35 @@ function CleanWebsite(value) {
     !/^[0-9.]+$/.test(site) && site.length >= 4 && site.length <= 120;
   return valid ? site : '';
 }
-async function InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website) {
+/* 从 User-Agent 解析操作系统 / 浏览器（访客评论显示「发自 OS · 浏览器」）。 */
+function DetectClient(ua) {
+  const text = String(ua || '');
+  let os = '其他';
+  if (/HarmonyOS|OpenHarmony/i.test(text)) os = '鸿蒙';
+  else if (/iPhone|iPad|iPod/i.test(text)) os = 'iOS';
+  else if (/Android/i.test(text)) os = 'Android';
+  else if (/Windows NT|Windows/i.test(text)) os = 'Windows';
+  else if (/CrOS/i.test(text)) os = 'ChromeOS';
+  else if (/Macintosh|Mac OS X/i.test(text)) os = 'macOS';
+  else if (/Linux/i.test(text)) os = 'Linux';
+  let browser = '其他';
+  if (/Edg(e|A|iOS)?\//.test(text) || /Edge\//.test(text)) browser = 'Edge';
+  else if (/SamsungBrowser\//i.test(text)) browser = 'Samsung';
+  else if (/OPR\/|Opera[ /]/i.test(text)) browser = 'Opera';
+  else if (/Firefox\/|FxiOS\//i.test(text)) browser = 'Firefox';
+  else if (/MicroMessenger\//i.test(text)) browser = '微信';
+  else if (/MQQBrowser/i.test(text)) browser = 'QQ浏览器';
+  else if (/Chrome\/|CriOS\//.test(text)) browser = 'Chrome';
+  else if (/Safari\//.test(text) && /Version\//.test(text)) browser = 'Safari';
+  return { os: os.slice(0, 24), browser: browser.slice(0, 24) };
+}
+async function InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website, clientOs, clientBrowser) {
   let response;
   try {
     response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/community_guest_comment`, {
       method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { ...PublicHeaders(), 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ p_slug: slug, p_nick: nick, p_email: email, p_token: token || null, p_content: content, p_parent_id: parentId || null, p_avatar: avatar, p_website: website })
+      body: JSON.stringify({ p_slug: slug, p_nick: nick, p_email: email, p_token: token || null, p_content: content, p_parent_id: parentId || null, p_avatar: avatar, p_website: website, p_client_os: clientOs || null, p_client_browser: clientBrowser || null })
     });
   } catch { return { code: GENERIC_ERROR }; }
   const payload = await response.json().catch(() => null);
@@ -115,7 +137,8 @@ export async function onRequest({ request, env }) {
   if (!token && !nick) return Reply(400, { code: 'name_required' });
   if (!token && !email) return Reply(400, { code: 'email_invalid' });
 
-  const result = await InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website).catch(() => ({ code: GENERIC_ERROR }));
+  const client = DetectClient(request.headers.get('User-Agent') || '');
+  const result = await InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website, client.os, client.browser).catch(() => ({ code: GENERIC_ERROR }));
   if (result.code) {
     const status = result.code === 'comment_unavailable' ? 503 : 400;
     return Reply(status, { code: result.code });

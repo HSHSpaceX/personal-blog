@@ -34,16 +34,22 @@
     function clearReply(){reply=null;replyBanner.hidden=true;replyBanner.replaceChildren();}
     function setReplyTo(c){reply=c.id;var nick=c.guest_name||c.display_name||c.username||'读者';if(window.GuestIdentity&&window.GuestIdentity.replyBannerHTML)replyBanner.innerHTML=window.GuestIdentity.replyBannerHTML(nick,'');else replyBanner.textContent='回复 @'+nick;replyBanner.hidden=false;var ta=slot.querySelector('form textarea');if(ta)ta.focus();}
     replyBanner.addEventListener('click',function(event){if(event.target.closest('.comment-reply-cancel')){clearReply();var ta=slot.querySelector('form textarea');if(ta)ta.focus();}});
+    var owner={username:'hshspacex',displayName:'HSH(站长)',avatarUrl:'assets/icon.jpg'};
+    if(window.COMMUNITY_PUBLIC&&Array.isArray(window.COMMUNITY_PUBLIC.items)){var ci=window.COMMUNITY_PUBLIC.items.filter(function(i){return i.id===item;})[0];if(ci&&ci.author)owner={username:ci.author.username||'',displayName:ci.author.display_name||'',avatarUrl:ci.author.avatar_url||''};}
     result.data.forEach(function(c){
       var guestInfo=c.guest_id?true:false;
       var row=node('article',undefined,'public-content-card');
       row.appendChild(guestAuthorRow(c)||cards.author(c));
+      var authorBadgeHTML=window.GuestIdentity&&window.GuestIdentity.authorBadge?window.GuestIdentity.authorBadge(c,owner):'';
+      if(authorBadgeHTML){var badgeSlot=node('span',undefined,'author-badge-slot');badgeSlot.innerHTML=authorBadgeHTML;row.appendChild(badgeSlot);}
       row.appendChild(node('p',c.created_at.slice(0,10),'muted'));
       var contentEl=node('div',undefined,'public-text comment-body');
       if(window.CommentMarkdown){contentEl.innerHTML=window.CommentMarkdown.buildHtml(c.content,document.baseURI);}else{contentEl.textContent=c.content;}
       row.appendChild(contentEl);
       if(c.parent_id)row.appendChild(node('p','回复评论','muted'));
       var actions=node('div',undefined,'comment-foot');
+      var clientHTML=window.GuestIdentity&&window.GuestIdentity.clientLabel?window.GuestIdentity.clientLabel(c):'';
+      if(clientHTML){var clientSlot=node('span',undefined,'comment-client-slot');clientSlot.innerHTML=clientHTML;actions.appendChild(clientSlot);}
       var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
       if(encourage)actions.appendChild(encourage);
       var points=guestInfo?null:window.ShiguangPoints?.comment(c);

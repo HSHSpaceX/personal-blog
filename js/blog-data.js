@@ -5,6 +5,28 @@
   function Backend_FormatError(error) { return error && (['PGRST202','PGRST205','42883','42P01'].includes(error.code) || /Could not find (?:the function|the table).*schema cache/i.test(error.message||'')) ? '当前 Supabase 环境缺少所需表或 RPC，请站长核对项目配置、执行 migrations 并刷新 schema cache。操作未完成。' : error.message; }
   function value(result) { if (result.error) {var error=new Error(Backend_FormatError(result.error));error.code=result.error.code;throw error;} return result.data; }
   function requireLogin() { return auth.requireUser().id; }
+  /* 从 User-Agent 解析操作系统 / 浏览器（评论卡片左下角「发自 OS · 浏览器」）。 */
+  function DetectClient(ua) {
+    var text = String(ua != null ? ua : (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '');
+    var os = '其他';
+    if (/HarmonyOS|OpenHarmony/i.test(text)) os = '鸿蒙';
+    else if (/iPhone|iPad|iPod/i.test(text)) os = 'iOS';
+    else if (/Android/i.test(text)) os = 'Android';
+    else if (/Windows NT|Windows/i.test(text)) os = 'Windows';
+    else if (/CrOS/i.test(text)) os = 'ChromeOS';
+    else if (/Macintosh|Mac OS X/i.test(text)) os = 'macOS';
+    else if (/Linux/i.test(text)) os = 'Linux';
+    var browser = '其他';
+    if (/Edg(e|A|iOS)?\//.test(text) || /Edge\//.test(text)) browser = 'Edge';
+    else if (/SamsungBrowser\//i.test(text)) browser = 'Samsung';
+    else if (/OPR\/|Opera[ /]/i.test(text)) browser = 'Opera';
+    else if (/Firefox\/|FxiOS\//i.test(text)) browser = 'Firefox';
+    else if (/MicroMessenger\//i.test(text)) browser = '微信';
+    else if (/MQQBrowser/i.test(text)) browser = 'QQ浏览器';
+    else if (/Chrome\/|CriOS\//.test(text)) browser = 'Chrome';
+    else if (/Safari\//.test(text) && /Version\//.test(text)) browser = 'Safari';
+    return { os: os.slice(0, 24), browser: browser.slice(0, 24) };
+  }
   function normalizeComment(row, profiles, guests) {
     var profile = row.user_id && profiles[row.user_id];
     var author = row.guest_author_id && guests && guests[row.guest_author_id];
@@ -21,7 +43,8 @@
       avatar: author && author.avatar_url ? author.avatar_url : (profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url)),
       time: row.created_at.slice(0, 10), content: row.content, status: row.status,
       own: !!(auth.user() && row.user_id === auth.user().id),
-      guest: guest, guestId: author ? author.id : null
+      guest: guest, guestId: author ? author.id : null,
+      clientOs: row.client_os || '', clientBrowser: row.client_browser || ''
     };
   }
   /* 访客作者资料（公开列：不含邮箱/token）。旧库或测试桩没有该表时静默为空。 */
@@ -66,7 +89,7 @@
     }
     var rows = [], size = 200, page;
     do {
-      var query = client.from('comments').select('id,post_slug,parent_id,user_id,legacy_author_name,guest_author_id,created_at,content,status')
+      var query = client.from('comments').select('id,post_slug,parent_id,user_id,legacy_author_name,guest_author_id,created_at,content,status,client_os,client_browser')
         .eq('post_slug', slug).in('status', onlyApproved ? ['approved'] : ['approved', 'pending'])
         .order('created_at', { ascending: true }).order('id', { ascending: true });
       page = value(await query.range(rows.length, rows.length + size - 1));
@@ -82,7 +105,8 @@
     var id = requireLogin();
     if (actor && actor.id !== id) throw new Error('登录账号已变化，请重新提交。');
     var status = typeof auth.isAdmin === 'function' && auth.isAdmin() ? 'approved' : 'pending';
-    return value(await db().from('comments').insert({ post_slug: slug, content: content, parent_id: parentId || null, user_id: id, status: status }).select().single());
+    var client = DetectClient();
+    return value(await db().from('comments').insert({ post_slug: slug, content: content, parent_id: parentId || null, user_id: id, status: status, client_os: client.os, client_browser: client.browser }).select().single());
   }
   /* 访客评论（全站开放，无需登录）：走同源 Pages Function（/api/guest-comment）。
    * 访客要么提供名字 + 邮箱（不设置头像），要么带着 GitHub 关联拿到的访客 token；
@@ -145,7 +169,7 @@
     if (!auth.configured()) return [];
     var size = Number(limit) || 9;
     var rows = value(await db().from('comments')
-      .select('id,post_slug,user_id,legacy_author_name,guest_author_id,created_at,content,status').eq('status', 'approved')
+      .select('id,post_slug,user_id,legacy_author_name,guest_author_id,created_at,content,status,client_os,client_browser').eq('status', 'approved')
       .order('created_at', { ascending: false }).limit(size));
     var profiles = await Comment_Profiles(db(), rows);
     var guests = await Comment_Guests(db(), rows);

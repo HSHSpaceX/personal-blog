@@ -18,6 +18,8 @@
    document.getElementById('albumView').append(slot);
   }
   slot.hidden=false;
+  var owner={username:'hshspacex',displayName:'HSH(站长)',avatarUrl:'assets/icon.jpg'};
+  if(window.COMMUNITY_PUBLIC&&Array.isArray(window.COMMUNITY_PUBLIC.items)){var ci=window.COMMUNITY_PUBLIC.items.filter(function(i){return i.id===id;})[0];if(ci&&ci.author)owner={username:ci.author.username||'',displayName:ci.author.display_name||'',avatarUrl:ci.author.avatar_url||''};}
   var title=cards.node('h2','评论与回复','comments-title');
   var list=cards.node('div',undefined,'comment-list');
   var paging=cards.node('div',undefined,'album-discussion-paging');
@@ -82,12 +84,16 @@
      if(window.GuestIdentity){var guestBadges=cards.node('span',undefined,'guest-badges');guestBadges.innerHTML=window.GuestIdentity.cardHTML(guestInfo)+window.GuestIdentity.levelHTML();guestAuthor.appendChild(guestBadges);}
      meta.append(guestAuthor,date);
     }else meta.append(cards.author(c),date);
+    var authorBadgeHTML=window.GuestIdentity&&window.GuestIdentity.authorBadge?window.GuestIdentity.authorBadge(c,owner):'';
+    if(authorBadgeHTML){var badgeSlot=cards.node('span',undefined,'author-badge-slot');badgeSlot.innerHTML=authorBadgeHTML;meta.insertBefore(badgeSlot,date);}
     var body=cards.node('div',undefined,'comment-content');
     if(window.CommentMarkdown)body.innerHTML=window.CommentMarkdown.buildHtml(c.content,document.baseURI);
     else body.textContent=c.content;
     if(c.parent_id)row.append(meta,cards.node('p','回复评论','comment-parent-hint'),body);
     else row.append(meta,body);
     var actions=cards.node('div',undefined,'comment-foot');
+    var clientHTML=window.GuestIdentity&&window.GuestIdentity.clientLabel?window.GuestIdentity.clientLabel(c):'';
+    if(clientHTML){var clientSlot=cards.node('span',undefined,'comment-client-slot');clientSlot.innerHTML=clientHTML;actions.append(clientSlot);}
     var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
     if(encourage)actions.append(encourage);
     var points=guestInfo?null:window.ShiguangPoints?.comment(c);

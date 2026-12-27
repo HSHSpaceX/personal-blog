@@ -580,12 +580,37 @@
     return api;
   }
 
+  /* 「作者」徽标：当评论者是该内容的作者时，显示在等级标识右侧（带作者头像图标）。 */
+  function AuthorBadgeHTML(item, author) {
+    if (!item || !author || item.guest) return '';
+    var same = false;
+    if (item.username && author.username) same = String(item.username).toLowerCase() === String(author.username).toLowerCase();
+    else if (item.nick && author.displayName) same = item.nick === author.displayName;
+    if (!same && author.username === 'hshspacex' && (item.username === 'hshspacex' || item.nick === 'HSH(站长)')) same = true;
+    if (!same) return '';
+    var avatar = author.avatarUrl && /^(https:\/\/|assets\/)/.test(author.avatarUrl) ? author.avatarUrl : 'assets/icon.jpg';
+    return '<span class="author-badge" title="作者回复"><img class="author-badge-icon" src="' + Esc(avatar) + '" alt="" loading="lazy" decoding="async"><span>作者</span></span>';
+  }
+  function ClientText(item) {
+    var os = item && (item.clientOs || ''), browser = item && (item.clientBrowser || '');
+    if (!os && !browser) return '';
+    return '发自 ' + (os || browser) + (os && browser ? ' · ' + browser : '');
+  }
+  function ClientLabelHTML(item) {
+    var text = ClientText(item);
+    if (!text) return '';
+    return '<span class="comment-client" title="发表这条评论的操作系统 / 浏览器">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>' +
+      '<span>' + Esc(text) + '</span></span>';
+  }
+
   window.GuestIdentity = {
     get: Get, ready: function () { return readyPromise || Promise.resolve(); }, identify: Identify, remember: Remember,
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
     consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML,
     mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar, uploadAvatar: UploadAvatar,
     setWebsite: SetWebsite, websiteOfAvatar: WebsiteHostFromAvatar,
+    authorBadge: AuthorBadgeHTML, clientText: ClientText, clientLabel: ClientLabelHTML,
     avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();

@@ -1414,7 +1414,17 @@
   /* 其它评论界面（如动态页）复用同一套访客卡片 / V0 等级标记。 */
   window.BlogCommentUI = { guestCard: GuestCardHTML, guestLevel: GuestLevelHTML };
 
-  function renderComment(item) {
+  /* 当前评论区的「内容作者」：社区投稿取快照里的作者，其余（文章/关于/友链/动态/图册）默认站长。 */
+  function Content_AuthorForSlug(slug) {
+    var owner = { username: 'hshspacex', displayName: 'HSH(站长)', avatarUrl: 'assets/icon.jpg' };
+    if (slug && slug.indexOf('community-') === 0 && window.COMMUNITY_PUBLIC && Array.isArray(window.COMMUNITY_PUBLIC.items)) {
+      var item = window.COMMUNITY_PUBLIC.items.filter(function (entry) { return entry.id === slug.slice(10); })[0];
+      if (item && item.author) return { username: item.author.username || '', displayName: item.author.display_name || '', avatarUrl: item.author.avatar_url || '' };
+    }
+    return owner;
+  }
+
+  function renderComment(item, author) {
     var isGuest = !!item.guest;
     /* 访客评论没有鼓励 / 加分按键（游客不能给评论鼓励，也没有拾光分）。 */
     var encourage = !isGuest ? window.Encouragements?.commentButton(item) : null;
@@ -1432,6 +1442,7 @@
               : '<strong>' + escapeHtml(item.nick) + '</strong>')) +
           (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
           GuestCardHTML(item) + GuestLevelHTML(item) +
+          (window.GuestIdentity && window.GuestIdentity.authorBadge ? window.GuestIdentity.authorBadge(item, author) : '') +
           '<span class="comment-time">' + escapeHtml(item.time || '') + '</span>' +
           (item.status === 'pending' ? '<span class="comment-pending">待审核</span>' : '') +
         '</div>' +
@@ -1439,6 +1450,7 @@
           (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content) : '<p>' + escapeHtml(item.content) + '</p>') +
         '</div>' +
         '<div class="comment-foot">' +
+          (window.GuestIdentity && window.GuestIdentity.clientLabel ? window.GuestIdentity.clientLabel(item) : '') +
           (item.status === 'approved' && !item.legacy ? CommentLikes.button(String(item.id)) : '') +
           (encourage ? encourage.outerHTML : '') +
           (points ? points.button.outerHTML : '') +
@@ -1449,7 +1461,7 @@
       '</div>';
   }
 
-  function Comment_RenderThreads(rows, expanded) {
+  function Comment_RenderThreads(rows, expanded, author) {
     var known = new Set(rows.map(function (item) { return item.id; }));
     var children = new Map(), roots = [];
     rows.forEach(function (item) {
@@ -1461,7 +1473,7 @@
     function renderTree(item) {
       if (shown.has(item.id)) return '';
       shown.add(item.id);
-      var html = renderComment(item), replies = children.get(item.id);
+      var html = renderComment(item, author), replies = children.get(item.id);
       if (replies && replies.length) {
         var open = expanded.has(item.id);
         var label = open ? '收起回复' : '展开 ' + replies.length + ' 条回复';
@@ -1700,7 +1712,7 @@
       setStatus(status, '已恢复 ' + store.describe(record) + ' 未发送的评论。');
     }
     function Comment_Render() {
-      listEl.innerHTML = rows.length ? Comment_RenderThreads(rows, expanded) : loaded ? '<p class="empty-state">还没有评论，写下第一条吧。</p>' : '';
+      listEl.innerHTML = rows.length ? Comment_RenderThreads(rows, expanded, Content_AuthorForSlug(slug)) : loaded ? '<p class="empty-state">还没有评论，写下第一条吧。</p>' : '';
       /* 评论异步渲染：带 #comment-<id> 锚点进入时，渲染完成后手动定位到该条评论。 */
       if (/^#comment-/.test(location.hash)) {
         var anchorEl = document.getElementById(location.hash.slice(1));

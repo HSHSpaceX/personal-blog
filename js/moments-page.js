@@ -144,7 +144,7 @@
     } catch (error) { /* Keep the last counts until the next refresh. */ }
   }
 
-  function commentItemHtml(item, all) {
+  function commentItemHtml(item, all, owner) {
     var isGuest=!!item.guest;
     var encourage=!isGuest?window.Encouragements?.commentButton(item):null;
     var points=!isGuest?window.ShiguangPoints?.comment(item):null;
@@ -162,12 +162,13 @@
           : '<strong>' + escapeHtml(item.nick) + '</strong>')) +
       (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
       (window.BlogCommentUI ? window.BlogCommentUI.guestCard(item) + window.BlogCommentUI.guestLevel(item) : '') +
+      (window.GuestIdentity && window.GuestIdentity.authorBadge ? window.GuestIdentity.authorBadge(item, owner) : '') +
       '<span>' + escapeHtml(item.time || '') + '</span>' +
       (item.status === 'pending' ? '<span>待审核</span>' : '') +
       '</div>' +
       (item.parentNick ? '<p class="comment-parent-hint">回复 @' + escapeHtml(item.parentNick) + '</p>' : '') +
       '<div class="comment-content">' + (window.CommentMarkdown ? window.CommentMarkdown.buildHtml(item.content, document.baseURI) : '<p>' + escapeHtml(item.content) + '</p>') + '</div>' +
-      '<div class="comment-foot">' + (window.CommentLikes && item.status === 'approved' && !item.legacy ? window.CommentLikes.button(String(item.id)) : '') +
+      '<div class="comment-foot">' + (window.GuestIdentity && window.GuestIdentity.clientLabel ? window.GuestIdentity.clientLabel(item) : '') + (window.CommentLikes && item.status === 'approved' && !item.legacy ? window.CommentLikes.button(String(item.id)) : '') +
         (encourage?encourage.outerHTML:'') +
         (points?points.button.outerHTML:'') +
         (item.own&&!item.legacy?'<a class="btn" aria-label="编辑我的评论" rel="nofollow" href="account.html?comment='+encodeURIComponent(item.id)+'#my-comments"><img class="action-icon" src="assets/edit-line-256.png" alt="" aria-hidden="true"></a>':'') +
@@ -175,7 +176,7 @@
       '</div>' +
       (points?points.records.outerHTML:'') +
       (replies.length ? '<button type="button" class="comment-collapse-toggle" data-collapsed="true">展开 ' + replies.length + ' 条回复</button><div class="comment-replies" hidden>' + replies.map(function (reply) {
-        return commentItemHtml(reply, all);
+        return commentItemHtml(reply, all, owner);
       }).join('') + '</div>' : '') +
     '</div>';
   }
@@ -198,8 +199,10 @@
     commentCounts[id] = data.length;
     var visibleIds = new Set(data.map(function (entry) { return entry.id; }));
     var items = data.filter(function (entry) { return !visibleIds.has(entry.parentId); });
+    var moment = Moment_Visible().filter(function (m) { return m.id === id; })[0];
+    var owner = moment && moment.author_profile ? { username: moment.author_profile.username || '', displayName: moment.author_profile.display_name || '', avatarUrl: moment.author_profile.avatar_url || '' } : { username: 'hshspacex', displayName: 'HSH(站长)', avatarUrl: 'assets/icon.jpg' };
     panel.innerHTML = '<div class="moment-comment-list">' +
-      (items.length ? items.map(function (entry) { return commentItemHtml(entry, data); }).join('') : '<p class="empty-state">还没有评论。</p>') +
+      (items.length ? items.map(function (entry) { return commentItemHtml(entry, data, owner); }).join('') : '<p class="empty-state">还没有评论。</p>') +
       '</div><form class="moment-comment-form" data-moment-form="' + escapeHtml(id) + '">' +
       '<textarea name="content" rows="2" maxlength="2000" placeholder="写下评论（支持 Markdown）…"></textarea>' +
       '<div class="moment-comment-foot"><span class="status-line"></span><button class="comment-submit" type="submit">评论</button></div></form>';
