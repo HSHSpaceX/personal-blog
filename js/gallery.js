@@ -113,11 +113,9 @@
     document.title=album.title+' - 拾光手记';
     Gallery_Metadata(album);
 
-    if(album.visibility!=='private'){
-      var encourage=window.Encouragements;
-      if(encourage)actions.append(encourage.shareButton(albumURL(album),album.title,'分享这本图册'),encourage.contentButton('album',album));
-      actions.hidden=!encourage&&!(album.community&&window.PublicCards);
-    }
+    var encourage=album.visibility==='private'?null:window.Encouragements;
+    if(encourage)actions.append(encourage.shareButton(albumURL(album),album.title,'分享这本图册'));
+    if(album.visibility!=='private')actions.hidden=!encourage&&!(album.community&&window.PublicCards);
     var grid = $('photoGrid');
     grid.innerHTML = album.photos.map(function (photo, index) {
       return '<figure class="photo-item">' +
@@ -128,6 +126,29 @@
     }).join('');
     if(!album.photos.length)grid.innerHTML='<p class="empty-state">暂无照片。</p>';
     window.ShiguangPoints?.showAlbum(album,actions,grid);
+    var pointsButton=null;
+    Array.prototype.slice.call(actions.children).forEach(function(child){
+      if(child.dataset&&child.dataset.pointsGrant==='album'){pointsButton=child;child.remove();}
+    });
+    if(album.visibility!=='private'&&encourage){
+      var target=album.community?'item:'+album.id:String(album.id);
+      if(!pointsButton&&window.ShiguangPoints?.albumButton)pointsButton=window.ShiguangPoints.albumButton(album);
+      var menuHTML=window.GuestIdentity&&window.GuestIdentity.commentMenu?window.GuestIdentity.commentMenu({
+        encourageKind:'album',
+        encourageId:target,
+        pointsKind:'album',
+        pointsId:pointsButton?target:'',
+        pointsLabel:album.title,
+        pointsHidden:pointsButton?pointsButton.hidden:true
+      }):'';
+      var menuWrap=null;
+      if(menuHTML){menuWrap=document.createElement('span');menuWrap.innerHTML=menuHTML;}
+      if(menuWrap&&menuWrap.firstElementChild){actions.append(menuWrap.firstElementChild);}
+      else{
+        actions.append(encourage.contentButton('album',album));
+        if(pointsButton)actions.append(pointsButton);
+      }
+    }
     window.CommunityDiscussion?.show(album.community?album.id:null,actions);
   }
 

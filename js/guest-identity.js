@@ -603,15 +603,18 @@
       '<span>' + Esc(text) + '</span></span>';
   }
 
-  /* 评论右上角「更多」三点菜单：把修改 / 鼓励 / 加分收进按钮，点击展开。 */
+  /* 右上角「更多」三点菜单：把修改 / 鼓励 / 加分收进按钮，点击展开。评论、图册、动态共用。 */
   function CommentMenuHTML(options) {
     options = options || {};
+    var encourageKind = options.encourageKind || 'comment';
+    var pointsKind = options.pointsKind || 'comment';
+    var kindLabels = { article: '文章', album: '图册', moment: '动态', comment: '评论' };
     var items = '';
     if (options.editHref) items += '<a class="comment-more-item" role="menuitem" rel="nofollow" href="' + Esc(options.editHref) + '">修改</a>';
-    if (options.encourageId) items += '<button type="button" class="comment-more-item" role="menuitem" data-encourage-kind="comment" data-encourage-id="' + Esc(options.encourageId) + '">鼓励</button>';
-    if (options.pointsId) items += '<button type="button" class="comment-more-item" role="menuitem" data-points-grant="comment" data-points-id="' + Esc(options.pointsId) + '" data-points-label="' + Esc(options.pointsLabel || '') + '" aria-haspopup="dialog" aria-label="为评论发放拾光分"' + (options.pointsHidden ? ' hidden' : '') + '>加分</button>';
+    if (options.encourageId) items += '<button type="button" class="comment-more-item" role="menuitem" data-encourage-kind="' + Esc(encourageKind) + '" data-encourage-id="' + Esc(options.encourageId) + '">鼓励</button>';
+    if (options.pointsId) items += '<button type="button" class="comment-more-item" role="menuitem" data-points-grant="' + Esc(pointsKind) + '" data-points-id="' + Esc(options.pointsId) + '" data-points-label="' + Esc(options.pointsLabel || '') + '" aria-haspopup="dialog" aria-label="' + Esc(options.pointsAriaLabel || ('为' + (kindLabels[pointsKind] || '内容') + '发放拾光分')) + '"' + (options.pointsHidden ? ' hidden' : '') + '>加分</button>';
     if (!items) return '';
-    return '<span class="comment-more">' +
+    return '<span class="comment-more content-more">' +
       '<button type="button" class="comment-more-btn" aria-label="更多操作" title="更多操作" aria-haspopup="menu" aria-expanded="false">' +
         '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>' +
       '</button>' +

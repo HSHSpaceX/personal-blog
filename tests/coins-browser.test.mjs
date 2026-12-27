@@ -198,7 +198,9 @@ test('compact album, moment and comment buttons share the article icons and use 
     assert.equal(await shareMask(page.locator('#albumActions .share-icon')),mask);
     await page.getByRole('button',{name:'分享这本图册'}).click();
     assert.match(await page.evaluate(()=>window.copiedLink),/gallery\.html\?community=/);
+    await page.locator('#albumActions .comment-more-btn').click();
     await give(page.locator('#albumActions [data-encourage-kind="album"]'),'album','item:'+album,'照片的光线很舒服');
+    await page.locator('#albumActions .comment-more-btn').click();
     await page.locator('#albumActions [data-encourage-kind]').click();
     await page.locator('#coinDialogList').getByText('照片的光线很舒服').waitFor();
     await page.keyboard.press('Escape');
@@ -210,6 +212,7 @@ test('compact album, moment and comment buttons share the article icons and use 
     await screenshot(page,'gallery-album-light');
     await page.setViewportSize({width:375,height:812});
     await page.locator('#themeToggle').click();
+    await page.locator('#albumActions .comment-more-btn').click();
     await page.locator('#albumActions [data-encourage-kind]').click();
     await page.locator('#coinDialogList .encouragement-card').waitFor();
     await screenshot(page,'gallery-encouragement-dark');
@@ -217,6 +220,7 @@ test('compact album, moment and comment buttons share the article icons and use 
     await page.goto(base+'/moments.html#community-'+moment);
     const card=page.locator('#community-'+moment);await card.waitFor();
     assert.equal(await shareMask(card.locator('.share-icon')),mask);
+    await card.locator('.moment-actions .comment-more-btn').click();
     await give(card.locator('[data-encourage-kind="moment"]'),'moment','item:'+moment,'动态也收到鼓励');
     await card.getByRole('button',{name:'评论这条动态'}).click();
     const momentComment=card.locator('.moment-comment-item').filter({hasText:'公开留言'});

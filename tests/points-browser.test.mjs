@@ -110,6 +110,7 @@ test('Chromium points controls follow admin auth and render escaped article, alb
     const albumButton=page.locator('#albumActions [data-points-grant="album"]');
     assert.equal(await albumButton.isVisible(),false);
     await page.evaluate(()=>{window.__admin=true;document.dispatchEvent(new Event('blog-auth-change'));});
+    await page.locator('#albumActions .comment-more-btn').click();
     await Points_Give(page,albumButton,2,'冬日图册');
     await dialog.getByText('已发放 2 拾光分。').waitFor();
     await page.keyboard.press('Escape');

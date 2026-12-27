@@ -7794,3 +7794,14 @@ a.guest-card-site:hover {
 .public-content-card { position: relative; }
 .public-content-card:has(> .public-comment-more) { padding-right: 54px; }
 .public-comment-more { position: absolute; top: 12px; right: 14px; }
+
+/* 图册 / 动态操作区：鼓励与加分也收进三点菜单（2026-12-27） */
+.album-view-actions .comment-more-btn,
+.moment-actions .comment-more-btn {
+  width: 34px;
+  height: 34px;
+  border-color: var(--glass-border);
+  background: var(--control-background, var(--glass-control));
+}
+.album-view-actions .comment-more-menu,
+.moment-actions .comment-more-menu { min-width: 104px; }
