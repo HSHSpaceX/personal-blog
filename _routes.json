@@ -7,6 +7,7 @@
     "/api/guest-comment",
     "/api/guest-auth/*",
     "/api/guest-favicon",
+    "/api/guest-site",
     "/api/guest-mail"
   ],
   "exclude": []

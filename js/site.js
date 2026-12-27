@@ -1398,10 +1398,10 @@
       var card = '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>' +
         '<span>' + escapeHtml(hint) + '</span></span>';
-      var site = /^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=([a-z0-9.-]{4,120})$/.exec(guest.avatarUrl || '');
-      if (site) card += '<a class="guest-card guest-card-site" href="https://' + site[1] + '" target="_blank" rel="noopener nofollow" title="访客的网站">' +
+      var site = guest.website || (/^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=([a-z0-9.-]{4,120})$/.exec(guest.avatarUrl || '') || [])[1] || '';
+      if (site) card += '<a class="guest-card guest-card-site" href="https://' + escapeHtml(site) + '" target="_blank" rel="noopener nofollow" title="访客的网站">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>' +
-        '<span>' + escapeHtml(site[1]) + '</span></a>';
+        '<span>' + escapeHtml(site) + '</span></a>';
       return card;
     }
     return '';
@@ -1427,7 +1427,9 @@
           '<img class="comment-avatar" src="' + escapeHtml(avatarSrc) + '" alt="评论用户头像">' +
           (item.username
             ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
-            : '<strong>' + escapeHtml(item.nick) + '</strong>') +
+            : (isGuest && item.guest && item.guest.website
+              ? '<a class="comment-author guest-name-link" href="https://' + escapeHtml(item.guest.website) + '" target="_blank" rel="noopener nofollow" title="访问他的网站">' + escapeHtml(item.nick) + '</a>'
+              : '<strong>' + escapeHtml(item.nick) + '</strong>')) +
           (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
           GuestCardHTML(item) + GuestLevelHTML(item) +
           '<span class="comment-time">' + escapeHtml(item.time || '') + '</span>' +
@@ -1597,7 +1599,7 @@
       if (logged) return;
       var identity = guest ? guest.get() : { name: '', email: '', token: '', profile: null };
       var githubLinked = !!(identity.token && identity.profile && identity.profile.provider === 'github');
-      if (nickInput && !nickInput.value && identity.name) nickInput.value = identity.name;
+      if (nickInput && (!nickInput.value || identity.nameAuto) && identity.name) nickInput.value = identity.name;
       if (emailInput && !emailInput.value && identity.email) emailInput.value = identity.email;
       if (websiteInput && !websiteInput.value && identity.website) websiteInput.value = identity.website;
       if (guestInputs) guestInputs.hidden = githubLinked;
@@ -1818,7 +1820,8 @@
           var guestSaved = await window.BlogData.addGuestComment(slug, content, {
             name: githubLinked ? '' : nick, email: githubLinked ? '' : email,
             token: identityNow.token || '', parentId: parentId,
-            avatar: githubLinked ? undefined : identityNow.avatarSend
+            avatar: githubLinked ? undefined : identityNow.avatarSend,
+            website: githubLinked ? undefined : identityNow.websiteSend
           });
           if (submittingOwner !== draftOwner) return;
           if (guest) {

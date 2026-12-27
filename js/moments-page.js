@@ -157,7 +157,9 @@
       '<div class="comment-head' + (isGuest?' is-guest':'') + '"><img class="comment-avatar" src="' + escapeHtml(optImg(avatar, 64)) + '" alt="' + escapeHtml((item.nick || item.username || '用户') + '的头像') + '">' +
       (item.username
         ? '<a class="comment-author" href="profile.html?username=' + encodeURIComponent(item.username) + '">' + escapeHtml(item.nick) + '</a>'
-        : '<strong>' + escapeHtml(item.nick) + '</strong>') +
+        : (isGuest && item.guest && item.guest.website
+          ? '<a class="comment-author guest-name-link" href="https://' + escapeHtml(item.guest.website) + '" target="_blank" rel="noopener nofollow" title="访问他的网站">' + escapeHtml(item.nick) + '</a>'
+          : '<strong>' + escapeHtml(item.nick) + '</strong>')) +
       (item.profileId && !item.legacy ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
       (window.BlogCommentUI ? window.BlogCommentUI.guestCard(item) + window.BlogCommentUI.guestLevel(item) : '') +
       '<span>' + escapeHtml(item.time || '') + '</span>' +
@@ -266,7 +268,7 @@
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)) { setStatus(status, '请填写正确的邮箱地址（用于接收回复提醒，不会公开）。', 'err'); return; }
         }
         setStatus(status, '正在提交…');
-        var guestSaved=await window.BlogData.addGuestComment(commentSlug(id), content, { token: info.token || '', name: info.githubLinked ? '' : info.name, email: info.githubLinked ? '' : info.email, avatar: info.githubLinked ? undefined : info.avatarSend, parentId: form._replyTarget && form._replyTarget.id });
+        var guestSaved=await window.BlogData.addGuestComment(commentSlug(id), content, { token: info.token || '', name: info.githubLinked ? '' : info.name, email: info.githubLinked ? '' : info.email, avatar: info.githubLinked ? undefined : info.avatarSend, website: info.githubLinked ? undefined : info.websiteSend, parentId: form._replyTarget && form._replyTarget.id });
         guest.absorb(guestSaved);
         await renderMomentComments(id);
         var guestNext=document.querySelector('[data-moment-form="' + id + '"] .status-line');

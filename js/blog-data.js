@@ -10,7 +10,8 @@
     var author = row.guest_author_id && guests && guests[row.guest_author_id];
     var guest = author ? {
       id: author.id, provider: author.provider, name: author.display_name || '',
-      githubLogin: author.github_login || '', avatarUrl: author.avatar_url || '', emailHint: author.email_hint || ''
+      githubLogin: author.github_login || '', avatarUrl: author.avatar_url || '', emailHint: author.email_hint || '',
+      website: author.website || ''
     } : (!row.user_id ? { id: null, provider: 'legacy', name: row.legacy_author_name || '游客', githubLogin: '', avatarUrl: '', emailHint: '' } : null);
     return {
       id: row.id, slug: row.post_slug, parentId: row.parent_id,
@@ -29,7 +30,7 @@
     var guests = Object.create(null);
     for (var start = 0; start < ids.length; start += 80) {
       try {
-        var query = client.from('guest_authors').select('id,provider,display_name,github_login,avatar_url,email_hint').in('id', ids.slice(start, start + 80));
+        var query = client.from('guest_authors').select('id,provider,display_name,github_login,avatar_url,email_hint,website').in('id', ids.slice(start, start + 80));
         if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) query.abortSignal(AbortSignal.timeout(4000));
         var result = await query;
         if (result && result.error) continue;
@@ -90,6 +91,7 @@
     var opts = options || {};
     var body = { slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null };
     if (opts.avatar !== undefined) body.avatar = opts.avatar;
+    if (opts.website !== undefined) body.website = opts.website;
     var response = await fetch('/api/guest-comment', {
       method: 'POST', credentials: 'omit', redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
@@ -106,7 +108,8 @@
     return {
       id: comment.id, slug: slug, parentId: opts.parentId || null, nick: comment.nick, time: comment.time || new Date().toISOString().slice(0, 10),
       content: comment.content, status: 'pending', guest: true, token: comment.token || '', provider: comment.provider || 'email',
-      githubLogin: comment.github_login || '', avatarUrl: comment.avatar_url || '', emailHint: comment.email_hint || ''
+      githubLogin: comment.github_login || '', avatarUrl: comment.avatar_url || '', emailHint: comment.email_hint || '',
+      website: comment.website || ''
     };
   }
   async function listModeration() {

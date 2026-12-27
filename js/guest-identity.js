@@ -14,7 +14,7 @@
   var AVATAR_UPLOAD_RE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/guest-avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/i;
   var FAVICON_BASE = 'https://hsh-personal-blog.pages.dev/api/guest-favicon?host=';
   var AVATAR_FAVICON_RE = /^https:\/\/hsh-personal-blog\.pages\.dev\/api\/guest-favicon\?host=([a-z0-9.-]{4,120})$/;
-  var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, website: '', lastError: '' };
+  var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, website: '', websiteTouched: false, nameAuto: false, lastError: '' };
   var readyPromise = null;
   var dialog = null;
 
@@ -204,9 +204,13 @@
     /* 没选过头像时不带 avatar 字段（不改动服务端已存的头像）；显式点「默认」才传空串清除。 */
     return state.avatar ? state.avatar : (state.avatarTouched ? '' : undefined);
   }
+  function WebsiteSend() {
+    return state.website ? state.website : (state.websiteTouched ? '' : undefined);
+  }
   function Get() {
     return {
-      name: state.name, email: state.email, token: state.token, avatar: state.avatar, avatarSend: AvatarSend(), website: state.website,
+      name: state.name, email: state.email, token: state.token, avatar: state.avatar, avatarSend: AvatarSend(),
+      website: state.website, websiteSend: WebsiteSend(), nameAuto: state.nameAuto,
       profile: state.profile ? Object.assign({}, state.profile) : null
     };
   }
@@ -218,8 +222,13 @@
     if (provider === 'email') {
       var savedAvatar = CleanAvatar(data.avatarUrl || data.avatar_url);
       if (savedAvatar) state.avatar = savedAvatar;
-      var savedHost = WebsiteHostFromAvatar(state.avatar);
-      if (savedHost) state.website = savedHost;
+      if (data.website !== undefined) {
+        state.website = CleanWebsite(data.website) || WebsiteHostFromAvatar(state.avatar);
+        state.websiteTouched = false;
+      } else {
+        var savedHost = WebsiteHostFromAvatar(state.avatar);
+        if (savedHost) state.website = savedHost;
+      }
     }
     state.profile = ParseProfile({
       id: data.id || data.guest_id || '', provider: provider, display_name: data.nick || state.name,
@@ -232,12 +241,18 @@
     var cleanName = CleanName(name), cleanEmail = CleanEmail(email);
     if (!cleanName) throw new Error('请填写你的名字。');
     if (!cleanEmail) throw new Error('请填写正确的邮箱地址。');
-    var result = await PublicRpc('community_guest_identify', { p_name: cleanName, p_email: cleanEmail, p_avatar: state.avatar || (state.avatarTouched ? '' : null) });
+    var result = await PublicRpc('community_guest_identify', {
+      p_name: cleanName, p_email: cleanEmail,
+      p_avatar: state.avatar || (state.avatarTouched ? '' : null),
+      p_website: state.website || (state.websiteTouched ? '' : null)
+    });
     if (!result || !result.token) throw new Error('访客身份确认失败，请稍后再试。');
     state.name = CleanName(result.display_name) || cleanName;
     state.email = CleanEmail(result.email) || cleanEmail;
     state.token = result.token;
     state.avatar = CleanAvatar(result.avatar_url) || state.avatar;
+    if (result.website !== undefined) { state.website = CleanWebsite(result.website) || WebsiteHostFromAvatar(state.avatar) || state.website; state.websiteTouched = false; }
+    state.nameAuto = false;
     state.profile = ParseProfile(result);
     if (state.profile) state.profile.avatarUrl = state.avatar;
     state.lastError = '';
@@ -245,10 +260,10 @@
     return state.token;
   }
   function Remember(values) {
-    if (values && values.name !== undefined) state.name = CleanName(values.name);
+    if (values && values.name !== undefined) { state.name = CleanName(values.name); state.nameAuto = false; }
     if (values && values.email !== undefined) state.email = CleanEmail(values.email);
     if (values && values.avatar !== undefined) state.avatar = CleanAvatar(values.avatar);
-    if (values && values.website !== undefined) state.website = CleanWebsite(values.website);
+    if (values && values.website !== undefined) { state.website = CleanWebsite(values.website); state.websiteTouched = true; }
     Persist();
   }
   function ProbeImage(src) {
@@ -261,20 +276,49 @@
       img.src = src;
     });
   }
-  /* 填了网站 → 自动抓取网站图标当头像（探测成功才替换）；清空网站时若头像是网站图标则恢复默认。 */
+  async function FetchSiteName(host) {
+    try {
+      var res = await fetch('https://hsh-personal-blog.pages.dev/api/guest-site?host=' + encodeURIComponent(host));
+      if (!res.ok) return '';
+      var data = await res.json();
+      return CleanName(data && data.name || '');
+    } catch (error) { return ''; }
+  }
+  /* 填了网站 →
+   *  1) 自动抓取网站名称填入名字（如果名字还没填过或之前也是自动填的）；
+   *  2) 自动抓取网站图标当头像（探测成功才替换）；
+   * 清空网站时若头像是网站图标则恢复默认。 */
   async function SetWebsite(value) {
     var host = CleanWebsite(value);
     state.website = host;
+    state.websiteTouched = true;
     Persist(); Emit();
     if (!host) {
-      if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); return { host: '', icon: false, cleared: true }; }
-      return { host: '', icon: false, cleared: false };
+      var cleared = false;
+      if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); cleared = true; }
+      if (state.token && state.profile && state.profile.provider === 'email') {
+        try { await PublicRpc('community_guest_set_website', { p_token: state.token, p_website: '' }); } catch (error) { /* ignore */ }
+      }
+      return { host: '', icon: false, cleared: cleared, name: '' };
     }
-    var iconUrl = FaviconURL(host);
-    var ok = await ProbeImage(iconUrl);
-    if (ok) { await SetAvatar(iconUrl); return { host: host, icon: true, cleared: false }; }
-    if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); return { host: host, icon: false, cleared: true }; }
-    return { host: host, icon: false, cleared: false };
+    var fetched = await Promise.all([ProbeImage(FaviconURL(host)), FetchSiteName(host)]);
+    var ok = fetched[0], siteName = fetched[1], iconResult = false;
+    if (ok) { await SetAvatar(FaviconURL(host)); iconResult = true; }
+    else if (WebsiteHostFromAvatar(state.avatar)) { await SetAvatar(''); }
+    var autoName = '';
+    if (siteName && (!state.name || state.nameAuto)) {
+      state.name = CleanName(siteName);
+      state.nameAuto = true;
+      autoName = state.name;
+    }
+    if (state.token && state.profile && state.profile.provider === 'email') {
+      try {
+        var saved = await PublicRpc('community_guest_set_website', { p_token: state.token, p_website: host });
+        if (saved && saved.id && saved.website !== undefined) state.website = CleanWebsite(saved.website) || host;
+      } catch (error) { /* 离线时本地保留，下次评论再带上 */ }
+    }
+    Persist(); Emit();
+    return { host: host, icon: iconResult, cleared: false, name: autoName || siteName };
   }
   /* 选择预设头像（'' = 用回默认头像）。已有关联邮箱身份时同步写入数据库。 */
   async function SetAvatar(value) {
@@ -407,7 +451,7 @@
       var card = '<span class="guest-card guest-card-email" title="邮箱访客（邮箱不会公开）">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>' +
         '<span>' + Esc(guest.emailHint || '邮箱访客') + '</span></span>';
-      var site = WebsiteHostFromAvatar(guest.avatarUrl);
+      var site = CleanWebsite(guest.website || '') || WebsiteHostFromAvatar(guest.avatarUrl);
       if (site) card += '<a class="guest-card guest-card-site" href="https://' + Esc(site) + '" target="_blank" rel="noopener nofollow" title="访客的网站">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/></svg>' +
         '<span>' + Esc(site) + '</span></a>';
@@ -501,9 +545,10 @@
       wrap.hidden = logged;
       if (logged) return;
       var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
-      if (!nick.value && state.name) nick.value = state.name;
+      if (state.name && (!nick.value || state.nameAuto)) nick.value = state.name;
       if (!email.value && state.email) email.value = state.email;
       if (website && !website.value && state.website) website.value = state.website;
+      if (website && state.website && website.value !== state.website && state.websiteTouched) website.value = state.website;
       if (inputs) inputs.hidden = githubLinked;
       if (hint) hint.hidden = githubLinked;
       if (avatarRow) {
@@ -525,7 +570,7 @@
     }
     function values() {
       var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
-      return { name: CleanName(nick.value), email: CleanEmail(email.value), githubLinked: githubLinked, token: state.token, avatar: githubLinked ? '' : state.avatar, avatarSend: githubLinked ? undefined : AvatarSend() };
+      return { name: CleanName(nick.value), email: CleanEmail(email.value), githubLinked: githubLinked, token: state.token, avatar: githubLinked ? '' : state.avatar, avatarSend: githubLinked ? undefined : AvatarSend(), websiteSend: githubLinked ? undefined : WebsiteSend() };
     }
     document.addEventListener('guest-identity-change', function () { if (wrap.isConnected) sync(); });
     document.addEventListener('blog-auth-change', function () { if (wrap.isConnected) sync(); });
