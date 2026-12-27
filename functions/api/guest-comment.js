@@ -73,12 +73,14 @@ function CleanWebsite(value) {
     !/^[0-9.]+$/.test(site) && site.length >= 4 && site.length <= 120;
   return valid ? site : '';
 }
-/* 从 User-Agent 解析操作系统 / 浏览器（访客评论显示「发自 OS · 浏览器」）。 */
+/* 从 User-Agent 解析操作系统 / 浏览器（访客评论显示「发自 OS · 浏览器」）。
+ * iPadOS 请求桌面版网站时 UA 与 macOS 相同，服务端只能依赖前端通过 clientOs 传回的识别结果。 */
 function DetectClient(ua) {
   const text = String(ua || '');
   let os = '其他';
   if (/HarmonyOS|OpenHarmony/i.test(text)) os = '鸿蒙';
-  else if (/iPhone|iPad|iPod/i.test(text)) os = 'iOS';
+  else if (/iPad/i.test(text)) os = 'iPadOS';
+  else if (/iPhone|iPod/i.test(text)) os = 'iOS';
   else if (/Android/i.test(text)) os = 'Android';
   else if (/Windows NT|Windows/i.test(text)) os = 'Windows';
   else if (/CrOS/i.test(text)) os = 'ChromeOS';
@@ -94,6 +96,13 @@ function DetectClient(ua) {
   else if (/Chrome\/|CriOS\//.test(text)) browser = 'Chrome';
   else if (/Safari\//.test(text) && /Version\//.test(text)) browser = 'Safari';
   return { os: os.slice(0, 24), browser: browser.slice(0, 24) };
+}
+/* 只接受前端 DetectClient 可能产出的固定标签，其余回退到 UA 结果。 */
+const CLIENT_OS = ['鸿蒙', 'iPadOS', 'iOS', 'Android', 'Windows', 'ChromeOS', 'macOS', 'Linux', '其他'];
+const CLIENT_BROWSERS = ['Edge', 'Samsung', 'Opera', 'Firefox', '微信', 'QQ浏览器', 'Chrome', 'Safari', '其他'];
+function CleanClient(value, allowed) {
+  const text = String(value ?? '').trim();
+  return allowed.includes(text) ? text : '';
 }
 async function InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website, clientOs, clientBrowser) {
   let response;
@@ -137,8 +146,10 @@ export async function onRequest({ request, env }) {
   if (!token && !nick) return Reply(400, { code: 'name_required' });
   if (!token && !email) return Reply(400, { code: 'email_invalid' });
 
-  const client = DetectClient(request.headers.get('User-Agent') || '');
-  const result = await InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website, client.os, client.browser).catch(() => ({ code: GENERIC_ERROR }));
+  const fallbackClient = DetectClient(request.headers.get('User-Agent') || '');
+  const clientOs = CleanClient(data?.clientOs, CLIENT_OS) || fallbackClient.os;
+  const clientBrowser = CleanClient(data?.clientBrowser, CLIENT_BROWSERS) || fallbackClient.browser;
+  const result = await InsertViaRpc(slug, nick, email, token, content, parentId, avatar, website, clientOs, clientBrowser).catch(() => ({ code: GENERIC_ERROR }));
   if (result.code) {
     const status = result.code === 'comment_unavailable' ? 503 : 400;
     return Reply(status, { code: result.code });
