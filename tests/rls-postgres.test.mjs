@@ -62,6 +62,7 @@ test('migrations enforce permissions in PostgreSQL (PGlite)', { skip: !modulePat
     await denied('authenticated', user, `insert into public.comments(post_slug,user_id,content,status) values('audit','${user}','forged','approved')`);
     await denied('authenticated', user, `insert into public.comments(post_slug,user_id,content,created_at) values('audit','${user}','forged',now())`);
     await rows('authenticated', user, `insert into public.comments(post_slug,user_id,content,parent_id) values('audit','${user}','reply','${approved}') returning id`, 1);
+    await rows('authenticated', user, `insert into public.comments(post_slug,user_id,content,parent_id,client_os,client_browser) values('audit','${user}','reply with client info','${approved}','Linux','Chrome') returning id`, 1);
     await denied('authenticated', user, `insert into public.comments(post_slug,user_id,content,parent_id) values('different','${user}','reply','${approved}')`, /Invalid reply target/);
     await denied('authenticated', user, `insert into public.comments(post_slug,user_id,content,parent_id) values('audit','${user}','reply','${pending}')`, /Invalid reply target/);
     await denied('authenticated', user, `insert into public.likes(user_id,target_type,target_id) values('${other}','post','forged')`);
