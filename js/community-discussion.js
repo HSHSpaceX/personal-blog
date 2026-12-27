@@ -77,7 +77,7 @@
     var guestInfo=c.guest_id?{id:c.guest_id,provider:c.guest_provider,name:c.guest_name||'',githubLogin:c.guest_login||'',avatarUrl:c.guest_avatar||'',emailHint:c.guest_hint||''}:null;
     if(guestInfo){
      var guestAuthor=cards.node('span',undefined,'public-author guest-author');
-     var guestImg=cards.node('img');guestImg.src=/^https:\/\//.test(guestInfo.avatarUrl)?guestInfo.avatarUrl:'assets/avatar-default.jpg';guestImg.alt=(guestInfo.name||'访客')+'的头像';guestImg.width=36;guestImg.height=36;guestImg.loading='lazy';
+     var guestImg=cards.node('img');guestImg.src=/^(https:\/\/|assets\/guest-avatars\/)/.test(guestInfo.avatarUrl)?guestInfo.avatarUrl:'assets/avatar-default.jpg';guestImg.alt=(guestInfo.name||'访客')+'的头像';guestImg.width=36;guestImg.height=36;guestImg.loading='lazy';
      guestAuthor.appendChild(guestImg);guestAuthor.appendChild(cards.node('strong',guestInfo.name||'访客'));
      if(window.GuestIdentity){var guestBadges=cards.node('span',undefined,'guest-badges');guestBadges.innerHTML=window.GuestIdentity.cardHTML(guestInfo)+window.GuestIdentity.levelHTML();guestAuthor.appendChild(guestBadges);}
      meta.append(guestAuthor,date);
@@ -132,7 +132,7 @@
       if(!info.name){status.textContent='请填写你的名字。';return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)){status.textContent='请填写正确的邮箱地址（用于接收回复提醒，不会公开）。';return;}
      }
-     var saved=await data.addGuestComment('community-'+id,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,parentId:reply});
+     var saved=await data.addGuestComment('community-'+id,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,avatar:info.githubLinked?undefined:info.avatarSend,parentId:reply});
      if(token!==generation)return;
      guest.absorb(saved);
      input.value='';Discussion_ClearReply();offset=0;

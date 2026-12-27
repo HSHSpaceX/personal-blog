@@ -59,6 +59,7 @@
 47. 202612260001_guest_friend_comments.sql
 48. 202612270001_open_guest_comments.sql
 49. 202612270002_guest_discussion_comments.sql
+50. 202612270003_guest_avatars.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 

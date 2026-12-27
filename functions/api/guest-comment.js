@@ -38,6 +38,12 @@ function CleanToken(value) {
   const token = String(value ?? '').trim();
   return /^[a-f0-9]{32,128}$/i.test(token) ? token : '';
 }
+/* 邮箱访客的预设头像（8 选 1）；null = 不改动，'' = 用回默认头像。 */
+function CleanAvatar(value) {
+  if (value === undefined || value === null) return null;
+  const avatar = String(value).trim();
+  return /^assets\/guest-avatars\/avatar-[1-8]\.png$/.test(avatar) ? avatar : '';
+}
 function PublicHeaders() {
   /* 新式 sb_publishable_ 密钥只用 apikey 头（带 Bearer 会被当成无效 JWT）。 */
   return SUPABASE_PUBLISHABLE_KEY.startsWith('sb_')
@@ -55,13 +61,13 @@ function RpcErrorCode(message) {
   if (/Invalid page/i.test(text)) return 'slug_not_allowed';
   return GENERIC_ERROR;
 }
-async function InsertViaRpc(slug, nick, email, token, content, parentId) {
+async function InsertViaRpc(slug, nick, email, token, content, parentId, avatar) {
   let response;
   try {
     response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/community_guest_comment`, {
       method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { ...PublicHeaders(), 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ p_slug: slug, p_nick: nick, p_email: email, p_token: token || null, p_content: content, p_parent_id: parentId || null })
+      body: JSON.stringify({ p_slug: slug, p_nick: nick, p_email: email, p_token: token || null, p_content: content, p_parent_id: parentId || null, p_avatar: avatar })
     });
   } catch { return { code: GENERIC_ERROR }; }
   const payload = await response.json().catch(() => null);
@@ -90,12 +96,13 @@ export async function onRequest({ request, env }) {
   const nick = CleanNick(data?.nick);
   const email = CleanEmail(data?.email);
   const token = CleanToken(data?.token);
+  const avatar = CleanAvatar(data?.avatar);
   const parentId = data?.parentId ? String(data.parentId) : null;
   if (parentId && !/^[0-9a-f-]{36}$/i.test(parentId)) return Reply(400, { code: 'invalid_parent' });
   if (!token && !nick) return Reply(400, { code: 'name_required' });
   if (!token && !email) return Reply(400, { code: 'email_invalid' });
 
-  const result = await InsertViaRpc(slug, nick, email, token, content, parentId).catch(() => ({ code: GENERIC_ERROR }));
+  const result = await InsertViaRpc(slug, nick, email, token, content, parentId, avatar).catch(() => ({ code: GENERIC_ERROR }));
   if (result.code) {
     const status = result.code === 'comment_unavailable' ? 503 : 400;
     return Reply(status, { code: result.code });

@@ -10,10 +10,10 @@
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.14);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --glass: rgba(249, 251, 255, 0.44);
-  --glass-strong: rgba(250, 252, 255, 0.68);
+  --glass: rgba(249, 251, 255, 0.30);
+  --glass-strong: rgba(250, 252, 255, 0.52);
   --glass-border: rgba(113, 142, 175, 0.26);
-  --glass-shine: rgba(255, 255, 255, 0.58);
+  --glass-shine: rgba(255, 255, 255, 0.46);
   --glass-shade: rgba(137, 170, 216, 0.1);
   --glass-glow: rgba(33, 58, 96, 0.13);
   --glass-selected-fill: rgba(145, 194, 254, 0.36);
@@ -51,10 +51,10 @@
   --link: #2997ff;
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
-  --glass: rgba(21, 25, 36, 0.52);
-  --glass-strong: rgba(25, 29, 40, 0.74);
+  --glass: rgba(21, 25, 36, 0.38);
+  --glass-strong: rgba(25, 29, 40, 0.56);
   --glass-border: rgba(208, 222, 255, 0.19);
-  --glass-shine: rgba(227, 238, 255, 0.12);
+  --glass-shine: rgba(227, 238, 255, 0.10);
   --glass-shade: rgba(106, 145, 208, 0.1);
   --glass-glow: rgba(0, 0, 0, 0.48);
   --glass-selected-fill: rgba(40, 107, 182, 0.48);
@@ -7470,4 +7470,73 @@ a.guest-card-github:hover {
   .comment-reply-banner { min-height: 40px; font-size: 12px; }
   .comment-replies { padding-left: 16px; }
   .comment-replies .comment-item { padding: 11px 12px 9px; }
+}
+
+/* ===== 邮箱访客可选头像（2026-12-27） ===== */
+.guest-avatar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guest-avatar-row[hidden] {
+  display: none;
+}
+
+.guest-avatar-label {
+  margin-right: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.guest-avatar-choice {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--surface-2);
+  opacity: .72;
+  cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.guest-avatar-choice img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.guest-avatar-choice.is-default {
+  background: var(--surface-2);
+}
+
+@media (hover: hover) {
+  .guest-avatar-choice:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+.guest-avatar-choice[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.guest-avatar-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .guest-avatar-choice { width: 32px; height: 32px; }
 }

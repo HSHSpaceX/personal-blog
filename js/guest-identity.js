@@ -6,9 +6,12 @@
  * 对外暴露 window.GuestIdentity。 */
 (function () {
   'use strict';
-  var KEYS = { name: 'blog-guest-name', email: 'blog-guest-email', token: 'blog-guest-token', profile: 'blog-guest-profile' };
+  var KEYS = { name: 'blog-guest-name', email: 'blog-guest-email', token: 'blog-guest-token', profile: 'blog-guest-profile', avatar: 'blog-guest-avatar' };
   var TOKEN = /^[a-f0-9]{32,128}$/i;
-  var state = { name: '', email: '', token: '', profile: null, lastError: '' };
+  var AVATARS = ['assets/guest-avatars/avatar-1.png', 'assets/guest-avatars/avatar-2.png', 'assets/guest-avatars/avatar-3.png', 'assets/guest-avatars/avatar-4.png',
+    'assets/guest-avatars/avatar-5.png', 'assets/guest-avatars/avatar-6.png', 'assets/guest-avatars/avatar-7.png', 'assets/guest-avatars/avatar-8.png'];
+  var AVATAR_RE = /^assets\/guest-avatars\/avatar-[1-8]\.png$/;
+  var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, lastError: '' };
   var readyPromise = null;
   var dialog = null;
 
@@ -20,6 +23,10 @@
     var email = String(value == null ? '' : value).trim().toLowerCase().slice(0, 120);
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
   }
+  function CleanAvatar(value) {
+    var avatar = String(value == null ? '' : value).trim();
+    return AVATAR_RE.test(avatar) ? avatar : '';
+  }
   function ParseProfile(data) {
     if (!data || (data.provider !== 'email' && data.provider !== 'github')) return null;
     return {
@@ -29,7 +36,7 @@
   }
   function Persist() {
     Write(KEYS.name, state.name); Write(KEYS.email, state.email); Write(KEYS.token, state.token);
-    Write(KEYS.profile, state.profile ? JSON.stringify(state.profile) : '');
+    Write(KEYS.profile, state.profile ? JSON.stringify(state.profile) : ''); Write(KEYS.avatar, state.avatar);
   }
   function Emit() {
     if (typeof document === 'undefined' || !document.dispatchEvent) return;
@@ -39,6 +46,7 @@
     state.name = CleanName(Read(KEYS.name) || Read('blog-comment-nick'));
     state.email = CleanEmail(Read(KEYS.email));
     state.token = Read(KEYS.token);
+    state.avatar = CleanAvatar(Read(KEYS.avatar));
     try { state.profile = ParseProfile(JSON.parse(Read(KEYS.profile) || 'null')); } catch (error) { state.profile = null; }
   }
   async function PublicRpc(name, args) {
@@ -89,6 +97,11 @@
           state.profile = ParseProfile(me);
           if (state.profile && state.profile.provider === 'github' && state.profile.displayName && !state.name) state.name = CleanName(state.profile.displayName);
           if (state.profile && state.profile.provider === 'email' && !state.email && me.email) state.email = CleanEmail(me.email);
+          if (state.profile && state.profile.provider === 'email') {
+            var serverAvatar = CleanAvatar(me.avatar_url);
+            if (serverAvatar) state.avatar = serverAvatar;
+            state.profile.avatarUrl = state.avatar;
+          }
         }
       } catch (error) { /* 离线时保留本地缓存的身份 */ }
       Persist();
@@ -97,9 +110,13 @@
     return readyPromise;
   }
 
+  function AvatarSend() {
+    /* 没选过头像时不带 avatar 字段（不改动服务端已存的头像）；显式点「默认」才传空串清除。 */
+    return state.avatar ? state.avatar : (state.avatarTouched ? '' : undefined);
+  }
   function Get() {
     return {
-      name: state.name, email: state.email, token: state.token,
+      name: state.name, email: state.email, token: state.token, avatar: state.avatar, avatarSend: AvatarSend(),
       profile: state.profile ? Object.assign({}, state.profile) : null
     };
   }
@@ -108,7 +125,10 @@
     state.token = String(data.token);
     if (data.nick) state.name = CleanName(data.nick);
     var provider = data.provider === 'github' ? 'github' : 'email';
-    if (provider === 'email' && state.email) { /* 保留已记住的邮箱 */ }
+    if (provider === 'email') {
+      var savedAvatar = CleanAvatar(data.avatarUrl || data.avatar_url);
+      if (savedAvatar) state.avatar = savedAvatar;
+    }
     state.profile = ParseProfile({
       id: data.id || data.guest_id || '', provider: provider, display_name: data.nick || state.name,
       github_login: data.githubLogin || data.github_login || '', avatar_url: data.avatarUrl || data.avatar_url || '',
@@ -120,12 +140,14 @@
     var cleanName = CleanName(name), cleanEmail = CleanEmail(email);
     if (!cleanName) throw new Error('请填写你的名字。');
     if (!cleanEmail) throw new Error('请填写正确的邮箱地址。');
-    var result = await PublicRpc('community_guest_identify', { p_name: cleanName, p_email: cleanEmail });
+    var result = await PublicRpc('community_guest_identify', { p_name: cleanName, p_email: cleanEmail, p_avatar: state.avatar || (state.avatarTouched ? '' : null) });
     if (!result || !result.token) throw new Error('访客身份确认失败，请稍后再试。');
     state.name = CleanName(result.display_name) || cleanName;
     state.email = CleanEmail(result.email) || cleanEmail;
     state.token = result.token;
+    state.avatar = CleanAvatar(result.avatar_url) || state.avatar;
     state.profile = ParseProfile(result);
+    if (state.profile) state.profile.avatarUrl = state.avatar;
     state.lastError = '';
     Persist(); Emit();
     return state.token;
@@ -133,7 +155,35 @@
   function Remember(values) {
     if (values && values.name !== undefined) state.name = CleanName(values.name);
     if (values && values.email !== undefined) state.email = CleanEmail(values.email);
+    if (values && values.avatar !== undefined) state.avatar = CleanAvatar(values.avatar);
     Persist();
+  }
+  /* 选择预设头像（'' = 用回默认头像）。已有关联邮箱身份时同步写入数据库。 */
+  async function SetAvatar(value) {
+    var clean = CleanAvatar(value);
+    state.avatar = clean;
+    state.avatarTouched = true;
+    if (state.profile && state.profile.provider === 'email') state.profile.avatarUrl = clean;
+    Persist(); Emit();
+    if (state.token && state.profile && state.profile.provider === 'email') {
+      try {
+        var result = await PublicRpc('community_guest_set_avatar', { p_token: state.token, p_avatar: clean });
+        if (result && result.id) {
+          state.avatar = CleanAvatar(result.avatar_url);
+          if (state.profile) state.profile.avatarUrl = state.avatar;
+          Persist(); Emit();
+        }
+      } catch (error) { /* 离线时本地保留选择，下次评论会带上头像 */ }
+    }
+    return state.avatar;
+  }
+  function AvatarPickerHTML() {
+    var html = '<div class="guest-avatar-row" data-guest-avatars><span class="guest-avatar-label">头像</span>' +
+      '<button type="button" class="guest-avatar-choice is-default" data-guest-avatar="" aria-label="使用默认头像" aria-pressed="false" title="默认头像"><img src="assets/avatar-default.jpg" alt="" loading="lazy"></button>';
+    AVATARS.forEach(function (path, index) {
+      html += '<button type="button" class="guest-avatar-choice" data-guest-avatar="' + path + '" aria-label="选择头像 ' + (index + 1) + '" aria-pressed="false" title="选择一个头像"><img src="' + path + '" alt="" loading="lazy"></button>';
+    });
+    return html + '</div>';
   }
   function UseGithub() {
     var next = location.pathname + location.search;
@@ -271,6 +321,7 @@
         '<input class="guest-input" data-guest-email type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="邮箱（必填，不会公开）" aria-label="邮箱">' +
         '<button type="button" class="guest-github-btn" data-guest-github aria-label="关联 GitHub 账号评论">' + GH_ICON + '<span>关联 GitHub 账号</span></button>' +
       '</div>' +
+      AvatarPickerHTML() +
       '<p class="guest-hint">' + Esc(hintText) + '</p>' +
       '<div class="guest-linked" data-guest-linked hidden>' +
         '<img class="guest-linked-avatar" alt="GitHub 头像" width="32" height="32" loading="lazy">' +
@@ -282,6 +333,7 @@
     var nick = wrap.querySelector('[data-guest-nick]');
     var email = wrap.querySelector('[data-guest-email]');
     var inputs = wrap.querySelector('[data-guest-inputs]');
+    var avatarRow = wrap.querySelector('[data-guest-avatars]');
     var hint = wrap.querySelector('.guest-hint');
     var linked = wrap.querySelector('[data-guest-linked]');
     var avatar = wrap.querySelector('.guest-linked-avatar');
@@ -291,6 +343,11 @@
     email.addEventListener('change', function () { Remember({ email: email.value }); });
     wrap.querySelector('[data-guest-github]').addEventListener('click', UseGithub);
     wrap.querySelector('[data-guest-switch]').addEventListener('click', function () { Disconnect(); sync(); nick.focus(); });
+    if (avatarRow) avatarRow.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-guest-avatar]');
+      if (!btn) return;
+      SetAvatar(btn.getAttribute('data-guest-avatar') || '');
+    });
     function sync() {
       var auth = Auth();
       var logged = !!(auth && auth.user && auth.user());
@@ -301,6 +358,12 @@
       if (!email.value && state.email) email.value = state.email;
       if (inputs) inputs.hidden = githubLinked;
       if (hint) hint.hidden = githubLinked;
+      if (avatarRow) {
+        avatarRow.hidden = githubLinked;
+        avatarRow.querySelectorAll('[data-guest-avatar]').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String((btn.getAttribute('data-guest-avatar') || '') === (state.avatar || '')));
+        });
+      }
       if (linked) {
         linked.hidden = !githubLinked;
         if (githubLinked) {
@@ -313,7 +376,7 @@
     }
     function values() {
       var githubLinked = !!(state.token && state.profile && state.profile.provider === 'github');
-      return { name: CleanName(nick.value), email: CleanEmail(email.value), githubLinked: githubLinked, token: state.token };
+      return { name: CleanName(nick.value), email: CleanEmail(email.value), githubLinked: githubLinked, token: state.token, avatar: githubLinked ? '' : state.avatar, avatarSend: githubLinked ? undefined : AvatarSend() };
     }
     document.addEventListener('guest-identity-change', function () { if (wrap.isConnected) sync(); });
     document.addEventListener('blog-auth-change', function () { if (wrap.isConnected) sync(); });
@@ -327,7 +390,8 @@
     get: Get, ready: function () { return readyPromise || Promise.resolve(); }, identify: Identify, remember: Remember,
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
     consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML,
-    mountFields: MountFields, replyBannerHTML: ReplyBannerHTML
+    mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar,
+    avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();
 })();

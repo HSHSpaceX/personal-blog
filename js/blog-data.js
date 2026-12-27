@@ -17,7 +17,7 @@
       nick: (author && author.display_name) || row.legacy_author_name || (profile && (profile.display_name || profile.username)) || (row.user_id ? '站内读者' : '已注销用户'),
       username: profile && profile.username,
       profileId: row.user_id,
-      avatar: author && author.provider === 'github' ? author.avatar_url : (profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url)),
+      avatar: author && author.avatar_url ? author.avatar_url : (profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url)),
       time: row.created_at.slice(0, 10), content: row.content, status: row.status,
       own: !!(auth.user() && row.user_id === auth.user().id),
       guest: guest, guestId: author ? author.id : null
@@ -88,10 +88,12 @@
    * 只接受纯文字（≤1000 字）；图片只能由登录用户通过资源中心上传。 */
   async function addGuestComment(slug, content, options) {
     var opts = options || {};
+    var body = { slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null };
+    if (opts.avatar !== undefined) body.avatar = opts.avatar;
     var response = await fetch('/api/guest-comment', {
       method: 'POST', credentials: 'omit', redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null })
+      body: JSON.stringify(body)
     });
     var payload = null;
     try { payload = await response.json(); } catch (error) { payload = null; }

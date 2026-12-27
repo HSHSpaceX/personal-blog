@@ -1414,8 +1414,8 @@
     /* 访客评论没有鼓励 / 加分按键（游客不能给评论鼓励，也没有拾光分）。 */
     var encourage = !isGuest ? window.Encouragements?.commentButton(item) : null;
     var points = !isGuest ? window.ShiguangPoints?.comment(item) : null;
-    var guestAvatar = item.guest && item.guest.provider === 'github' && item.guest.avatarUrl ? item.guest.avatarUrl : '';
-    var avatarSrc = guestAvatar || (item.avatar && /^https:\/\//.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
+    var guestAvatar = item.guest && item.guest.avatarUrl ? item.guest.avatarUrl : '';
+    var avatarSrc = guestAvatar || (item.avatar && /^(https:\/\/|assets\/guest-avatars\/)/.test(item.avatar) ? item.avatar : (item.nick === 'HSH(站长)' ? 'assets/icon.jpg' : 'assets/avatar-default.jpg'));
     return '' +
       '<div class="comment-item" id="comment-' + escapeHtml(item.id) + '">' +
         '<div class="comment-head' + (isGuest ? ' is-guest' : '') + '">' +
@@ -1492,6 +1492,7 @@
           '<span>关联 GitHub 账号</span>' +
         '</button>' +
       '</div>' +
+      (window.GuestIdentity && window.GuestIdentity.avatarPickerHTML ? window.GuestIdentity.avatarPickerHTML() : '') +
       '<p class="guest-hint">未登录也可评论：填名字和邮箱（不会公开），或关联 GitHub 账号同步头像和名字。</p>' +
       '<div class="guest-linked" data-guest-linked hidden>' +
         '<img class="guest-linked-avatar" alt="GitHub 头像" width="32" height="32" loading="lazy">' +
@@ -1523,6 +1524,7 @@
     var nickInput = guestFields.querySelector('#commentNick');
     var emailInput = guestFields.querySelector('#commentEmail');
     var guestInputs = guestFields.querySelector('[data-guest-inputs]');
+    var avatarRow = guestFields.querySelector('[data-guest-avatars]');
     var githubBtn = guestFields.querySelector('[data-guest-github]');
     var guestHint = guestFields.querySelector('.guest-hint');
     var guestLinked = guestFields.querySelector('[data-guest-linked]');
@@ -1546,6 +1548,11 @@
       Comment_SyncGuestUi();
       if (nickInput) nickInput.focus();
     });
+    if (guestFields) guestFields.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-guest-avatar]');
+      if (!btn || !guest) return;
+      guest.setAvatar(btn.getAttribute('data-guest-avatar') || '');
+    });
     /* 未登录：显示访客身份栏；GitHub 已关联：显示 GitHub 卡片并隐藏输入框。 */
     function Comment_SyncGuestUi() {
       var logged = !!(auth.user && auth.user());
@@ -1558,6 +1565,12 @@
       if (nickInput && !nickInput.value && identity.name) nickInput.value = identity.name;
       if (emailInput && !emailInput.value && identity.email) emailInput.value = identity.email;
       if (guestInputs) guestInputs.hidden = githubLinked;
+      if (avatarRow) {
+        avatarRow.hidden = githubLinked;
+        avatarRow.querySelectorAll('[data-guest-avatar]').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', String((btn.getAttribute('data-guest-avatar') || '') === (identity.avatar || '')));
+        });
+      }
       if (guestHint) {
         guestHint.hidden = githubLinked;
         guestHint.textContent = friendsOnly
@@ -1767,7 +1780,8 @@
           setStatus(status, '正在提交…');
           var guestSaved = await window.BlogData.addGuestComment(slug, content, {
             name: githubLinked ? '' : nick, email: githubLinked ? '' : email,
-            token: identityNow.token || '', parentId: parentId
+            token: identityNow.token || '', parentId: parentId,
+            avatar: githubLinked ? undefined : identityNow.avatarSend
           });
           if (submittingOwner !== draftOwner) return;
           if (guest) {

@@ -10,7 +10,7 @@
     var guestInfo={id:c.guest_id,provider:c.guest_provider||'email',name:c.guest_name||'',githubLogin:c.guest_login||'',avatarUrl:c.guest_avatar||'',emailHint:c.guest_hint||''};
     var wrap=node('span',undefined,'public-author guest-author');
     var img=document.createElement('img');
-    img.src=/^https:\/\//.test(guestInfo.avatarUrl)?guestInfo.avatarUrl:'assets/avatar-default.jpg';
+    img.src=/^(https:\/\/|assets\/guest-avatars\/)/.test(guestInfo.avatarUrl)?guestInfo.avatarUrl:'assets/avatar-default.jpg';
     img.alt=(guestInfo.name||'访客')+'的头像';img.width=36;img.height=36;img.loading='lazy';
     wrap.appendChild(img);
     wrap.appendChild(node('strong',guestInfo.name||'访客'));
@@ -78,7 +78,7 @@
             if(!info.name){status.textContent='请填写你的名字。';return;}
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)){status.textContent='请填写正确的邮箱地址（用于接收回复提醒，不会公开）。';return;}
           }
-          var saved=await window.BlogData.addGuestComment('community-'+item,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,parentId:reply});
+          var saved=await window.BlogData.addGuestComment('community-'+item,body,{token:info.token||'',name:info.githubLinked?'':info.name,email:info.githubLinked?'':info.email,avatar:info.githubLinked?undefined:info.avatarSend,parentId:reply});
           if(revision!==generation)return;
           guest.absorb(saved);
           text.value='';clearReply();status.textContent='评论已提交，审核通过后公开。';
