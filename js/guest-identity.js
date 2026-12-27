@@ -580,7 +580,7 @@
     return api;
   }
 
-  /* 「作者」徽标：当评论者是该内容的作者时，显示在等级标识右侧（带作者头像图标）。 */
+  /* 「作者」徽标：当评论者是该内容的作者时，显示在等级标识右侧（纯色色块 + 作者二字）。 */
   function AuthorBadgeHTML(item, author) {
     if (!item || !author || item.guest) return '';
     var same = false;
@@ -588,8 +588,7 @@
     else if (item.nick && author.displayName) same = item.nick === author.displayName;
     if (!same && author.username === 'hshspacex' && (item.username === 'hshspacex' || item.nick === 'HSH(站长)')) same = true;
     if (!same) return '';
-    var avatar = author.avatarUrl && /^(https:\/\/|assets\/)/.test(author.avatarUrl) ? author.avatarUrl : 'assets/icon.jpg';
-    return '<span class="author-badge" title="作者回复"><img class="author-badge-icon" src="' + Esc(avatar) + '" alt="" loading="lazy" decoding="async"><span>作者</span></span>';
+    return '<span class="author-badge" title="作者回复" style="padding:0 8px;border:0;border-radius:5px;background:var(--accent);color:#fff">作者</span>';
   }
   function ClientText(item) {
     var os = item && (item.clientOs || ''), browser = item && (item.clientBrowser || '');
