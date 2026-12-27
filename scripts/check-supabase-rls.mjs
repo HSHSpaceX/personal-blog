@@ -81,7 +81,7 @@ export async function runAcceptance(env = process.env, transport = fetch) {
     denied(await request(`/rest/v1/user_roles?user_id=eq.${user.id}`, 'PATCH', user.token, {role:'admin'}), 'user escalated role');
     denied(await request('/rest/v1/likes', 'POST', user.token, like(other)), 'user forged liker');
     denied(await request('/rest/v1/follows', 'POST', user.token, follow(other)), 'user forged follower');
-    const comment = {post_slug:marker,user_id:user.id,content:marker,status:'pending'};
+    const comment = {post_slug:marker,user_id:user.id,content:marker,status:'pending',client_os:'Linux',client_browser:'Chrome'};
     denied(await request('/rest/v1/comments', 'POST', user.token, {...comment,user_id:other.id}), 'user forged comment author');
     denied(await request('/rest/v1/comments', 'POST', user.token, {...comment,status:'approved'}), 'user bypassed moderation on insert');
     denied(await request('/rest/v1/comments', 'POST', user.token, {...comment,created_at:'2000-01-01T00:00:00Z'}), 'user forged timestamp');
