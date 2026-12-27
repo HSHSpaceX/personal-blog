@@ -56,6 +56,52 @@ async function AdminCheck(token) {
   } catch { return false; }
 }
 
+const MAIL_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif";
+function BuildMailText(guestName, originalText, replyText, replier, link) {
+  const lines = [`${guestName}，你好：`, '', '你在拾光手记的评论收到了新回复。', ''];
+  if (originalText) lines.push('【你之前的评论】', originalText, '');
+  lines.push('【新回复' + (replier ? ' · ' + replier : '') + '】', replyText, '', `查看回复：${link}`, '', '—— 拾光手记', '这封邮件由系统自动发送，请到网站评论区继续交流。');
+  return lines.join('\n');
+}
+function BuildMailHtml(guestName, originalText, replyText, replier, link) {
+  const esc = EscapeHtml;
+  const site = SITE_BASE_URL.replace(/\/$/, '');
+  const originalBlock = originalText
+    ? '<tr><td style="padding:18px 30px 0;">' +
+      `<div style="font-family:${MAIL_FONT};font-size:12px;font-weight:600;color:#8a95a8;letter-spacing:.02em;margin:0 0 6px;">你之前的评论</div>` +
+      `<div style="font-family:${MAIL_FONT};font-size:14px;line-height:1.75;color:#5a6475;background:#f5f8fc;border-left:3px solid #a9c1e0;border-radius:0 10px 10px 0;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(originalText)}</div>` +
+      '</td></tr>'
+    : '';
+  const replyLabel = '新回复' + (replier ? ' · ' + esc(replier) : '');
+  const replyBlock = '<tr><td style="padding:16px 30px 0;">' +
+    `<div style="font-family:${MAIL_FONT};font-size:12px;font-weight:600;color:#8a95a8;letter-spacing:.02em;margin:0 0 6px;">${replyLabel}</div>` +
+    `<div style="font-family:${MAIL_FONT};font-size:15.5px;line-height:1.8;color:#1d1d1f;background:#f2f7ff;border:1px solid #d8e6f8;border-radius:12px;padding:13px 16px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(replyText)}</div>` +
+    '</td></tr>';
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>你的评论收到了新回复</title></head>' +
+    '<body style="margin:0;padding:0;background:#eef2f7;">' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">你的评论收到了来自拾光手记的新回复</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f7;padding:28px 14px;"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e3e9f2;border-radius:18px;border-collapse:separate;overflow:hidden;">' +
+    `<tr><td style="padding:20px 30px 14px;border-bottom:1px solid #eef1f6;font-family:${MAIL_FONT};">` +
+    '<span style="display:inline-block;font-size:16px;font-weight:800;color:#1d1d1f;letter-spacing:.01em;">拾光手记</span>' +
+    '<span style="display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:#e8f2ff;color:#0066cc;font-size:11px;font-weight:700;vertical-align:2px;">回复提醒</span>' +
+    '</td></tr>' +
+    `<tr><td style="padding:22px 30px 0;font-family:${MAIL_FONT};">` +
+    '<h1 style="margin:0 0 10px;font-size:21px;line-height:1.35;font-weight:700;color:#1d1d1f;">你的评论收到了新回复</h1>' +
+    `<p style="margin:0;font-size:14.5px;line-height:1.75;color:#4a5160;">${esc(guestName)}，你好：</p>` +
+    '</td></tr>' + originalBlock + replyBlock +
+    `<tr><td style="padding:22px 30px 0;font-family:${MAIL_FONT};">` +
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
+    `<td style="border-radius:999px;background:#0071e3;"><a href="${esc(link)}" style="display:inline-block;padding:11px 30px;border-radius:999px;font-family:${MAIL_FONT};font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:none;">查看回复</a></td>` +
+    '</tr></table>' +
+    `<p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:#8a95a8;word-break:break-all;">按钮打不开？复制链接到浏览器：<a href="${esc(link)}" style="color:#0066cc;text-decoration:none;">${esc(link)}</a></p>` +
+    '</td></tr>' +
+    `<tr><td style="padding:22px 30px 24px;font-family:${MAIL_FONT};font-size:12px;line-height:1.7;color:#8a95a8;">` +
+    `这封邮件由 <a href="${esc(site)}" style="color:#0066cc;text-decoration:none;font-weight:600;">拾光手记</a> 自动发送，因为你在本站的评论收到了新回复。<br>直接回复这封邮件不会送达，请到网站评论区继续交流。` +
+    '</td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+
 export async function onRequest({ request, env }) {
   const origin = request.headers.get('Origin');
   if (origin && !Origins().has(origin)) return Reply(403, { code: 'origin_forbidden' });
@@ -101,7 +147,7 @@ export async function onRequest({ request, env }) {
     for (const row of Array.isArray(queue) ? queue : []) {
       try {
         const commentRes = await fetch(rest + 'comments?id=eq.' + encodeURIComponent(row.comment_id) +
-          '&select=id,post_slug,parent_id,content', { headers, signal: AbortSignal.timeout(10000) });
+          '&select=id,post_slug,parent_id,content,user_id,guest_author_id', { headers, signal: AbortSignal.timeout(10000) });
         const comment = (await commentRes.json().catch(() => []))[0];
         if (!comment) throw new Error('comment missing');
         let parentContent = '';
@@ -114,14 +160,19 @@ export async function onRequest({ request, env }) {
         const link = CommentLink(comment.post_slug, comment.id);
         const replyText = String(comment.content || '').slice(0, 600);
         const originalText = String(parentContent || '').slice(0, 200);
+        let replier = '';
+        if (comment.user_id) {
+          const profRes = await fetch(rest + 'profiles?id=eq.' + encodeURIComponent(comment.user_id) + '&select=display_name,username', { headers, signal: AbortSignal.timeout(8000) });
+          const person = (await profRes.json().catch(() => []))[0] || {};
+          replier = person.display_name || person.username || '';
+        } else if (comment.guest_author_id) {
+          const gaRes = await fetch(rest + 'guest_authors?id=eq.' + encodeURIComponent(comment.guest_author_id) + '&select=display_name', { headers, signal: AbortSignal.timeout(8000) });
+          replier = ((await gaRes.json().catch(() => []))[0] || {}).display_name || '';
+        }
+        replier = String(replier || (comment.user_id ? '站内读者' : '访客')).slice(0, 40);
         const subject = '拾光手记：你的评论收到了新回复';
-        const text = `${guestName} 你好：\n\n你在拾光手记的评论收到了新回复${originalText ? '：\n\n「' + originalText + '」' : ''}\n\n回复内容：\n${replyText}\n\n查看回复：${link}\n\n—— 拾光手记（这封邮件由系统自动发送，可直接到网站评论区继续交流）`;
-        const html = `<p>${EscapeHtml(guestName)} 你好：</p>` +
-          `<p>你在拾光手记的评论收到了新回复${originalText ? '：' : ''}</p>` +
-          (originalText ? `<blockquote style="margin:0 0 12px;padding:8px 12px;border-left:3px solid #ccc;color:#555">${EscapeHtml(originalText)}</blockquote>` : '') +
-          `<p style="white-space:pre-wrap">${EscapeHtml(replyText)}</p>` +
-          `<p><a href="${EscapeHtml(link)}">查看回复</a></p>` +
-          `<p style="color:#888;font-size:12px">—— 拾光手记 · 系统自动发送</p>`;
+        const text = BuildMailText(guestName, originalText, replyText, replier, link);
+        const html = BuildMailHtml(guestName, originalText, replyText, replier, link);
         const mailRes = await fetch('https://api.resend.com/emails', {
           method: 'POST', signal: AbortSignal.timeout(12000),
           headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' },
