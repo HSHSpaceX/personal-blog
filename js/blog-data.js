@@ -5,12 +5,16 @@
   function Backend_FormatError(error) { return error && (['PGRST202','PGRST205','42883','42P01'].includes(error.code) || /Could not find (?:the function|the table).*schema cache/i.test(error.message||'')) ? '当前 Supabase 环境缺少所需表或 RPC，请站长核对项目配置、执行 migrations 并刷新 schema cache。操作未完成。' : error.message; }
   function value(result) { if (result.error) {var error=new Error(Backend_FormatError(result.error));error.code=result.error.code;throw error;} return result.data; }
   function requireLogin() { return auth.requireUser().id; }
-  /* 从 User-Agent 解析操作系统 / 浏览器（评论卡片左下角「发自 OS · 浏览器」）。 */
+  /* 从 User-Agent 解析操作系统 / 浏览器（评论卡片左下角「发自 OS · 浏览器」）。
+   * iPadOS 默认请求桌面版网站时 UA 与 macOS 相同，用触摸点数补充识别 iPad。 */
   function DetectClient(ua) {
-    var text = String(ua != null ? ua : (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '');
+    var useNavigator = ua == null && typeof navigator !== 'undefined';
+    var text = String(ua != null ? ua : (useNavigator ? navigator.userAgent : '') || '');
+    var touch = useNavigator && Number(navigator.maxTouchPoints) > 1;
     var os = '其他';
     if (/HarmonyOS|OpenHarmony/i.test(text)) os = '鸿蒙';
-    else if (/iPhone|iPad|iPod/i.test(text)) os = 'iOS';
+    else if (/iPad/i.test(text) || (/Macintosh|Mac OS X/i.test(text) && touch)) os = 'iPadOS';
+    else if (/iPhone|iPod/i.test(text)) os = 'iOS';
     else if (/Android/i.test(text)) os = 'Android';
     else if (/Windows NT|Windows/i.test(text)) os = 'Windows';
     else if (/CrOS/i.test(text)) os = 'ChromeOS';
@@ -113,7 +117,8 @@
    * 只接受纯文字（≤1000 字）；图片只能由登录用户通过资源中心上传。 */
   async function addGuestComment(slug, content, options) {
     var opts = options || {};
-    var body = { slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null };
+    var client = DetectClient();
+    var body = { slug: slug, content: content, nick: opts.name || opts.nick || '', email: opts.email || '', token: opts.token || '', parentId: opts.parentId || null, clientOs: client.os, clientBrowser: client.browser };
     if (opts.avatar !== undefined) body.avatar = opts.avatar;
     if (opts.website !== undefined) body.website = opts.website;
     var response = await fetch('/api/guest-comment', {
