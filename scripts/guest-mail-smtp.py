@@ -138,8 +138,10 @@ def main():
     SMTP_SECURITY = env("SMTP_SECURITY").lower()
     SMTP_USER = env("SMTP_USER")
     SMTP_PASS = env("SMTP_PASS")
-    if not (SUPABASE_URL and key and SMTP_HOST and SMTP_USER and SMTP_PASS):
-        print("Guest mail SMTP not configured (missing GitHub Actions secrets); skipped.")
+    missing = [name for name, value in (("SUPABASE_URL", SUPABASE_URL), ("SUPABASE_SERVICE_ROLE_KEY", key),
+                                        ("SMTP_HOST", SMTP_HOST), ("SMTP_USER", SMTP_USER), ("SMTP_PASS", SMTP_PASS)) if not value]
+    if missing:
+        print("Guest mail SMTP not configured (missing GitHub Actions secrets: " + ", ".join(missing) + "); skipped.")
         return 0
     if key.startswith("sb_publishable_"):
         print("SUPABASE_SERVICE_ROLE_KEY is a publishable key; skipped.")
