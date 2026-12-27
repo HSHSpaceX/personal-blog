@@ -56,6 +56,7 @@
 
   async function Discussion_Page(){
    var result=await auth.client().rpc('community_public_comments_v2',{p_item_id:id,p_limit:20,p_offset:offset});
+   if(result&&result.error&&(['PGRST202','42883'].includes(result.error.code)||/Could not find the function/i.test(result.error.message||'')))result=await auth.client().rpc('community_public_comments',{p_item_id:id,p_limit:20,p_offset:offset});
    if(token!==generation)return;
    if(result.error)throw result.error;
    list.replaceChildren();paging.replaceChildren();
