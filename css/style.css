@@ -7540,3 +7540,97 @@ a.guest-card-github:hover {
 @media (max-width: 600px) {
   .guest-avatar-choice { width: 32px; height: 32px; }
 }
+
+/* ===== 邮箱访客上传头像控件（2026-12-27） ===== */
+.guest-avatar-preview {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  object-fit: cover;
+}
+
+.guest-avatar-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 13px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-control);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .16s ease, color .16s ease, background-color .16s ease;
+}
+
+.guest-avatar-upload:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.guest-avatar-upload input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  clip: rect(0 0 0 0);
+  pointer-events: none;
+}
+
+.guest-avatar-upload:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.guest-avatar-reset {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.guest-avatar-reset:hover {
+  color: var(--accent);
+}
+
+.guest-avatar-reset[hidden] {
+  display: none;
+}
+
+.guest-avatar-status {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.guest-avatar-status.ok {
+  color: #1f8a4c;
+}
+
+.guest-avatar-status.err {
+  color: #c62828;
+}
+
+[data-theme="dark"] .guest-avatar-status.ok {
+  color: #7ee2a8;
+}
+
+[data-theme="dark"] .guest-avatar-status.err {
+  color: #ff8a80;
+}

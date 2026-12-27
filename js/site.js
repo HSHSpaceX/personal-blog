@@ -1525,6 +1525,9 @@
     var emailInput = guestFields.querySelector('#commentEmail');
     var guestInputs = guestFields.querySelector('[data-guest-inputs]');
     var avatarRow = guestFields.querySelector('[data-guest-avatars]');
+    var avatarFileInput = avatarRow ? avatarRow.querySelector('[data-guest-avatar-file]') : null;
+    var avatarResetBtn = avatarRow ? avatarRow.querySelector('[data-guest-avatar-reset]') : null;
+    var avatarStatusEl = avatarRow ? avatarRow.querySelector('[data-guest-avatar-status]') : null;
     var githubBtn = guestFields.querySelector('[data-guest-github]');
     var guestHint = guestFields.querySelector('.guest-hint');
     var guestLinked = guestFields.querySelector('[data-guest-linked]');
@@ -1548,10 +1551,20 @@
       Comment_SyncGuestUi();
       if (nickInput) nickInput.focus();
     });
-    if (guestFields) guestFields.addEventListener('click', function (event) {
-      var btn = event.target.closest('[data-guest-avatar]');
-      if (!btn || !guest) return;
-      guest.setAvatar(btn.getAttribute('data-guest-avatar') || '');
+    if (avatarFileInput) avatarFileInput.addEventListener('change', async function () {
+      var file = avatarFileInput.files && avatarFileInput.files[0];
+      if (!file || !guest) return;
+      if (avatarStatusEl) { avatarStatusEl.textContent = '正在上传…'; avatarStatusEl.className = 'guest-avatar-status'; }
+      try {
+        await guest.uploadAvatar(file);
+        if (avatarStatusEl) { avatarStatusEl.textContent = '头像已更新'; avatarStatusEl.className = 'guest-avatar-status ok'; }
+      } catch (error) {
+        if (avatarStatusEl) { avatarStatusEl.textContent = error.message || '头像上传失败，请稍后再试。'; avatarStatusEl.className = 'guest-avatar-status err'; }
+      } finally { avatarFileInput.value = ''; }
+    });
+    if (avatarResetBtn) avatarResetBtn.addEventListener('click', function () {
+      if (guest) guest.setAvatar('');
+      if (avatarStatusEl) { avatarStatusEl.textContent = ''; avatarStatusEl.className = 'guest-avatar-status'; }
     });
     /* 未登录：显示访客身份栏；GitHub 已关联：显示 GitHub 卡片并隐藏输入框。 */
     function Comment_SyncGuestUi() {
@@ -1567,9 +1580,10 @@
       if (guestInputs) guestInputs.hidden = githubLinked;
       if (avatarRow) {
         avatarRow.hidden = githubLinked;
-        avatarRow.querySelectorAll('[data-guest-avatar]').forEach(function (btn) {
-          btn.setAttribute('aria-pressed', String((btn.getAttribute('data-guest-avatar') || '') === (identity.avatar || '')));
-        });
+        var avatarPreview = avatarRow.querySelector('[data-guest-avatar-preview]');
+        if (avatarPreview) avatarPreview.src = identity.avatar || 'assets/avatar-default.jpg';
+        var avatarReset = avatarRow.querySelector('[data-guest-avatar-reset]');
+        if (avatarReset) avatarReset.hidden = !identity.avatar;
       }
       if (guestHint) {
         guestHint.hidden = githubLinked;

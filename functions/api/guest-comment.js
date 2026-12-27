@@ -38,11 +38,14 @@ function CleanToken(value) {
   const token = String(value ?? '').trim();
   return /^[a-f0-9]{32,128}$/i.test(token) ? token : '';
 }
-/* 邮箱访客的预设头像（8 选 1）；null = 不改动，'' = 用回默认头像。 */
+/* 邮箱访客的头像：支持上传到 guest-avatars 桶的随机 UUID 图片地址（也兼容旧的 8 个内置头像）；
+ * null = 不改动，'' = 用回默认头像。 */
 function CleanAvatar(value) {
   if (value === undefined || value === null) return null;
   const avatar = String(value).trim();
-  return /^assets\/guest-avatars\/avatar-[1-8]\.png$/.test(avatar) ? avatar : '';
+  const preset = /^assets\/guest-avatars\/avatar-[1-8]\.png$/.test(avatar);
+  const uploaded = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/guest-avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/i.test(avatar);
+  return preset || uploaded ? avatar : '';
 }
 function PublicHeaders() {
   /* 新式 sb_publishable_ 密钥只用 apikey 头（带 Bearer 会被当成无效 JWT）。 */

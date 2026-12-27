@@ -11,6 +11,7 @@
   var AVATARS = ['assets/guest-avatars/avatar-1.png', 'assets/guest-avatars/avatar-2.png', 'assets/guest-avatars/avatar-3.png', 'assets/guest-avatars/avatar-4.png',
     'assets/guest-avatars/avatar-5.png', 'assets/guest-avatars/avatar-6.png', 'assets/guest-avatars/avatar-7.png', 'assets/guest-avatars/avatar-8.png'];
   var AVATAR_RE = /^assets\/guest-avatars\/avatar-[1-8]\.png$/;
+  var AVATAR_UPLOAD_RE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/guest-avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpe?g|webp)$/i;
   var state = { name: '', email: '', token: '', profile: null, avatar: '', avatarTouched: false, lastError: '' };
   var readyPromise = null;
   var dialog = null;
@@ -25,7 +26,66 @@
   }
   function CleanAvatar(value) {
     var avatar = String(value == null ? '' : value).trim();
-    return AVATAR_RE.test(avatar) ? avatar : '';
+    return AVATAR_RE.test(avatar) || AVATAR_UPLOAD_RE.test(avatar) ? avatar : '';
+  }
+  function NewUuid() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+  /* 访客上传头像：居中裁成方形并压到 160×160（WebP/JPEG），再匿名上传到 guest-avatars 公开桶。 */
+  async function ShrinkAvatar(file) {
+    try {
+      var source = null;
+      if (typeof createImageBitmap === 'function') { try { source = await createImageBitmap(file); } catch (error) { source = null; } }
+      if (!source && typeof Image === 'function' && typeof URL !== 'undefined' && URL.createObjectURL) {
+        var objectUrl = URL.createObjectURL(file);
+        try {
+          source = await new Promise(function (resolve, reject) { var img = new Image(); img.onload = function () { resolve(img); }; img.onerror = reject; img.src = objectUrl; });
+        } finally { URL.revokeObjectURL(objectUrl); }
+      }
+      var width = source && (source.width || source.naturalWidth || 0), height = source && (source.height || source.naturalHeight || 0);
+      if (!width || !height) return file;
+      var size = 160, canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      var side = Math.min(width, height);
+      ctx.drawImage(source, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
+      if (source.close) source.close();
+      var attempts = [['image/webp', 0.86], ['image/jpeg', 0.86]];
+      for (var i = 0; i < attempts.length; i++) {
+        var blob = await new Promise(function (resolve) { try { canvas.toBlob(resolve, attempts[i][0], attempts[i][1]); } catch (error) { resolve(null); } });
+        if (blob && blob.type === attempts[i][0] && blob.size > 0) return new File([blob], 'guest-avatar.' + (blob.type === 'image/webp' ? 'webp' : 'jpg'), { type: blob.type });
+      }
+      var png = await new Promise(function (resolve) { try { canvas.toBlob(resolve, 'image/png'); } catch (error) { resolve(null); } });
+      if (png && png.type === 'image/png') return new File([png], 'guest-avatar.png', { type: 'image/png' });
+    } catch (error) { /* fall through to the original file */ }
+    return file;
+  }
+  async function UploadAvatar(file) {
+    var auth = Auth();
+    if (!auth) throw new Error('上传服务不可用。');
+    if (!file) throw new Error('请选择图片。');
+    if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type || '')) throw new Error('请选择 JPG、PNG 或 WebP 图片。');
+    if (file.size > 4 * 1024 * 1024) throw new Error('图片不能超过 4 MB。');
+    await auth.ready();
+    var blob = await ShrinkAvatar(file);
+    var type = blob.type || 'image/jpeg';
+    if (['image/jpeg', 'image/png', 'image/webp'].indexOf(type) < 0) throw new Error('请选择 JPG、PNG 或 WebP 图片。');
+    var ext = type === 'image/webp' ? 'webp' : (type === 'image/png' ? 'png' : 'jpg');
+    var path = NewUuid() + '.' + ext;
+    var client = auth.client && auth.client();
+    if (!client || !client.storage) throw new Error('上传服务不可用。');
+    var result = await client.storage.from('guest-avatars').upload(path, blob, { contentType: type, upsert: false, cacheControl: '31536000' });
+    if (result && result.error) throw new Error('头像上传失败：' + (result.error.message || '请稍后再试'));
+    var pub = client.storage.from('guest-avatars').getPublicUrl(path);
+    var url = pub && pub.data && pub.data.publicUrl;
+    if (!url) throw new Error('头像上传失败，请稍后再试。');
+    await SetAvatar(url);
+    return url;
   }
   function ParseProfile(data) {
     if (!data || (data.provider !== 'email' && data.provider !== 'github')) return null;
@@ -178,12 +238,13 @@
     return state.avatar;
   }
   function AvatarPickerHTML() {
-    var html = '<div class="guest-avatar-row" data-guest-avatars><span class="guest-avatar-label">头像</span>' +
-      '<button type="button" class="guest-avatar-choice is-default" data-guest-avatar="" aria-label="使用默认头像" aria-pressed="false" title="默认头像"><img src="assets/avatar-default.jpg" alt="" loading="lazy"></button>';
-    AVATARS.forEach(function (path, index) {
-      html += '<button type="button" class="guest-avatar-choice" data-guest-avatar="' + path + '" aria-label="选择头像 ' + (index + 1) + '" aria-pressed="false" title="选择一个头像"><img src="' + path + '" alt="" loading="lazy"></button>';
-    });
-    return html + '</div>';
+    return '<div class="guest-avatar-row" data-guest-avatars>' +
+      '<span class="guest-avatar-label">头像</span>' +
+      '<img class="guest-avatar-preview" data-guest-avatar-preview src="assets/avatar-default.jpg" alt="头像预览" width="36" height="36" loading="lazy">' +
+      '<label class="guest-avatar-upload"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-guest-avatar-file><span>上传头像</span></label>' +
+      '<button type="button" class="guest-avatar-reset" data-guest-avatar-reset hidden>默认头像</button>' +
+      '<span class="guest-avatar-status" data-guest-avatar-status role="status"></span>' +
+      '</div>';
   }
   function UseGithub() {
     var next = location.pathname + location.search;
@@ -343,11 +404,22 @@
     email.addEventListener('change', function () { Remember({ email: email.value }); });
     wrap.querySelector('[data-guest-github]').addEventListener('click', UseGithub);
     wrap.querySelector('[data-guest-switch]').addEventListener('click', function () { Disconnect(); sync(); nick.focus(); });
-    if (avatarRow) avatarRow.addEventListener('click', function (event) {
-      var btn = event.target.closest('[data-guest-avatar]');
-      if (!btn) return;
-      SetAvatar(btn.getAttribute('data-guest-avatar') || '');
-    });
+    if (avatarRow) {
+      var avatarFile = avatarRow.querySelector('[data-guest-avatar-file]');
+      var avatarStatus = avatarRow.querySelector('[data-guest-avatar-status]');
+      var avatarReset = avatarRow.querySelector('[data-guest-avatar-reset]');
+      if (avatarFile) avatarFile.addEventListener('change', async function () {
+        var file = avatarFile.files && avatarFile.files[0];
+        if (!file) return;
+        avatarStatus.textContent = '正在上传…'; avatarStatus.className = 'guest-avatar-status';
+        try { await UploadAvatar(file); avatarStatus.textContent = '头像已更新'; avatarStatus.className = 'guest-avatar-status ok'; }
+        catch (error) { avatarStatus.textContent = error.message || '头像上传失败，请稍后再试。'; avatarStatus.className = 'guest-avatar-status err'; }
+        finally { avatarFile.value = ''; }
+      });
+      if (avatarReset) avatarReset.addEventListener('click', function () {
+        SetAvatar(''); avatarStatus.textContent = ''; avatarStatus.className = 'guest-avatar-status';
+      });
+    }
     function sync() {
       var auth = Auth();
       var logged = !!(auth && auth.user && auth.user());
@@ -360,9 +432,10 @@
       if (hint) hint.hidden = githubLinked;
       if (avatarRow) {
         avatarRow.hidden = githubLinked;
-        avatarRow.querySelectorAll('[data-guest-avatar]').forEach(function (btn) {
-          btn.setAttribute('aria-pressed', String((btn.getAttribute('data-guest-avatar') || '') === (state.avatar || '')));
-        });
+        var preview = avatarRow.querySelector('[data-guest-avatar-preview]');
+        if (preview) preview.src = state.avatar || 'assets/avatar-default.jpg';
+        var resetBtn = avatarRow.querySelector('[data-guest-avatar-reset]');
+        if (resetBtn) resetBtn.hidden = !state.avatar;
       }
       if (linked) {
         linked.hidden = !githubLinked;
@@ -390,7 +463,7 @@
     get: Get, ready: function () { return readyPromise || Promise.resolve(); }, identify: Identify, remember: Remember,
     useGithub: UseGithub, disconnect: Disconnect, absorb: Absorb, ensure: Ensure, flushMail: FlushMail,
     consumeError: ConsumeError, token: function () { return state.token; }, cardHTML: CardHTML, levelHTML: LevelHTML,
-    mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar,
+    mountFields: MountFields, replyBannerHTML: ReplyBannerHTML, setAvatar: SetAvatar, uploadAvatar: UploadAvatar,
     avatarPickerHTML: AvatarPickerHTML, avatars: AVATARS.slice()
   };
   if (typeof window !== 'undefined' && window.location) Bootstrap();

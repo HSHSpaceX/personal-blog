@@ -58,6 +58,7 @@
 48. 202612270001_open_guest_comments.sql
 49. 202612270002_guest_discussion_comments.sql
 50. 202612270003_guest_avatars.sql
+51. 202612270004_guest_avatar_upload.sql
 
 第 27 项新增管理员文章草稿精选意图及原子提交 RPC、受限公开用户搜索，并替换精选通知文案函数。历史生产部署结果见 [2026-10-31 生产发布](PRODUCTION_RELEASE_20261031.md)。
 
