@@ -2,6 +2,8 @@
  'use strict';
  var auth=window.BlogAuth,data=window.BlogData,cards=window.PublicCards;
  var generation=0;
+ var dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+ function localDate(value){var d=new Date(value);return Number.isFinite(d.getTime())?dateFormat.format(d):String(value||'').slice(0,10);}
 
  function Discussion_Clear(){
   generation++;
@@ -75,7 +77,7 @@
    result.data.forEach(function(c){
     var row=cards.node('article',undefined,'comment-item');
     var meta=cards.node('div',undefined,'album-comment-meta');
-    var date=cards.node('time',c.created_at.slice(0,10));date.dateTime=c.created_at;
+    var date=cards.node('time',localDate(c.created_at));date.dateTime=c.created_at;
     var guestInfo=c.guest_id?{id:c.guest_id,provider:c.guest_provider,name:c.guest_name||'',githubLogin:c.guest_login||'',avatarUrl:c.guest_avatar||'',emailHint:c.guest_hint||'',website:c.guest_website||''}:null;
     var encourage=guestInfo?null:window.Encouragements?.commentButton(c);
     var points=guestInfo?null:window.ShiguangPoints?.comment(c);

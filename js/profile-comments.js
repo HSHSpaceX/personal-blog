@@ -4,6 +4,8 @@
   var generation=0,item=null,offset=0,reply=null;
   function clear(){generation++;item=null;offset=0;reply=null;slot.replaceChildren();}
   function node(tag,text,cls){return cards.node(tag,text,cls);}
+  var dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+  function localDate(value){var d=new Date(value);return Number.isFinite(d.getTime())?dateFormat.format(d):String(value||'').slice(0,10);}
   /* 访客评论作者：头像 + 名字 + 邮箱/GitHub 卡片 + V0 访客（客人不能设置头像）。 */
   function guestAuthorRow(c){
     if(!c.guest_id)return null;
@@ -42,7 +44,7 @@
       row.appendChild(guestAuthorRow(c)||cards.author(c));
       var authorBadgeHTML=window.GuestIdentity&&window.GuestIdentity.authorBadge?window.GuestIdentity.authorBadge(c,owner):'';
       if(authorBadgeHTML){var badgeSlot=node('span',undefined,'author-badge-slot');badgeSlot.innerHTML=authorBadgeHTML;row.appendChild(badgeSlot);}
-      row.appendChild(node('p',c.created_at.slice(0,10),'muted'));
+      row.appendChild(node('p',localDate(c.created_at),'muted'));
       var contentEl=node('div',undefined,'public-text comment-body');
       if(window.CommentMarkdown){contentEl.innerHTML=window.CommentMarkdown.buildHtml(c.content,document.baseURI);}else{contentEl.textContent=c.content;}
       row.appendChild(contentEl);

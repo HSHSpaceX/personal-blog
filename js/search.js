@@ -1,6 +1,8 @@
 (function () {
   'use strict';
   var core = window.BlogSearchCore;
+  var dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+  function localDate(value) { var d = new Date(value); return Number.isFinite(d.getTime()) ? dateFormat.format(d) : String(value || '').slice(0, 10); }
   var input = document.getElementById('searchInput');
   var tabs = document.getElementById('searchTabs');
   var results = document.getElementById('searchResults');
@@ -109,7 +111,7 @@
         if (result.error) throw result.error;
         result.data.forEach(function (row) {
           if (!comments[row.post_slug]) comments[row.post_slug] = [];
-          comments[row.post_slug].push({ id: row.id, nick: row.legacy_author_name || '读者', content: row.content, time: row.created_at.slice(0, 10) });
+          comments[row.post_slug].push({ id: row.id, nick: row.legacy_author_name || '读者', content: row.content, time: localDate(row.created_at) });
         });
       }
     } catch (error) { comments = window.SITE_COMMENTS || {}; }

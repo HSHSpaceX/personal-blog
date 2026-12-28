@@ -427,9 +427,20 @@
     return allComments.slice(0, 9);
   }
 
-  /* 首页评论卡的时间：近 30 天用「今天 / 昨天 / N 天前」，更早的当年显示 MM-DD。 */
-  function HomeComment_Time(value) {
+  /* 首页评论卡的时间：近 30 天用「今天 / 昨天 / N 天前」，更早的当年显示 MM-DD。
+     日期先按北京时间换算，避免北京时间凌晨发布的新评论显示成昨天。 */
+  var HomeComment_DateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+  function HomeComment_Day(value) {
     var text = String(value || '');
+    if (/T|\d{2}:\d{2}/.test(text)) {
+      var stamp = new Date(text);
+      if (Number.isFinite(stamp.getTime())) return HomeComment_DateFormat.format(stamp);
+    }
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+    return match ? match[1] + '-' + match[2] + '-' + match[3] : text.slice(0, 10);
+  }
+  function HomeComment_Time(value) {
+    var text = HomeComment_Day(value);
     var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
     if (!match) return text;
     var day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
@@ -459,7 +470,7 @@
           '<strong class="hc-nick">' + escapeHtml(nick) + '</strong>' +
           (item.profileId && !item.legacy && window.SiteLevels ? '<span class="comment-level" data-level-user="' + escapeHtml(item.profileId) + '"></span>' : '') +
         '</span>' +
-        '<time class="hc-time" datetime="' + escapeHtml(String(item.time || '').slice(0, 10)) + '">' + escapeHtml(HomeComment_Time(item.time)) + '</time>' +
+        '<time class="hc-time" datetime="' + escapeHtml(HomeComment_Day(item.time)) + '">' + escapeHtml(HomeComment_Time(item.time)) + '</time>' +
       '</span>' +
       '<p class="home-comment-text">' + escapeHtml(text) + '</p>' +
       '<span class="hc-foot">' +

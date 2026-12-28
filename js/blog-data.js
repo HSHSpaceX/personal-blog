@@ -31,6 +31,15 @@
     else if (/Safari\//.test(text) && /Version\//.test(text)) browser = 'Safari';
     return { os: os.slice(0, 24), browser: browser.slice(0, 24) };
   }
+  /* 评论日期统一按北京时间（Asia/Shanghai）展示，避免 UTC 零点前后显示成昨天。 */
+  var Comment_DateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' });
+  function Comment_LocalDate(value) {
+    if (value instanceof Date) return Comment_DateFormat.format(value);
+    var text = String(value || '');
+    if (!text) return '';
+    var date = new Date(text);
+    return Number.isFinite(date.getTime()) ? Comment_DateFormat.format(date) : text.slice(0, 10);
+  }
   function normalizeComment(row, profiles, guests) {
     var profile = row.user_id && profiles[row.user_id];
     var author = row.guest_author_id && guests && guests[row.guest_author_id];
@@ -45,7 +54,7 @@
       username: profile && profile.username,
       profileId: row.user_id,
       avatar: author && author.avatar_url ? author.avatar_url : (profile && (window.CommunityPublic?.imageURL?.(profile.avatar_url) || profile.avatar_url)),
-      time: row.created_at.slice(0, 10), content: row.content, status: row.status,
+      time: Comment_LocalDate(row.created_at), content: row.content, status: row.status,
       own: !!(auth.user() && row.user_id === auth.user().id),
       guest: guest, guestId: author ? author.id : null,
       clientOs: row.client_os || '', clientBrowser: row.client_browser || ''
@@ -135,7 +144,7 @@
     var comment = payload && payload.comment;
     if (!comment || !comment.id) throw new Error('访客评论暂时不可用，请稍后再试。');
     return {
-      id: comment.id, slug: slug, parentId: opts.parentId || null, nick: comment.nick, time: comment.time || new Date().toISOString().slice(0, 10),
+      id: comment.id, slug: slug, parentId: opts.parentId || null, nick: comment.nick, time: comment.time || Comment_LocalDate(new Date()),
       content: comment.content, status: 'pending', guest: true, token: comment.token || '', provider: comment.provider || 'email',
       githubLogin: comment.github_login || '', avatarUrl: comment.avatar_url || '', emailHint: comment.email_hint || '',
       website: comment.website || ''

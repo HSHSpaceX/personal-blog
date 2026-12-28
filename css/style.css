@@ -7805,3 +7805,43 @@ a.guest-card-site:hover {
 }
 .album-view-actions .comment-more-menu,
 .moment-actions .comment-more-menu { min-width: 104px; }
+
+/* ===== 首页最新评论卡片：限制宽高（2026-12-28） =====
+   来源标题再长也只单行省略，不再撑开网格列宽；正文最多 3 行（手机 4 行），
+   所有卡片按最高卡片等高，避免评论内容长短把整排卡片拉得参差不齐。 */
+#homeComments.post-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+#homeComments .home-comment-card {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#homeComments .hc-head,
+#homeComments .hc-who,
+#homeComments .home-comment-text,
+#homeComments .hc-foot,
+#homeComments .hc-source {
+  min-width: 0;
+  max-width: 100%;
+}
+#homeComments .hc-source {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+#homeComments .hc-source-text {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  #homeComments.post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  #homeComments.post-grid { grid-template-columns: minmax(0, 1fr); }
+}

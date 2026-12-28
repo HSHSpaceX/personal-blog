@@ -4,6 +4,8 @@
   var generation=0,offset=0,queueOffset=0,selected=null,draft=null;
   var store=window.DraftStore,box=$('accountCommentText');
   function node(tag,text,cls){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+  var dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+  function localDate(value){var d=new Date(value);return Number.isFinite(d.getTime())?dateFormat.format(d):String(value||'').slice(0,10);}
   function active(t){return t===generation&&!!auth.user();}
   function message(text){$('accountCommentsStatus').textContent=text;}
   function button(row,text,fn){var b=node('button',text,'btn');b.type='button';b.addEventListener('click',async function(){var t=generation;b.disabled=true;try{auth.requireUser();await fn(t);}catch(e){if(active(t))message(e.message);}finally{b.disabled=false;}});row.appendChild(b);}
@@ -25,7 +27,7 @@
     $('accountCommentIdentity').textContent='评论 / '+c.post_slug+' · '+c.status;
   }
   async function mine(t){var rows=await data.mine(offset);if(!active(t))return;$('accountCommentsList').replaceChildren();
-    rows.forEach(function(c){var row=node('article',undefined,'public-content-card');row.appendChild(node('p',c.post_slug+' · '+c.created_at.slice(0,10)+' · '+c.status));
+    rows.forEach(function(c){var row=node('article',undefined,'public-content-card');row.appendChild(node('p',c.post_slug+' · '+localDate(c.created_at)+' · '+c.status));
       var contentEl=node('div',undefined,'public-text comment-body');
       if(window.CommentMarkdown){contentEl.innerHTML=window.CommentMarkdown.buildHtml(c.content,document.baseURI);}else{contentEl.textContent=c.content;}
       row.appendChild(contentEl);
@@ -35,7 +37,7 @@
       $('accountCommentsList').appendChild(row);});if(!rows.length)$('accountCommentsList').appendChild(node('p','暂无自己的评论。'));
     $('accountCommentsPrev').disabled=offset===0;$('accountCommentsNext').disabled=rows.length<20;
   }
-  function reviewCard(e){var row=node('article',undefined,'public-content-card');row.appendChild(node('p','评论编辑 · '+e.created_at.slice(0,10)));
+  function reviewCard(e){var row=node('article',undefined,'public-content-card');row.appendChild(node('p','评论编辑 · '+localDate(e.created_at)));
     var prevEl=node('div',undefined,'public-text comment-body');if(window.CommentMarkdown){prevEl.innerHTML=window.CommentMarkdown.buildHtml(e.previous_content,document.baseURI);}else{prevEl.textContent=e.previous_content;}
     var propEl=node('div',undefined,'public-text comment-body');if(window.CommentMarkdown){propEl.innerHTML=window.CommentMarkdown.buildHtml(e.proposed_content,document.baseURI);}else{propEl.textContent=e.proposed_content;}
     row.appendChild(node('p','原正文：'));row.appendChild(prevEl);row.appendChild(node('p','新正文：'));row.appendChild(propEl);
