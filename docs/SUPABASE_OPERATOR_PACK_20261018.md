@@ -64,9 +64,7 @@
 52. 202612270005_guest_website_icon.sql
 53. 202612270006_guest_website_link.sql
 54. 202612270007_comment_client_info.sql
-55. 202612270008_comment_client_info_grant.sql
-
-第 55 项补授 `comments.client_os` / `comments.client_browser` 给 `authenticated` 的列级 INSERT 权限，修复第 54 项上线后登录用户评论报 `permission denied for table comments`（访客评论走 security definer RPC，不受影响）。
+55. 202612290001_comment_client_insert_grant.sql
 
 第 27 项 LF SHA256 为 `d812f8e534f46d94693806558baa0fc4842c067930871dabc4220a7062bc1ead`。第 28 项在第 27 项之后执行，兼容此前已有删除申请表的项目。全部文件与兼容副本摘要见交付包 manifest。
 
