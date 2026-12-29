@@ -57,47 +57,44 @@ async function AdminCheck(token) {
 }
 
 const MAIL_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif";
+const MAIL_LOGO = 'https://hsh-personal-blog.pages.dev/assets/icon-big.jpg';
+const REPO_URL = 'https://github.com/HSHSpaceX/personal-blog';
+const REPO_LABEL = 'github.com/HSHSpaceX/personal-blog';
 function BuildMailText(guestName, originalText, replyText, replier, link) {
-  const lines = [`${guestName}，你好：`, '', '你在拾光手记的评论收到了新回复。', ''];
-  if (originalText) lines.push('【你之前的评论】', originalText, '');
-  lines.push('【新回复' + (replier ? ' · ' + replier : '') + '】', replyText, '', `查看回复：${link}`, '', '—— 拾光手记', '这封邮件由系统自动发送，请到网站评论区继续交流。');
+  const lines = [`${guestName}，你好：`, '', '你的评论有新回复了。', ''];
+  if (originalText) lines.push('你之前说：', originalText, '');
+  lines.push(`${replier || '访客'} 回复你：`, replyText, '', `查看这条回复：${link}`, '', '—— 拾光手记',
+    SITE_BASE_URL.replace(/\/$/, ''), '源码：' + REPO_URL, '这封邮件由系统自动发送。');
   return lines.join('\n');
 }
 function BuildMailHtml(guestName, originalText, replyText, replier, link) {
   const esc = EscapeHtml;
   const site = SITE_BASE_URL.replace(/\/$/, '');
-  const originalBlock = originalText
-    ? '<tr><td style="padding:18px 30px 0;">' +
-      `<div style="font-family:${MAIL_FONT};font-size:12px;font-weight:600;color:#8a95a8;letter-spacing:.02em;margin:0 0 6px;">你之前的评论</div>` +
-      `<div style="font-family:${MAIL_FONT};font-size:14px;line-height:1.75;color:#5a6475;background:#f5f8fc;border-left:3px solid #a9c1e0;border-radius:0 10px 10px 0;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(originalText)}</div>` +
-      '</td></tr>'
+  const original = originalText
+    ? '<div style="margin:0 0 16px;padding:2px 0 2px 12px;border-left:2px solid #dcdcdc;font-size:14px;line-height:1.75;color:#777777;">' +
+      `你之前说：${esc(originalText)}</div>`
     : '';
-  const replyLabel = '新回复' + (replier ? ' · ' + esc(replier) : '');
-  const replyBlock = '<tr><td style="padding:16px 30px 0;">' +
-    `<div style="font-family:${MAIL_FONT};font-size:12px;font-weight:600;color:#8a95a8;letter-spacing:.02em;margin:0 0 6px;">${replyLabel}</div>` +
-    `<div style="font-family:${MAIL_FONT};font-size:15.5px;line-height:1.8;color:#1d1d1f;background:#f2f7ff;border:1px solid #d8e6f8;border-radius:12px;padding:13px 16px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(replyText)}</div>` +
-    '</td></tr>';
-  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>你的评论收到了新回复</title></head>' +
-    '<body style="margin:0;padding:0;background:#eef2f7;">' +
-    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">你的评论收到了来自拾光手记的新回复</div>' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f7;padding:28px 14px;"><tr><td align="center">' +
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e3e9f2;border-radius:18px;border-collapse:separate;overflow:hidden;">' +
-    `<tr><td style="padding:20px 30px 14px;border-bottom:1px solid #eef1f6;font-family:${MAIL_FONT};">` +
-    '<span style="display:inline-block;font-size:16px;font-weight:800;color:#1d1d1f;letter-spacing:.01em;">拾光手记</span>' +
-    '<span style="display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:#e8f2ff;color:#0066cc;font-size:11px;font-weight:700;vertical-align:2px;">回复提醒</span>' +
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>你的评论有新回复</title></head>' +
+    '<body style="margin:0;padding:0;background:#ffffff;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;"><tr><td style="padding:28px 20px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin:0 auto;">' +
+    `<tr><td style="padding-bottom:16px;border-bottom:1px solid #eaeaea;font-family:${MAIL_FONT};">` +
+    `<a href="${esc(site)}" style="text-decoration:none;color:#111111;">` +
+    `<img src="${MAIL_LOGO}" width="26" height="26" alt="拾光手记" style="vertical-align:middle;border-radius:6px;margin-right:8px;">` +
+    '<span style="font-size:15px;font-weight:700;vertical-align:middle;letter-spacing:.03em;color:#111111;">拾光手记</span>' +
+    '</a></td></tr>' +
+    `<tr><td style="padding-top:22px;font-family:${MAIL_FONT};font-size:15px;line-height:1.8;color:#222222;">` +
+    `<p style="margin:0 0 14px;">${esc(guestName)}：</p>` +
+    '<p style="margin:0 0 16px;">你的评论有新回复了。</p>' +
+    original +
+    `<div style="margin:0 0 6px;font-size:13px;color:#999999;">${esc(replier || '访客')} 回复你：</div>` +
+    `<div style="margin:0 0 20px;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(replyText)}</div>` +
+    `<p style="margin:0 0 26px;"><a href="${esc(link)}" style="color:#0066cc;text-decoration:underline;">查看这条回复</a></p>` +
     '</td></tr>' +
-    `<tr><td style="padding:22px 30px 0;font-family:${MAIL_FONT};">` +
-    '<h1 style="margin:0 0 10px;font-size:21px;line-height:1.35;font-weight:700;color:#1d1d1f;">你的评论收到了新回复</h1>' +
-    `<p style="margin:0;font-size:14.5px;line-height:1.75;color:#4a5160;">${esc(guestName)}，你好：</p>` +
-    '</td></tr>' + originalBlock + replyBlock +
-    `<tr><td style="padding:22px 30px 0;font-family:${MAIL_FONT};">` +
-    '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>' +
-    `<td style="border-radius:999px;background:#0071e3;"><a href="${esc(link)}" style="display:inline-block;padding:11px 30px;border-radius:999px;font-family:${MAIL_FONT};font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:none;">查看回复</a></td>` +
-    '</tr></table>' +
-    `<p style="margin:12px 0 0;font-size:12px;line-height:1.6;color:#8a95a8;word-break:break-all;">按钮打不开？复制链接到浏览器：<a href="${esc(link)}" style="color:#0066cc;text-decoration:none;">${esc(link)}</a></p>` +
-    '</td></tr>' +
-    `<tr><td style="padding:22px 30px 24px;font-family:${MAIL_FONT};font-size:12px;line-height:1.7;color:#8a95a8;">` +
-    `这封邮件由 <a href="${esc(site)}" style="color:#0066cc;text-decoration:none;font-weight:600;">拾光手记</a> 自动发送，因为你在本站的评论收到了新回复。<br>直接回复这封邮件不会送达，请到网站评论区继续交流。` +
+    `<tr><td style="padding-top:16px;border-top:1px solid #eaeaea;font-family:${MAIL_FONT};font-size:12px;line-height:1.8;color:#999999;">` +
+    '<p style="margin:0;">这封邮件由拾光手记自动发送，因为你的评论收到了新回复。</p>' +
+    `<p style="margin:4px 0 0;">拾光手记 <a href="${esc(site)}" style="color:#999999;text-decoration:underline;">${esc(site)}</a><br>` +
+    `源码 <a href="${REPO_URL}" style="color:#999999;text-decoration:underline;">${REPO_LABEL}</a></p>` +
     '</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
