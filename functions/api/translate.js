@@ -238,6 +238,8 @@ export async function onRequest({ request }) {
 
   let translated = 0;
   const used = new Set();
+  const diag = [];
+  const startedAt = Date.now();
 
   /* 1) 必应：按批内文本并发（最多 6 路），失败后进入冷却，后续请求直接走腾讯 */
   if (Date.now() >= bingCooldownUntil) {
@@ -253,7 +255,7 @@ export async function onRequest({ request }) {
           translated++;
           bingOk++;
         }
-      } catch { /* fall through to Tencent */ }
+      } catch (err) { diag.push('bing:' + (err && err.message || err)); /* fall through to Tencent */ }
     });
     if (bingOk === 0) bingCooldownUntil = Date.now() + 10 * 60 * 1000;
   }
@@ -286,7 +288,7 @@ export async function onRequest({ request }) {
             translated++;
           }
         });
-      } catch { /* 继续尝试下一个分块/兜底 */ }
+      } catch (err) { diag.push('tencent:' + (err && err.message || err)); }
     }
   }
 
@@ -301,9 +303,10 @@ export async function onRequest({ request }) {
           used.add(idx);
           translated++;
         }
-      } catch { /* 显示原文 */ }
+      } catch (err) { diag.push('mymemory:' + (err && err.message || err)); }
     });
   }
 
-  return Json({ translations: results, translated });
+  if (payload && payload.debug) diag.push('ms:' + (Date.now() - startedAt));
+  return Json(payload && payload.debug ? { translations: results, translated, diag } : { translations: results, translated });
 }
