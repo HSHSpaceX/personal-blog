@@ -312,6 +312,21 @@
     "魏文超的个人网站": "Wei Wenchao’s personal website"
   };
 
+
+  Object.assign(DICT, {
+    "HSH(站长)": "HSH (Owner)",
+    "HSH(站长) / @hshspacex": "HSH (Owner) / @hshspacex",
+    "HSH(站长)的头像": "HSH (Owner)’s avatar",
+    "配图": "Image",
+    "记录思考，也记录生活：飞控、火箭、代码与读书笔记。": "Recording thoughts and life: flight control, rockets, code and reading notes."
+  });
+
+
+  Object.assign(DICT, {
+    "画册": "Albums",
+    "查看内容": "View content"
+  });
+
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var RULES = [
@@ -361,6 +376,7 @@
     [/^已送出 (\d+) 枚拾光币。$/, 'Sent $1 Shiguang Coins.'],
     [/^余额 (\d+(?:\.\d+)?) 枚拾光币$/, 'Balance: $1 Shiguang Coins'],
     [/^已加载 (\d+) 位公开用户$/, 'Loaded $1 public users'],
+    [/^配图(\d+)$/, 'Image $1'],
     [/^(.+)的头像$/, '$1’s avatar'],
     [/^(.+) 图标$/, '$1 icon'],
     [/^(\d{4}) 年访问量$/, '$1 page views'],
@@ -383,7 +399,7 @@
   ];
 
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
-  var SKIP = '#postContent,.post-body .prose,#reviewBody,#reviewPreviousBody,#composePreview,.comment-content,.comment-html,.comment-body,.moment-text,.moment-content,.moment-body,.public-text,.vditor-reset,.cm-editor,.cm-content,pre,code,script,style,noscript,textarea,[contenteditable],[data-no-i18n],.no-i18n';
+  var SKIP = '#postContent,.post-body .prose,#reviewBody,#reviewPreviousBody,#composePreview,.comment-content,.comment-html,.moment-text,.moment-content,.public-text,.vditor-reset,.cm-editor,.cm-content,pre,script,style,noscript,textarea,[contenteditable],[data-no-i18n],.no-i18n';
 
   var textOrig = new WeakMap();
   var textLast = new WeakMap();
@@ -397,6 +413,12 @@
   function translateCore(core) {
     if (!core) return core;
     if (has(DICT, core)) return DICT[core];
+    var lv = /^拾光等级 (V\d+) · (.+)，距 (V\d+)（(.+)）还差 (\d+) 项$/.exec(core);
+    if (lv) return 'Shiguang Level ' + lv[1] + ' · ' + translateCore(lv[2]) + ', ' + lv[5] + ' items to ' + lv[3] + ' (' + translateCore(lv[4]) + ')';
+    var lvd = /^距 (V\d+)（(.+)）还差 (\d+) 项$/.exec(core);
+    if (lvd) return lvd[3] + ' items to ' + lvd[1] + ' (' + translateCore(lvd[2]) + ')';
+    var lvs = /^拾光等级 (V\d+)：已满足 (\d+) \/ 需 (\d+) 项（任意 (\d+) 项）$/.exec(core);
+    if (lvs) return 'Shiguang Level ' + lvs[1] + ': ' + lvs[2] + ' of ' + lvs[3] + ' requirements met (' + lvs[4] + ' required)';
     var dm = /^(\d{4})年(\d{1,2})月(\d{1,2})日(?:\s+(\d{1,2}:\d{2}))?$/.exec(core);
     if (dm) return MONTHS[Number(dm[2]) - 1] + ' ' + Number(dm[3]) + ', ' + dm[1] + (dm[4] ? ' ' + dm[4] : '');
     var md = /^(\d{1,2})月(\d{1,2})日$/.exec(core);
