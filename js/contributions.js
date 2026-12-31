@@ -112,11 +112,13 @@
   }
 
   function renderYears() {
-    var rail = document.getElementById('contribYears');
-    if (!rail) return;
-    rail.innerHTML = state.years.map(function (year) {
-      return '<button class="contrib-year-button' + (year === state.selectedYear ? ' is-active' : '') + '" data-year="' + year + '" type="button">' + year + '</button>';
+    var select = document.getElementById('contribYears');
+    if (!select) return;
+    var html = state.years.map(function (year) {
+      return '<option value="' + year + '"' + (year === state.selectedYear ? ' selected' : '') + '>' + year + ' 年</option>';
     }).join('');
+    if (select.innerHTML !== html) select.innerHTML = html;
+    select.value = String(state.selectedYear);
   }
 
   function renderPills() {
@@ -279,10 +281,12 @@
         if (name) setAuthor(name.dataset.author);
       });
     }
-    document.getElementById('contribYears').addEventListener('click', function (event) {
-      var button = event.target.closest('.contrib-year-button');
-      if (button) setYear(button.dataset.year);
-    });
+    var yearSelect = document.getElementById('contribYears');
+    if (yearSelect) {
+      yearSelect.addEventListener('change', function () {
+        if (yearSelect.value) setYear(yearSelect.value);
+      });
+    }
     load();
     window.setInterval(checkYear, 60000);
     window.setInterval(load, 900000);
