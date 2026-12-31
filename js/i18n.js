@@ -327,6 +327,11 @@
     "查看内容": "View content"
   });
 
+
+  Object.assign(DICT, {
+    "评论这条动态": "Comment on this moment"
+  });
+
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var RULES = [
