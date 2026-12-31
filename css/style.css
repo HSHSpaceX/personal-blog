@@ -7845,3 +7845,23 @@ a.guest-card-site:hover {
 @media (max-width: 720px) {
   #homeComments.post-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ===== 界面语言切换按钮（2026-12-31） ===== */
+.lang-btn {
+  padding: 0;
+  font: inherit;
+}
+
+.lang-btn .lang-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1;
+  color: inherit;
+}
+
+@media (max-width: 480px) {
+  .header-actions { gap: 3px; }
+  .header-actions .icon-btn { width: 34px; height: 34px; }
+}
