@@ -16,12 +16,13 @@ jobs:
           fetch-depth: 0
       - name: Apply patch and push
         run: |
-          echo '/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4AViAs9dADIaSQnC/BF9UN4KT0fWsKFoYrwIC7RVv35FDjKBzuWkxjO8X833PxN7954vx7RYMQ1N+g6L09SBxgL+RKovzNI4T3ojULfqoZHeBw1E5vjYL0iWaGpy5XNBUm+ByIb0HXF8XLhE91mQPO6STjHYKig1EAjTu0ilFHqd3QGU/gtzg9aKaPjerynetkmRZBmb0LKC7QWBsMvRqHNoZpSOYnR114ZgcwaJc65ZKMEFIyrAPzrS1UR10woXsRmbHggyZQNhLx33X47nUCasXAr8DifbBL3zlw7QzFuP0NiR89XimyVLgndxvSgIEksp2R2PR0POC/nGEBrfM/PfTZVTC3mfLEdHbofHUeAwRlwapYoZa1sVv3p5wd11PgUwp8WfpQD+93S+FFnN42ItgZ57S9++t92G3TT4ovxQZieosr4YvglDETZu34MjRvfJT5Ykr5e3KNZDYkUip11WPUzSenASeJJKONKrdCmXJZ1t8kEqYkeumQCduI0l5pTb5k1CPPXS5eygqAWEpKXwuknsNie7Os5uj7jWMcf3iC0aAuqWDzajICf0W/gIWivZ2xYObQemMVXlTf/IT7wON8w9+QQONAPH84Pa0k7oEXuUacCBzCO61V0IuU3glfYZbWBO0vtrzcCplKrhVHPv+w5B2obiBd8z8l1NEzSNt6Z7huLvg4YCbRy76+CksHhieQt9jRkL5Mm20g/QlyTMNsCG7vZutIXb4JMFMOuieZ5YAVeafLtx2MKPyl27B9yFDz7TRsSryut9bghj51rJ+YbVpoeVBWQ9saHuIR+Bu6OceIltUy9WruakD5wBG2Hnl77xWRGzZpKUnWiQOEReEqGa0I0x3dr/2+/2M+i7nKNm6Kot5Co7AdlAEIYET/iYK+dcLLRJsVBSqkYMPaR8xI94eoMcoctJ0TFIUCDSgo/Oh9JsFxOojoglEO4zZ0NnOH8AAAAHKD81DPGm9gAB6wXjCgAA7NtrvrHEZ/sCAAAAAARZWg==' | base64 -d | xz -d > /tmp/patch.diff
+          curl -fsSL 'https://aka.doubaocdn.com/s/AJYI8Kx5qq' -o /tmp/patch.b64
+          base64 -d /tmp/patch.b64 | xz -d > /tmp/patch.diff
           git apply --check /tmp/patch.diff
           git apply /tmp/patch.diff
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -m 'fix(i18n): send Bing session cookies with translation request'
+          git commit -m 'fix(i18n): use Sogou translation with Tencent fallback'
           git pull --rebase origin main
           git push origin HEAD:main
