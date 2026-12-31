@@ -8,7 +8,8 @@
     "/api/guest-auth/*",
     "/api/guest-favicon",
     "/api/guest-site",
-    "/api/guest-mail"
+    "/api/guest-mail",
+    "/api/translate"
   ],
   "exclude": []
 }

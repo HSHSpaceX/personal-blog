@@ -1,13 +1,36 @@
-/* 界面中英文切换（2026-12-31）
- * - 菜单栏上的「EN / 中」按钮一键切换，选择保存在 localStorage（blog-lang）。
- * - 用「中文原文 → 英文」字典自动替换界面文字与 placeholder / title / aria-label / alt；
- *   文章正文、评论正文等不加翻译（见 SKIP 选择器）。
- * - MutationObserver 让之后 JS 渲染出来的评论、提示等也能跟着翻译。 */
+/* 中英文切换 + 内容自动翻译（2026-12-31）
+ * - 菜单栏上的地球按钮一键切换；选择同时写入 localStorage 与 cookie，下次打开保持上次语言。
+ * - 界面文字先走「中文原文 → 英文」字典（准确、即时）。
+ * - 字典覆盖不到的中文内容（文章正文、标题摘要、动态、评论、简介等）批量交给 /api/translate 自动翻译，
+ *   结果缓存在浏览器里；接口失败、断网或超时都保持中文原文，英文内容（不含中文）不会送去翻译。
+ * - MutationObserver 让之后 JS 渲染出来的评论、动态、提示等也能跟着翻译。 */
 (function () {
   'use strict';
   var STORAGE_KEY = 'blog-lang';
+  var COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+  function readCookie(name) {
+    try {
+      var parts = document.cookie ? document.cookie.split('; ') : [];
+      for (var i = 0; i < parts.length; i++) {
+        var at = parts[i].indexOf('=');
+        if (at > 0 && parts[i].slice(0, at) === name) return decodeURIComponent(parts[i].slice(at + 1));
+      }
+    } catch (error) { /* ignore */ }
+    return '';
+  }
+  function writeLang(lang) {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch (error) { /* ignore */ }
+    try { document.cookie = STORAGE_KEY + '=' + encodeURIComponent(lang) + '; max-age=' + COOKIE_MAX_AGE + '; path=/; SameSite=Lax'; } catch (error) { /* ignore */ }
+  }
   var current = 'zh';
-  try { if (localStorage.getItem(STORAGE_KEY) === 'en') current = 'en'; } catch (error) { /* ignore */ }
+  try {
+    var savedLang = localStorage.getItem(STORAGE_KEY);
+    if (savedLang !== 'en' && savedLang !== 'zh') savedLang = readCookie(STORAGE_KEY);
+    if (savedLang === 'en') current = 'en';
+    else if (savedLang === 'zh') current = 'zh';
+  } catch (error) {
+    try { if (readCookie(STORAGE_KEY) === 'en') current = 'en'; } catch (e2) { /* ignore */ }
+  }
 
   var DICT = {
     "首页": "Home", "归档": "Archive", "时间线": "Timeline", "画廊": "Gallery", "动态": "Moments", "关于": "About", "登录": "Log in", "退出登录": "Log out", "账号中心": "Account", "我的资料": "My Profile", "通知": "Notifications", "私信": "Messages",
@@ -329,7 +352,8 @@
 
 
   Object.assign(DICT, {
-    "评论这条动态": "Comment on this moment"
+    "评论这条动态": "Comment on this moment",
+    "：": ":"
   });
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -404,7 +428,7 @@
   ];
 
   var ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
-  var SKIP = '#postContent,.post-body .prose,#reviewBody,#reviewPreviousBody,#composePreview,.comment-content,.comment-html,.moment-text,.moment-content,.public-text,.vditor-reset,.cm-editor,.cm-content,pre,script,style,noscript,textarea,[contenteditable],[data-no-i18n],.no-i18n';
+  var SKIP = 'title,pre,script,style,noscript,textarea,code,.vditor-reset,.cm-editor,.cm-content,[contenteditable],[data-no-i18n],.no-i18n,.i18n-skip,.i18n-no-translate';
 
   var textOrig = new WeakMap();
   var textLast = new WeakMap();
@@ -412,6 +436,162 @@
   var trackedText = [];
   var trackedAttrs = [];
   var observer = null;
+
+  /* ===== 内容自动翻译（中文 → 英文，失败保留原文） ===== */
+  var AUTO_CACHE_KEY = 'blog-auto-translate-en-v1';
+  var AUTO_API = '/api/translate';
+  var CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
+  var autoCache = Object.create(null);
+  var autoNodes = new Map();
+  var autoQueue = [];
+  var autoQueued = Object.create(null);
+  var autoPending = Object.create(null);
+  var autoFailed = Object.create(null);
+  var autoTimer = 0;
+  var autoSaveTimer = 0;
+  var autoActive = 0;
+
+  function loadAutoCache() {
+    try {
+      var raw = localStorage.getItem(AUTO_CACHE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      var map = parsed && parsed.map;
+      if (!map || typeof map !== 'object') return;
+      Object.keys(map).forEach(function (key) {
+        if (typeof map[key] === 'string' && map[key]) autoCache[key] = map[key];
+      });
+    } catch (error) { /* 缓存不可用不影响翻译 */ }
+  }
+  function scheduleSaveAutoCache() {
+    if (autoSaveTimer) return;
+    autoSaveTimer = setTimeout(function () {
+      autoSaveTimer = 0;
+      try {
+        var keys = Object.keys(autoCache);
+        if (keys.length > 1400) {
+          for (var i = 0; i < keys.length - 1400; i++) delete autoCache[keys[i]];
+        }
+        localStorage.setItem(AUTO_CACHE_KEY, JSON.stringify({ v: 1, map: autoCache }));
+      } catch (error) {
+        try {
+          var all = Object.keys(autoCache);
+          var half = Object.create(null);
+          for (var j = Math.floor(all.length / 2); j < all.length; j++) half[all[j]] = autoCache[all[j]];
+          autoCache = half;
+          localStorage.setItem(AUTO_CACHE_KEY, JSON.stringify({ v: 1, map: autoCache }));
+        } catch (e2) { /* ignore */ }
+      }
+    }, 400);
+  }
+  function splitCore(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    var match = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
+    if (!match) return null;
+    var core = match[2].replace(/\s+/g, ' ').trim();
+    if (!core) return null;
+    return { lead: match[1], core: core, trail: match[3] };
+  }
+  function queueAuto(core, node) {
+    if (!CJK_RE.test(core)) return '';
+    if (has(autoCache, core)) return autoCache[core];
+    if (node) {
+      var list = autoNodes.get(core);
+      if (!list) { list = []; autoNodes.set(core, list); }
+      if (list.indexOf(node) === -1) list.push(node);
+    }
+    if (!autoPending[core] && !autoFailed[core] && !autoQueued[core] && core.length <= 3800) {
+      autoQueued[core] = true;
+      autoQueue.push(core);
+      scheduleAutoFlush();
+    }
+    return '';
+  }
+  function autoValue(raw, node) {
+    if (current !== 'en' || typeof raw !== 'string' || !CJK_RE.test(raw)) return '';
+    var parts = splitCore(raw);
+    if (!parts || !CJK_RE.test(parts.core)) return '';
+    var translated = queueAuto(parts.core, node);
+    return translated ? parts.lead + translated + parts.trail : '';
+  }
+  function scheduleAutoFlush() {
+    if (autoTimer || current !== 'en') return;
+    autoTimer = setTimeout(function () { autoTimer = 0; flushAuto(); }, 120);
+  }
+  function flushAuto() {
+    if (current !== 'en' || !autoQueue.length) return;
+    if (autoActive >= 2) { scheduleAutoFlush(); return; }
+    var batch = [];
+    var chars = 0;
+    while (autoQueue.length && batch.length < 20) {
+      var text = autoQueue.shift();
+      delete autoQueued[text];
+      if (!text || has(autoCache, text) || autoPending[text] || autoFailed[text]) continue;
+      if (batch.length && chars + text.length > 2600) {
+        autoQueue.unshift(text);
+        autoQueued[text] = true;
+        break;
+      }
+      batch.push(text);
+      chars += text.length;
+    }
+    if (!batch.length) { if (autoQueue.length) scheduleAutoFlush(); return; }
+    batch.forEach(function (text) { autoPending[text] = true; });
+    autoActive++;
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 28000);
+    fetch(AUTO_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts: batch, to: 'en' }),
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var list = data && data.translations;
+      if (!Array.isArray(list)) throw new Error('bad response');
+      var changed = false;
+      batch.forEach(function (orig, index) {
+        delete autoPending[orig];
+        var translated = list[index];
+        if (typeof translated === 'string' && translated.trim() && translated.trim() !== orig) {
+          var clean = translated.trim();
+          autoCache[orig] = clean;
+          changed = true;
+          applyAutoResult(orig, clean);
+        } else {
+          autoFailed[orig] = true;
+        }
+      });
+      if (changed) scheduleSaveAutoCache();
+    }).catch(function () {
+      batch.forEach(function (orig) { delete autoPending[orig]; autoFailed[orig] = true; });
+    }).then(function () {
+      clearTimeout(timer);
+      autoActive--;
+      if (autoQueue.length) scheduleAutoFlush();
+    });
+  }
+  function applyAutoResult(orig, translated) {
+    if (current !== 'en') return;
+    var nodes = autoNodes.get(orig);
+    if (nodes) {
+      var alive = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        if (!node || !node.parentNode || inSkip(node)) continue;
+        var raw = textOrig.get(node);
+        var parts = splitCore(raw);
+        if (!parts || parts.core !== orig) continue;
+        var out = parts.lead + translated + parts.trail;
+        if (node.nodeValue !== out) { textLast.set(node, out); node.nodeValue = out; }
+        alive.push(node);
+      }
+      autoNodes.set(orig, alive);
+    }
+    applyTitle();
+  }
 
   function has(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
 
@@ -487,7 +667,19 @@
     if (!textOrig.has(node)) { textOrig.set(node, value); trackedText.push(node); }
     else if (textLast.get(node) !== value) { textOrig.set(node, value); }
     var orig = textOrig.get(node);
-    var out = current === 'en' ? translateValue(orig) : orig;
+    var out = orig;
+    if (current === 'en') {
+      var shortLink = node.parentElement && node.parentElement.closest ? node.parentElement.closest('.footer-friend[data-en-short]') : null;
+      if (shortLink) {
+        out = shortLink.getAttribute('data-en-short') || translateValue(orig);
+      } else {
+        out = translateValue(orig);
+        if (CJK_RE.test(out)) {
+          var autoOut = autoValue(orig, node);
+          out = autoOut || orig;
+        }
+      }
+    }
     if (value !== out) { textLast.set(node, out); node.nodeValue = out; }
     else if (current === 'en') { textLast.set(node, value); }
   }
@@ -561,8 +753,17 @@
   }
 
   var titleOrig = document.title;
+  var titleLastSet = null;
   function applyTitle() {
+    if (titleLastSet !== null && document.title !== titleLastSet && document.title !== titleOrig) {
+      titleOrig = document.title;
+    }
     var next = current === 'en' ? translateValue(titleOrig) : titleOrig;
+    if (current === 'en' && CJK_RE.test(next)) {
+      var titleAuto = autoValue(titleOrig, null);
+      next = titleAuto || titleOrig;
+    }
+    titleLastSet = next;
     if (document.title !== next) document.title = next;
   }
 
@@ -585,7 +786,7 @@
     var target = next === 'en' ? 'en' : 'zh';
     if (target === current) { updateButton(); return; }
     current = target;
-    try { localStorage.setItem(STORAGE_KEY, current); } catch (error) { /* ignore */ }
+    writeLang(current);
     document.documentElement.lang = current === 'en' ? 'en' : 'zh-CN';
     applyTitle();
     if (current === 'en') {
@@ -600,22 +801,29 @@
   }
 
   function setup() {
+    loadAutoCache();
     var btn = document.getElementById('langToggle');
     if (btn && !btn.__i18nBound) {
       btn.__i18nBound = true;
       btn.addEventListener('click', function () { setLang(current === 'en' ? 'zh' : 'en'); });
     }
     document.documentElement.lang = current === 'en' ? 'en' : 'zh-CN';
+    writeLang(current);
     applyTitle();
     if (current === 'en') { collect(document.body); startObserver(); }
     updateButton();
   }
 
+  window.addEventListener('storage', function (event) {
+    if (event.key === STORAGE_KEY && (event.newValue === 'en' || event.newValue === 'zh') && event.newValue !== current) setLang(event.newValue);
+  });
+
   window.I18N = {
     getLang: function () { return current; },
     setLang: setLang,
     toggle: function () { setLang(current === 'en' ? 'zh' : 'en'); },
-    t: function (text) { return current === 'en' ? translateValue(text) : text; }
+    t: function (text) { return current === 'en' ? translateValue(text) : text; },
+    autoState: function () { return { cached: Object.keys(autoCache).length, queued: autoQueue.length, pending: Object.keys(autoPending).length, failed: Object.keys(autoFailed).length }; }
   };
 
   if (document.body) setup();

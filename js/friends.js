@@ -102,9 +102,21 @@
   /* ---------- 页脚：由 SITE_FRIENDS 渲染友链；超过 3 个时横向滚动（自动，悬停/聚焦暂停） ---------- */
   /* 每个名字后面都带一个分隔符：滚动时 track 会被复制一份，末尾若没有「|」，
      接缝处（最后一个友链 → 第一个「科创」）就会缺分隔符。 */
+  /* 英文页脚里的友链用短名，避免英文名变长后页脚换行；完整名字仍在友链页卡片上显示。 */
+  var FOOTER_SHORT_EN = {
+    '科创': 'KeChuang',
+    'Varen-AI-CAD': 'Varen-AI-CAD',
+    '星尘实验室': 'Stardust',
+    'Casear的技术栈': 'Casear',
+    'Vei Blog': 'Vei Blog',
+    '魏文超\'s Blog': 'Wei Wenchao',
+    '思迈时光': 'SDSML',
+    'Davidの3号基地': 'David 03'
+  };
   function footerLinksHTML() {
     return FRIENDS.map(function (friend) {
-      return '<a class="footer-friend" data-friend href="' + esc(normalize(friend.url)) + '" target="_blank" rel="noopener">' + esc(friend.name) + '</a>' +
+      var shortEn = FOOTER_SHORT_EN[friend.name] || '';
+      return '<a class="footer-friend" data-friend data-en-short="' + esc(shortEn) + '" href="' + esc(normalize(friend.url)) + '" target="_blank" rel="noopener">' + esc(friend.name) + '</a>' +
         '<span class="footer-sep" aria-hidden="true"> | </span>';
     }).join('');
   }
