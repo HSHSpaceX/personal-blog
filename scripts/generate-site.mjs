@@ -64,7 +64,7 @@ const communityDate = (type) => newer(...snapshot.items.filter(i => !type || i.c
   .map(i => i.content_type==='album' ? albumDateFormat.format(new Date(i.updated_at || i.published_at)) : i.published_at.slice(0,10)));
 const articleDate = newer(postsDate,communityDate('article'));
 
-function pageMeta(source, { title, description, address, image, type = 'website' }) {
+function pageMeta(source, { title, description, keywords = '', address, image, type = 'website' }) {
   let output = source.replace(/\s*<!-- SEO_META_START -->[\s\S]*?<!-- SEO_META_END -->/g, '');
   output = output.replace(/^\s*<title>[^\n]*<\/title>\r?\n/gm, '');
   output = output.replace(/^\s*<meta name="description"[^\n]*>\r?\n/gm, '');
@@ -73,6 +73,7 @@ function pageMeta(source, { title, description, address, image, type = 'website'
   const tags = `  <!-- SEO_META_START -->\n` +
     `  <title>${html(title)}</title>\n` +
     `  <meta name="description" content="${html(description)}">\n` +
+    (keywords ? `  <meta name="keywords" content="${html(keywords)}">\n` : '') +
     `  <link rel="canonical" href="${html(address)}">\n` +
     `  <meta property="og:type" content="${type}">\n` +
     `  <meta property="og:title" content="${html(title)}">\n` +
@@ -89,7 +90,7 @@ function staticLinks(source, id, markup) {
 }
 
 const publicPages = [
-  ['index.html', '', '拾光手记 - 记录技术思考与生活感悟的个人博客', '拾光手记是一个记录技术笔记、读书感想、旅行见闻与日常观察的个人博客，专注软件开发与工程实践，同时分享阅读思考、旅行风景与生活点滴，希望沉淀那些值得长期保留的思考与记录，与读者一起慢慢积累、持续成长。'],
+  ['index.html', '', '拾光手记 - 技术博客与个人博客，记录技术思考、软件开发与生活感悟', '拾光手记是一个专注技术分享与生活记录的个人技术博客，分享软件开发、工程实践、技术笔记、读书感想与生活感悟，记录那些值得长期保留的技术思考与日常观察，持续积累与成长。', '拾光手记,技术博客,个人博客,个人技术博客,技术分享,软件开发,工程实践,技术思考,生活感悟,技术笔记'],
   ['about.html', 'about', '关于拾光手记 - 作者介绍、写作初衷与内容方向', '了解拾光手记的作者与写作初衷，看看这个个人博客如何记录技术探索、阅读感悟和生活中值得珍藏的片段，以及未来希望持续分享的内容方向、栏目规划与想和读者交流的话题。'],
   ['archive.html', 'archive', '文章归档 - 按分类与标签浏览拾光手记全部文章', '按分类和标签浏览拾光手记的全部文章归档，从软件开发、阅读记录到旅行见闻，快速定位感兴趣的话题，找回那些值得反复重读的优质内容与思考片段，轻松检索过往记录。'],
   ['featured.html', 'featured', '精选文章推荐 - 拾光手记值得重读的技术与思考', '浏览拾光手记的全部精选文章，阅读站长与社区作者分享的技术探索、阅读思考与生活记录，发现那些经过仔细筛选、值得慢慢重读的优质内容合集，快速找到最值得读的文章。'],
@@ -103,9 +104,9 @@ let siteCopy=JSON.parse(await read('data/site-settings-initial.json'));
 try {const settings=JSON.parse(await read('data/site-settings-public.json')).settings;schema.validateDocument(settings.aboutDocument,[],100000);siteCopy=settings;}catch(error){if(error.code!=='ENOENT')throw error;}
 schema.validateDocument(siteCopy.aboutDocument,[],100000);
 await write('js/content.js','/* Generated from site-settings-public.json or site-settings-initial.json. */\nwindow.SITE_CONTENT = '+JSON.stringify({...siteCopy,aboutPage:schema.renderDocument(siteCopy.aboutDocument,[],100000)},null,2).replace(/</g,'\\u003c').replace(/>/g,'\\u003e')+';\n');
-for (const [file, route, title, description] of publicPages) {
+for (const [file, route, title, description, keywords] of publicPages) {
   let output = pageMeta(await read(file), {
-    title, description, address: url(route), image: url('assets/covers/cover-travel.jpg')
+    title, description, keywords, address: url(route), image: url('assets/covers/cover-travel.jpg')
   });
   if (file === 'index.html') output = staticLinks(output, 'postGrid', fallback);
   if (file === 'archive.html') output = one(output, new RegExp('(<div[^>]*id="archiveCategories"[^>]*>)[\\s\\S]*?(<\\/div>)'), (match, open) => open + '\n<div class="seo-static-links" aria-hidden="true">\n' + fallback + '\n</div>', 'archiveCategories');

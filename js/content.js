@@ -1,8 +1,8 @@
 /* Generated from site-settings-public.json or site-settings-initial.json. */
 window.SITE_CONTENT = {
   "siteName": "拾光手记",
-  "introTitle": "记录思考，也记录生活。",
-  "introText": "这里写一些技术笔记、读书感想和日常观察。不赶热点，只写值得留下来的内容。",
+  "introTitle": "拾光手记：技术博客与生活记录",
+  "introText": "拾光手记是一个专注技术分享与生活记录的个人技术博客，这里写技术笔记、软件开发、工程实践、读书感想和日常观察。不赶热点，只写值得留下来的内容。",
   "aboutTitle": "关于这个博客",
   "aboutText": "这是一个安静的个人空间。文章以技术笔记、阅读记录和旅途见闻为主，偶尔也会写一些不成体系的思考。内容不多，但每篇都认真对待。",
   "contactEmail": "HSH20130730@outlook.com",
