@@ -176,11 +176,18 @@ async function SogouOne(text, retry = true) {
 }
 
 async function SogouText(text) {
-  const chunks = SplitText(text, 900);
-  if (chunks.length === 1) return SogouOne(text);
+  /* 文本里带链接时，搜狗会把整段误判为英文；URL 原样保留，只翻中文片段 */
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
   const out = [];
-  for (const chunk of chunks) out.push(await SogouOne(chunk));
-  return out.join(' ');
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^https?:\/\//.test(part) || !HasCjk(part)) { out.push(part); continue; }
+    const chunks = SplitText(part, 900);
+    const translated = [];
+    for (const chunk of chunks) translated.push(await SogouOne(chunk));
+    out.push(translated.join(' '));
+  }
+  return out.join('');
 }
 
 /* ===== 腾讯 TranSmart（备用源，一次可翻译多条） ===== */
