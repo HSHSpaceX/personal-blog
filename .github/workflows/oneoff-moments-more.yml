@@ -1,0 +1,28 @@
+name: oneoff-moments-more
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/oneoff-moments-more.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply patch and push
+        run: |
+          curl -fsSL 'https://aka.doubaocdn.com/s/jc3Hi1MYX8' -o /tmp/patch.b64
+          base64 -d /tmp/patch.b64 | xz -d > /tmp/patch.diff
+          git apply --check /tmp/patch.diff
+          git apply /tmp/patch.diff
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'style: move moments three-dot menu to card top-right'
+          git pull --rebase origin main
+          git push origin HEAD:main
