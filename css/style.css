@@ -7806,6 +7806,19 @@ a.guest-card-site:hover {
 .album-view-actions .comment-more-menu,
 .moment-actions .comment-more-menu { min-width: 104px; }
 
+/* 动态卡片：三点菜单固定在卡片右上角，不再占用底部操作栏 */
+.moment-card .moment-actions .comment-more {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 6;
+}
+.moment-card:has(.moment-actions .comment-more) .moment-head { padding-right: 42px; }
+.moment-card:has(.moment-actions .comment-more-menu:not([hidden])) {
+  overflow: visible;
+  z-index: 5;
+}
+
 /* ===== 首页最新评论卡片：限制宽高（2026-12-28） =====
    来源标题再长也只单行省略，不再撑开网格列宽；正文最多 3 行（手机 4 行），
    所有卡片按最高卡片等高，避免评论内容长短把整排卡片拉得参差不齐。 */
