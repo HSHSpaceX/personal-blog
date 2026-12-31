@@ -56,7 +56,7 @@ async function FetchTimed(url, options = {}, ms = UPSTREAM_TIMEOUT) {
 /* ===== 必应翻译（免密钥网页接口） ===== */
 async function FetchBingAuth() {
   const res = await FetchTimed('https://www.bing.com/translator', {
-    headers: { 'User-Agent': BING_UA, 'Accept': 'text/html,application/xhtml+xml' }
+    headers: { 'User-Agent': BING_UA }
   }, 10000);
   if (!res.ok) throw new Error('bing page ' + res.status);
   const html = await res.text();
@@ -114,11 +114,10 @@ async function BingOne(text, retry = true) {
     to: 'en',
     text,
     token: auth.token,
-    key: auth.key,
-    tone: 'Casual'
+    key: auth.key
   });
-  const sfx = Math.floor(Math.random() * 65535);
-  const url = auth.endpoint + '?isVertical=1&&IG=' + encodeURIComponent(auth.ig) + '&IID=' + encodeURIComponent(auth.iid) + '&SFX=' + sfx;
+  const query = new URLSearchParams({ isVertical: '1', IG: auth.ig, IID: auth.iid });
+  const url = auth.endpoint + '?' + query.toString();
   const res = await FetchTimed(url, {
     method: 'POST',
     redirect: 'manual',
