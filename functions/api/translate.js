@@ -224,6 +224,38 @@ export async function onRequest({ request }) {
 
   let payload;
   try { payload = await request.json(); } catch { return Json({ error: 'bad_request' }, 400); }
+
+  if (payload && payload.debug === 'probe') {
+    const probeFetch = async (name, url, opts = {}) => {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), 7000);
+      try {
+        const r = await fetch(url, { ...opts, signal: c.signal, redirect: opts.redirect || 'follow' });
+        const text = (await r.text()).replace(/\s+/g, ' ').slice(0, 90);
+        return name + ' | ' + r.status + ' | ' + r.url + ' | ' + text;
+      } catch (e) { return name + ' | ERR | ' + (e && e.message || e); }
+      finally { clearTimeout(timer); }
+    };
+    const jsonHeaders = { 'content-type': 'application/json' };
+    const libBody = JSON.stringify({ q: '记录思考，也记录生活', source: 'zh', target: 'en', format: 'text' });
+    const probeOut = await Promise.all([
+      probeFetch('bing-www', 'https://www.bing.com/translator'),
+      probeFetch('bing-cn', 'https://cn.bing.com/translator'),
+      probeFetch('baidu', 'https://fanyi.baidu.com/'),
+      probeFetch('youdao', 'https://fanyi.youdao.com/'),
+      probeFetch('yandex', 'https://translate.yandex.net/api/v1/tr.json/translate?srv=android&lang=zh-en&text=' + encodeURIComponent('记录思考，也记录生活'), { method: 'POST' }),
+      probeFetch('caiyun', 'https://api.interpreter.caiyunai.com/v1/translator', { method: 'POST', headers: { ...jsonHeaders, 'x-authorization': 'token test' }, body: JSON.stringify({ source: '记录思考，也记录生活', trans_type: 'zh2en', request_id: 'demo', detect: true }) }),
+      probeFetch('ms-edge', 'https://api-edge.cognitive.microsofttranslator.com/translate?api-version=3.0&from=zh-Hans&to=en'),
+      probeFetch('ms-edge-auth', 'https://edge.microsoft.com/translate/auth'),
+      probeFetch('libre-de', 'https://libretranslate.de/translate', { method: 'POST', headers: jsonHeaders, body: libBody }),
+      probeFetch('libre-terra', 'https://translate.terraprint.co/translate', { method: 'POST', headers: jsonHeaders, body: libBody }),
+      probeFetch('libre-argos', 'https://translate.argosopentech.com/translate', { method: 'POST', headers: jsonHeaders, body: libBody }),
+      probeFetch('libre-fedilab', 'https://translate.fedilab.app/translate', { method: 'POST', headers: jsonHeaders, body: libBody }),
+      probeFetch('libre-zilly', 'https://trans.zillyhuhn.com/translate', { method: 'POST', headers: jsonHeaders, body: libBody }),
+      probeFetch('sogou', 'https://fanyi.sogou.com/'),
+    ]);
+    return Json({ diag: probeOut });
+  }
   const rawTexts = payload && Array.isArray(payload.texts) ? payload.texts : [];
   const texts = rawTexts.slice(0, MAX_TEXTS).map((item) => (typeof item === 'string' ? item.trim() : ''));
   const results = texts.slice();
