@@ -7890,3 +7890,24 @@ a.guest-card-site:hover {
   .footer-links.is-marquee .footer-links-marquee { flex: 0 1 auto; max-width: min(68vw, 420px); }
   .footer-right { flex-wrap: wrap; white-space: normal; }
 }
+
+/* ===== 英文模式主页卡片不因英文变长而变高（2026-12-31） ===== */
+html[lang="en"] .rail-card-body h3,
+html[lang="en"] .post-card-body h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+html[lang="en"] .rail-card-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+html[lang="en"] .post-card-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+}
