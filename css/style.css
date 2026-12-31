@@ -7852,6 +7852,17 @@ a.guest-card-site:hover {
   font: inherit;
 }
 
+.lang-btn .lang-icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .lang-btn .lang-label {
   display: block;
   font-size: 11px;
