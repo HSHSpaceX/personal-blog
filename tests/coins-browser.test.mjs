@@ -191,7 +191,7 @@ test('compact album, moment and comment buttons share the article icons and use 
     assert.equal(await albumCard.locator('[data-encourage-kind], [data-points-kind], .points-icon, .coin-icon').count(),0);
     assert.match(page.url(),/gallery\.html$/);
     await albumCard.locator('.album-cover-link').click();
-    await page.getByRole('heading',{level:1,name:'山路与冬日光线'}).waitFor();
+    await page.getByRole('heading',{level:2,name:'山路与冬日光线'}).waitFor();
     assert.equal(await page.locator('#albumMeta time').getAttribute('datetime'),updated_at);
     assert.equal(await page.locator('#albumMeta time').textContent(),'更新于 2026-12-03');
     assert.equal(await page.locator('.gallery-index-head').isHidden(),true);

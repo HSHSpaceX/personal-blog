@@ -141,10 +141,12 @@
         track.appendChild(clone);
       });
       var paused = false, offset = 0, last = 0, raf = 0;
+      var viewport = box.querySelector('.footer-links-marquee') || box;
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      var canHover = window.matchMedia && window.matchMedia('(hover: hover)');
       function frame(time) {
         raf = requestAnimationFrame(frame);
-        if (paused || !last) { last = time; return; }
+        if (paused || document.hidden || !last) { last = time; return; }
         var delta = Math.min(64, time - last); last = time;
         var half = track.scrollWidth / 2;
         if (half > 0) {
@@ -152,20 +154,35 @@
           track.style.transform = 'translate3d(' + (-offset) + 'px,0,0)';
         }
       }
+      function canScroll() {
+        var half = track.scrollWidth / 2;
+        return half > 0 && half > viewport.clientWidth + 1;
+      }
       function start() {
         if (raf) return;
-        if (track.scrollWidth / 2 <= box.clientWidth) return;
+        if (!canScroll()) return;
         if (reduced && reduced.matches) return;
+        last = 0;
         raf = requestAnimationFrame(frame);
       }
-      box.addEventListener('mouseenter', function () { paused = true; });
+      function restart() {
+        cancelAnimationFrame(raf); raf = 0; last = 0;
+        start();
+      }
+      // 只有真正支持悬停的设备才因悬停暂停；触屏点击/聚焦后不会把滚动锁死。
+      box.addEventListener('mouseenter', function () { if (!canHover || canHover.matches) paused = true; });
       box.addEventListener('mouseleave', function () { paused = false; });
-      box.addEventListener('focusin', function () { paused = true; });
+      box.addEventListener('focusin', function () { if (!canHover || canHover.matches) paused = true; });
       box.addEventListener('focusout', function () { paused = false; });
       window.addEventListener('resize', function () {
         cancelAnimationFrame(raf); raf = 0; last = 0; offset = 0; track.style.transform = '';
         start();
       });
+      // 页面切走再回来 / 从 bfcache 恢复时重置时间基准并续上动画。
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { last = 0; } else { restart(); }
+      });
+      window.addEventListener('pageshow', function () { restart(); });
       start();
     });
   }
