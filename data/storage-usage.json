@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-30T21:57:03.305Z",
+  "generated_at": "2026-12-31T21:47:29.839Z",
   "registry_read": true,
   "projects": [
     {
       "ref": "hscqeswnscnvkdthhlfp",
       "role": "main",
-      "total_bytes": 26928351,
-      "object_count": 71,
+      "total_bytes": 28094558,
+      "object_count": 80,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "community-assets",
-          "bytes": 21498944,
-          "objects": 37,
+          "bytes": 22377896,
+          "objects": 44,
           "unknown_size": 0
         },
         {
           "name": "avatars",
-          "bytes": 3425333,
-          "objects": 32,
+          "bytes": 3712588,
+          "objects": 34,
           "unknown_size": 0
         },
         {
@@ -38,14 +38,14 @@
     {
       "ref": "tbxutzkjiaqairsixtkg",
       "role": "media",
-      "total_bytes": 919544,
-      "object_count": 5,
+      "total_bytes": 1073069,
+      "object_count": 6,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 919544,
-          "objects": 5,
+          "bytes": 1073069,
+          "objects": 6,
           "unknown_size": 0
         }
       ]
@@ -53,14 +53,14 @@
     {
       "ref": "jmadkpkgiljjwcewckao",
       "role": "media",
-      "total_bytes": 3731813,
-      "object_count": 12,
+      "total_bytes": 4044030,
+      "object_count": 14,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 3731813,
-          "objects": 12,
+          "bytes": 4044030,
+          "objects": 14,
           "unknown_size": 0
         }
       ]
@@ -68,20 +68,20 @@
     {
       "ref": "srepsxttowxpluzodvlu",
       "role": "media",
-      "total_bytes": 7710582,
-      "object_count": 15,
+      "total_bytes": 8444802,
+      "object_count": 17,
       "unknown_size": 0,
       "buckets": [
         {
           "name": "published-media",
-          "bytes": 7710582,
-          "objects": 15,
+          "bytes": 8444802,
+          "objects": 17,
           "unknown_size": 0
         }
       ]
     }
   ],
   "totals": {
-    "bytes": 39290290
+    "bytes": 41656459
   }
 }
