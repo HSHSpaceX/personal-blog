@@ -7880,13 +7880,13 @@ a.guest-card-site:hover {
 /* ===== 页脚单行布局（2026-12-31）：英文页友链用短名 + 自适应宽度，桌面/平板保持一行 ===== */
 .footer-inner { flex-wrap: nowrap; }
 .footer-inner > p { flex: 0 0 auto; white-space: nowrap; }
-.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
+.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; }
 .footer-links-label { flex: 0 0 auto; white-space: nowrap; }
 .footer-links.is-marquee .footer-links-marquee { flex: 1 1 auto; min-width: 0; max-width: min(34vw, 390px); }
 .footer-right { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 720px) {
   .footer-inner { flex-wrap: wrap; }
-  .footer-links { flex: 0 1 auto; max-width: 100%; }
+  .footer-links { flex: 0 1 auto; max-width: 100%; justify-content: center; }
   .footer-links.is-marquee .footer-links-marquee { flex: 0 1 auto; max-width: min(68vw, 420px); }
   .footer-right { flex-wrap: wrap; white-space: normal; }
 }
