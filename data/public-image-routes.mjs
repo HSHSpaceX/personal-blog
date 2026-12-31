@@ -137,8 +137,8 @@ export default [
     "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/c11760e6-da07-46a4-a512-8ce5a2ea4cce/2da2dd7c-9fe1-473c-8250-33a489b38023/65d573fd-cfea-469f-9fba-3c039b41021c.png"
   ],
   [
-    "/api/public-image/srepsxttowxpluzodvlu/published-media/community/f98c5c58-4548-478f-a400-00aa3929ccb3/052b45c2-9429-46a4-bfdb-9bdd0a0ecf9d/4d24bec4-ee0a-4a56-acf3-650ef4ffd85e.jpg",
-    "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/f98c5c58-4548-478f-a400-00aa3929ccb3/052b45c2-9429-46a4-bfdb-9bdd0a0ecf9d/4d24bec4-ee0a-4a56-acf3-650ef4ffd85e.jpg"
+    "/api/public-image/srepsxttowxpluzodvlu/published-media/community/f98c5c58-4548-478f-a400-00aa3929ccb3/7e033d8f-a9e0-4ac9-991b-76c3283876e1/4d24bec4-ee0a-4a56-acf3-650ef4ffd85e.jpg",
+    "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/f98c5c58-4548-478f-a400-00aa3929ccb3/7e033d8f-a9e0-4ac9-991b-76c3283876e1/4d24bec4-ee0a-4a56-acf3-650ef4ffd85e.jpg"
   ],
   [
     "/api/public-image/jmadkpkgiljjwcewckao/published-media/community/fd762cbd-d77d-4d1d-9c3c-900701213c3b/925cd089-8868-473c-beb3-b72825eba10c/801853a1-3568-426e-a7a9-bbd625300d94.jpg",
