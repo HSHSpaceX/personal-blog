@@ -64,6 +64,10 @@ async function FetchBingAuth() {
   const ig = html.match(/IG\s*:\s*"([A-Fa-f0-9]+)"/);
   const iid = html.match(/data-iid\s*=\s*"([^"]+)"/);
   if (!abuse || !ig || !iid) throw new Error('bing auth parse');
+  const setCookies = typeof res.headers.getSetCookie === 'function'
+    ? res.headers.getSetCookie()
+    : [res.headers.get('set-cookie')].filter(Boolean);
+  const cookie = setCookies.map((item) => String(item).split(';')[0]).filter(Boolean).join('; ');
   const pageUrl = new URL(res.url || 'https://www.bing.com/translator');
   const host = pageUrl.hostname;
   const endpoint = /(^|\.)bing\.com$/i.test(host) && host !== 'www.bing.com'
@@ -77,6 +81,7 @@ async function FetchBingAuth() {
     token: abuse[2],
     endpoint,
     origin: pageUrl.origin,
+    cookie,
     expiresAt: Date.now() + ttl
   };
 }
@@ -124,7 +129,8 @@ async function BingOne(text, retry = true) {
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
       'User-Agent': BING_UA,
-      'Referer': auth.origin + '/translator'
+      'Referer': auth.origin + '/translator',
+      ...(auth.cookie ? { 'Cookie': auth.cookie } : {})
     },
     body: form.toString()
   }, 10000);
