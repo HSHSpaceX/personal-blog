@@ -606,6 +606,18 @@
     if (lvd) return lvd[3] + ' items to ' + lvd[1] + ' (' + translateCore(lvd[2]) + ')';
     var lvs = /^拾光等级 (V\d+)：已满足 (\d+) \/ 需 (\d+) 项（任意 (\d+) 项）$/.exec(core);
     if (lvs) return 'Shiguang Level ' + lvs[1] + ': ' + lvs[2] + ' of ' + lvs[3] + ' requirements met (' + lvs[4] + ' required)';
+    var catGeneral = /^要去「(.+)」看看喵~$/.exec(core);
+    if (catGeneral) return 'Let’s check out “' + translateCore(catGeneral[1]) + '” meow~';
+    var catUser = /^去「(.+)」的主页逛逛喵~$/.exec(core);
+    if (catUser) return 'Let’s visit “' + translateCore(catUser[1]) + '”’s profile, meow~';
+    var catFriend = /^串门时间！去「(.+)」坐坐喵~$/.exec(core);
+    if (catFriend) return 'Visiting time! Let’s drop by “' + translateCore(catFriend[1]) + '” for a visit, meow~';
+    var catRepo = /^仓库「(.+)」等你 star 喵~$/.exec(core);
+    if (catRepo) return 'Repo “' + translateCore(catRepo[1]) + '” awaits your star, meow~';
+    var catIntro = /^我是 (.+?)，(.+?)~ 点我有惊喜~$/.exec(core);
+    if (catIntro) return 'I’m ' + translateCore(catIntro[1]) + ', ' + translateCore(catIntro[2]) + '~ Click me for a surprise~';
+    if (core === 'Star cat 在此!') return 'Star cat is here!';
+    if (core === 'Star cat 陪你写代码') return 'Star cat is coding with you';
     var dm = /^(\d{4})年(\d{1,2})月(\d{1,2})日(?:\s+(\d{1,2}:\d{2}))?$/.exec(core);
     if (dm) return MONTHS[Number(dm[2]) - 1] + ' ' + Number(dm[3]) + ', ' + dm[1] + (dm[4] ? ' ' + dm[4] : '');
     var md = /^(\d{1,2})月(\d{1,2})日$/.exec(core);

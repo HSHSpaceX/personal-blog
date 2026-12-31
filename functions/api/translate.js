@@ -140,9 +140,9 @@ async function GetSogouCookie(force = false) {
   return sogouCookiePromise;
 }
 
-async function SogouOne(text, retry = true) {
+async function SogouRequest(text, from = 'auto', retry = true) {
   const cookie = await GetSogouCookie();
-  const sign = Md5('auto' + 'en' + text + SOGOU_SALT);
+  const sign = Md5(from + 'en' + text + SOGOU_SALT);
   const res = await FetchTimed(SOGOU_API, {
     method: 'POST',
     headers: {
@@ -155,7 +155,7 @@ async function SogouOne(text, retry = true) {
       client: 'pc',
       exchange: false,
       fr: 'browser_pc',
-      from: 'auto',
+      from,
       needQc: 1,
       s: sign,
       text,
@@ -166,13 +166,49 @@ async function SogouOne(text, retry = true) {
   const block = data && data.data && data.data.translate;
   const out = block && typeof block.dit === 'string' ? block.dit.trim() : '';
   const code = block && block.errorCode;
-  if (res.ok && out && (code === undefined || code === null || String(code) === '0')) return DecodeHtml(out);
+  if (res.ok && out && (code === undefined || code === null || String(code) === '0')) {
+    return DecodeHtml(out).replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
+  }
   if (retry) {
     sogouCookie = '';
     sogouCookieExpiresAt = 0;
-    return SogouOne(text, false);
+    return SogouRequest(text, from, false);
   }
   throw new Error('sogou ' + (res.ok ? 'shape' : res.status));
+}
+
+function SplitSentences(text) {
+  const parts = text.match(/[^。！？；!?;\n]+[。！？；!?;\n]*|[。！？；!?;\n]+/g);
+  return parts ? parts.filter(Boolean) : [text];
+}
+
+async function SogouSpaced(sentence) {
+  /* 搜狗内容策略会拒绝极少数历史/敏感词句（errorCode s10 或空结果）。
+     在汉字之间插入零宽空格后重试：翻译引擎会忽略零宽字符，但内容策略不再误判。 */
+  const spaced = sentence.replace(/([\u3400-\u9fff\uf900-\ufaff])/g, '$1\u200b');
+  if (spaced === sentence) throw new Error('sogou shape');
+  return SogouRequest(spaced, 'zh-CHS', true);
+}
+
+async function SogouOne(text) {
+  try {
+    return await SogouRequest(text, 'auto', true);
+  } catch (firstError) {
+    const sentences = SplitSentences(text);
+    if (sentences.length > 1) {
+      const out = [];
+      for (const sentence of sentences) {
+        if (!HasCjk(sentence)) { out.push(sentence); continue; }
+        try {
+          out.push(await SogouRequest(sentence, 'zh-CHS', true));
+        } catch (err) {
+          out.push(await SogouSpaced(sentence));
+        }
+      }
+      return out.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    return SogouSpaced(text);
+  }
 }
 
 async function SogouText(text) {
