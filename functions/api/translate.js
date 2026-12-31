@@ -166,8 +166,12 @@ async function SogouRequest(text, from = 'auto', retry = true) {
   const block = data && data.data && data.data.translate;
   const out = block && typeof block.dit === 'string' ? block.dit.trim() : '';
   const code = block && block.errorCode;
-  if (res.ok && out && (code === undefined || code === null || String(code) === '0')) {
+  const wrongDirection = Boolean(block && block.to && String(block.to).toLowerCase() !== 'en');
+  if (res.ok && out && !wrongDirection && out !== text && (code === undefined || code === null || String(code) === '0')) {
     return DecodeHtml(out).replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
+  }
+  if (wrongDirection || (res.ok && out && out === text)) {
+    throw new Error('sogou direction');
   }
   if (retry) {
     sogouCookie = '';
@@ -175,6 +179,23 @@ async function SogouRequest(text, from = 'auto', retry = true) {
     return SogouRequest(text, from, false);
   }
   throw new Error('sogou ' + (res.ok ? 'shape' : res.status));
+}
+
+function MaskAsciiTokens(text) {
+  const tokens = [];
+  const masked = text.replace(/[A-Za-z0-9][A-Za-z0-9._\/:@+#%=-]*/g, (token) => {
+    if (token.length < 3 || !/[A-Za-z]/.test(token)) return token;
+    tokens.push(token);
+    return '[' + tokens.length + ']';
+  });
+  return tokens.length ? { text: masked, tokens } : null;
+}
+
+function UnmaskAsciiTokens(text, tokens) {
+  return text.replace(/[\[［](\d+)[\]］]/g, (whole, num) => {
+    const token = tokens[Number(num) - 1];
+    return token === undefined ? whole : token;
+  });
 }
 
 function SplitSentences(text) {
@@ -194,6 +215,15 @@ async function SogouOne(text) {
   try {
     return await SogouRequest(text, 'auto', true);
   } catch (firstError) {
+    /* 中文里夹着 npm 包名、型号等长英文词时，搜狗会误判成英文→中文。
+       先把英文/数字词替换成占位符，翻完再还原。 */
+    const masked = MaskAsciiTokens(text);
+    if (masked) {
+      try {
+        const out = await SogouRequest(masked.text, 'zh-CHS', true);
+        return UnmaskAsciiTokens(out, masked.tokens);
+      } catch (maskError) { /* 继续按句拆分 */ }
+    }
     const sentences = SplitSentences(text);
     if (sentences.length > 1) {
       const out = [];
@@ -202,10 +232,23 @@ async function SogouOne(text) {
         try {
           out.push(await SogouRequest(sentence, 'zh-CHS', true));
         } catch (err) {
+          const sentenceMasked = MaskAsciiTokens(sentence);
+          if (sentenceMasked) {
+            try {
+              const sOut = await SogouRequest(sentenceMasked.text, 'zh-CHS', true);
+              out.push(UnmaskAsciiTokens(sOut, sentenceMasked.tokens));
+              continue;
+            } catch (sMaskError) { /* 继续零宽字符兜底 */ }
+          }
           out.push(await SogouSpaced(sentence));
         }
       }
       return out.join(' ').replace(/\s+/g, ' ').trim();
+    }
+    const sentenceMasked = MaskAsciiTokens(text);
+    if (sentenceMasked) {
+      const out = await SogouRequest(sentenceMasked.text, 'zh-CHS', true);
+      return UnmaskAsciiTokens(out, sentenceMasked.tokens);
     }
     return SogouSpaced(text);
   }

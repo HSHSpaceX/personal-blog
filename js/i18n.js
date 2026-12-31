@@ -441,7 +441,9 @@
 
   /* ===== 内容自动翻译（中文 → 英文，失败保留原文） ===== */
   var AUTO_CACHE_KEY = 'blog-auto-translate-en-v1';
-  var AUTO_API = '/api/translate';
+  var AUTO_API = /(^|\.)github\.io$/i.test(location.hostname)
+    ? 'https://hsh-personal-blog.pages.dev/api/translate'
+    : '/api/translate';
   var CJK_RE = /[\u3400-\u9fff\uf900-\ufaff]/;
   var autoCache = Object.create(null);
   var autoNodes = new Map();
