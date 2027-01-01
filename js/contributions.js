@@ -25,6 +25,19 @@
       || '';
   }
 
+  function commitDay(commit) {
+    if (commit && typeof commit.localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(commit.localDate)) {
+      return commit.localDate;
+    }
+    var value = commitDate(commit);
+    if (!value) return '';
+    var parsed = new Date(value);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.getFullYear() + '-' + String(parsed.getMonth() + 1).padStart(2, '0') + '-' + String(parsed.getDate()).padStart(2, '0');
+    }
+    return value.slice(0, 10);
+  }
+
   function commitAuthor(commit) {
     return (commit.author && commit.author.login)
       || (commit.committer && commit.committer.login)
@@ -87,9 +100,8 @@
     commits.forEach(function (commit) {
       var info = contributorInfo(commit);
       if (isIgnoredContributor(info)) return;
-      var value = commitDate(commit);
-      if (!value) return;
-      var date = value.slice(0, 10);
+      var date = commitDay(commit);
+      if (!date) return;
       var year = Number(date.slice(0, 4));
       var author = info.login;
       state.byAuthorDate.all[date] = (state.byAuthorDate.all[date] || 0) + 1;
