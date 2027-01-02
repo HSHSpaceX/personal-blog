@@ -111,7 +111,7 @@
     '思迈时光': 'SDSML',
     'Davidの3号基地': 'David 03'
   };
-  var FOOTER_VISIBLE_ROWS = 8;
+  var FOOTER_VISIBLE_ROWS = 6;
   var FOOTER_SCROLL_INTERVAL = 5000;
 
   function footerLinkHTML(friend) {
