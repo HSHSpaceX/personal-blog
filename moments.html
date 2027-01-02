@@ -15,7 +15,7 @@
   <!-- SEO_META_END -->
   <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
   <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-  <link rel="stylesheet" href="css/style.css?v=2027010211">
+  <link rel="stylesheet" href="css/style.css?v=2027010213">
   <link rel="stylesheet" href="css/coins.css?v=202612020001">
   <link rel="stylesheet" href="css/points.css?v=202612030001">
   <link rel="stylesheet" href="css/community.css?v=202612020001">
@@ -109,26 +109,59 @@
   <input id="momentFileInput" type="file" accept="image/*,video/*" multiple hidden>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>© <span id="year"></span> 拾光手记</p>
-      <p>保留所有权利</p>
-      <div class="footer-links" data-footer-friends><a class="footer-links-label" href="friends.html" title="查看友情链接页面">友情链接</a>：<span class="footer-links-marquee"><span class="footer-links-track"><a class="footer-friend" data-friend href="https://www.kechuang.org/" target="_blank" rel="noopener">科创</a><span class="footer-sep"> | </span><a class="footer-friend" data-friend href="https://vanyu0710.github.io/Varen-AI-CAD/" target="_blank" rel="noopener">Varen-AI-CAD</a><span class="footer-sep"> | </span><a class="footer-friend" data-friend href="https://www.stardust-lab.org/" target="_blank" rel="noopener noreferrer">星尘实验室</a></span></span></div>
-      <div class="footer-right"><a class="footer-link footer-calendar" href="feed.ics" aria-label="订阅日历" title="订阅日历" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M12 13v3l2 1.5"/></svg> 订阅日历</a><a class="footer-link footer-gh" href="https://github.com/HSHSpaceX/personal-blog" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.19-3.37-1.19-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.49A10.01 10.01 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg><strong>personal-blog</strong></a></div>
+    <div class="container footer-grid">
+      <nav class="footer-col footer-col-site" aria-label="页脚导航">
+        <h2 class="footer-col-title">网站</h2>
+        <div class="footer-col-list">
+          <a href="index.html">首页</a>
+          <a href="archive.html">归档</a>
+          <a href="timeline.html">时间线</a>
+          <a href="gallery.html">画廊</a>
+          <a href="moments.html">动态</a>
+          <a href="about.html">关于</a>
+        </div>
+      </nav>
+      <div class="footer-col footer-col-friends">
+        <h2 class="footer-col-title"><a href="friends.html" title="查看友情链接页面">友链</a></h2>
+        <div class="footer-friends-ticker" data-footer-friends data-visible="8">
+          <div class="footer-friends-track">
+            <a class="footer-friend" data-friend data-en-short="KeChuang" href="https://www.kechuang.org/" target="_blank" rel="noopener">科创</a>
+            <a class="footer-friend" data-friend data-en-short="Varen-AI-CAD" href="https://vanyu0710.github.io/Varen-AI-CAD/" target="_blank" rel="noopener">Varen-AI-CAD</a>
+            <a class="footer-friend" data-friend data-en-short="Stardust" href="https://www.stardust-lab.org/" target="_blank" rel="noopener">星尘实验室</a>
+            <a class="footer-friend" data-friend data-en-short="Casear" href="https://www.casear.net/" target="_blank" rel="noopener">Casear的技术栈</a>
+            <a class="footer-friend" data-friend data-en-short="Vei Blog" href="https://blog.veitzn.top/" target="_blank" rel="noopener">Vei Blog</a>
+            <a class="footer-friend" data-friend data-en-short="Wei Wenchao" href="https://www.weiwenchao.com/" target="_blank" rel="noopener">魏文超's Blog</a>
+            <a class="footer-friend" data-friend data-en-short="SDSML" href="https://blog.sdsml.top/" target="_blank" rel="noopener">思迈时光</a>
+            <a class="footer-friend" data-friend data-en-short="David 03" href="https://www.david03.top/" target="_blank" rel="noopener">Davidの3号基地</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-col footer-col-other">
+        <h2 class="footer-col-title">其他</h2>
+        <div class="footer-other-content">
+          <ul class="footer-other-list">
+            <li><a class="footer-link footer-gh" href="https://github.com/HSHSpaceX/personal-blog" target="_blank" rel="noopener" title="HSHSpaceX/personal-blog"><svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.49 0-.24-.01-1.04-.01-1.89-2.78.61-3.37-1.19-3.37-1.19-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85 0 1.34-.01 2.42-.01 2.75 0 .27.18.58.69.49A10.01 10.01 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg><span>GitHub 仓库</span></a></li>
+            <li><a class="footer-link footer-calendar" href="feed.ics" role="button" aria-label="订阅日历" title="订阅日历"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M12 13v3l2 1.5"/></svg><span>订阅</span></a></li>
+            <li><a class="footer-link footer-mail" href="mailto:HSH20130730@outlook.com" title="发邮件给站长"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>HSH20130730@outlook.com</span></a></li>
+          </ul>
+          <div class="footer-badges">
+            <a class="footer-bbadge" href="https://boringbay.com/" target="_blank" rel="noopener" title="无聊湾 🥱 The Boring Bay">
+              <img src="assets/boringbay-badge-v2.svg" data-boringbay-badge alt="拾光手记的无聊湾徽章：UV、RV、Lv.1" width="199" height="36">
+            </a>
+            <a class="footer-tbadge" href="https://www.travellings.cn/go.html" target="_blank" rel="noopener" title="开往 · 友链接力" aria-label="开往 Travelling">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 17l-2 3M15 17l2 3M9 7h6"/></svg>
+              <span>Travelling</span>
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="container footer-badges-row">
-    <div class="footer-badges">
-      <a class="footer-bbadge" href="https://boringbay.com/" target="_blank" rel="noopener" title="无聊湾 🥱 The Boring Bay">
-        <img src="assets/boringbay-badge-v2.svg" data-boringbay-badge alt="拾光手记的无聊湾徽章：UV、RV、Lv.1" width="199" height="36">
-      </a>
-      <a class="footer-tbadge" href="https://www.travellings.cn/go.html" target="_blank" rel="noopener" title="开往 · 友链接力" aria-label="开往 Travelling">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 17l-2 3M15 17l2 3M9 7h6"/></svg>
-        <span>Travelling</span>
-      </a>
-    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year">2026–2027</span> 拾光手记 <span class="footer-dot" aria-hidden="true">·</span> <span>保留所有权利</span></p>
     </div>
   </footer>
 
-  <script src="js/theme.js?v=202611261400"></script><script src="js/i18n.js?v=2026123111"></script>
+  <script src="js/theme.js?v=202611261400"></script><script src="js/i18n.js?v=2027010202"></script>
   <script src="js/config.js?v=202612191100"></script>
   <script src="js/auth.js?v=202612191100"></script>
   <script src="js/blog-data.js?v=2026122801"></script>
@@ -141,16 +174,16 @@
   <script src="js/encouragements.js?v=202612030001"></script>
   <script src="js/points.js?v=202612030001"></script>
   <script src="js/levels.js?v=202612030001"></script>
-  <script src="js/guest-identity.js?v=2026122705"></script><script src="js/site.js?v=2027010201"></script>
+  <script src="js/guest-identity.js?v=2026122705"></script><script src="js/site.js?v=2027010202"></script>
   <script src="js/resumable-upload.js?v=202611261400"></script><script src="js/backend-capabilities.js?v=202612010001"></script><script src="js/image-compress.js?v=202612071010"></script><script src="js/community-storage.js?v=202612120002"></script><script src="js/community-data.js?v=202612120002"></script><script src="js/resource-manager.js?v=202612120002"></script><script src="js/rm-glow.js?v=202611280000"></script><script src="js/content-cards.js?v=202611261400"></script><script src="js/draft-store.js?v=202611261400"></script><script src="js/editor-engine.js?v=202611261400"></script><script src="js/comment-markdown.js?v=202611280000"></script><script src="js/comment-asset-picker.js?v=202612120002"></script><script src="js/editor-comment.js?v=202612020002"></script>
   <script src="js/page-views.js?v=2026121501"></script>
   <script src="js/moments-page.js?v=2026122705"></script>
   <script src="js/page-composer.js?v=2026121501"></script>
 <script src="js/site-stats.js?v=2026122502" defer></script>
 <script src="js/cat.js?v=202612211000" defer></script>
-<script src="js/calendar.js?v=2026122501" defer></script>
+<script src="js/calendar.js?v=2027010202" defer></script>
 <script src="js/friends-data.js?v=2026122601"></script>
-<script src="js/friends.js?v=2026123108" defer></script>
+<script src="js/friends.js?v=2027010202" defer></script>
 <script>
   /* 表情按键：插入光标处，草稿自动保存照常触发。 */
   (function () {

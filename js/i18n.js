@@ -96,7 +96,7 @@
     "欢迎你的网站也加入友链：在下面留下站点名称、网址和一句介绍就行。": "Want your site listed here? Leave your site name, URL and a one-line intro below.",
     "记录思考，也记录生活：飞控、火箭、代码与读书笔记。": "Notes on tech and life: flight control, rockets, code and reading notes.", "点击卡片访问": "Click a card to visit", "查看全部文章": "View all posts", "查看全部动态": "View all moments",
     "返回主页": "Back to home", "暂无内容，敬请期待": "Nothing here yet — stay tuned", "按时间倒序": "Newest first", "按浏览量排序": "Most viewed", "默认排序": "Default order", "选择分类": "Select category", "所有分类": "All categories", "文章标签": "Tags",
-    "阅读原文": "Read original", "分享": "Share", "分享到": "Share to", "复制链接": "Copy link", "链接已复制": "Link copied", "提交成功": "Submitted successfully", "拾光手记": "Shiguang Notes", "友情链接": "Friends", "科创": "KeChuang",
+    "阅读原文": "Read original", "分享": "Share", "分享到": "Share to", "复制链接": "Copy link", "链接已复制": "Link copied", "提交成功": "Submitted successfully", "拾光手记": "Shiguang Notes", "友情链接": "Friends", "友链": "Friends", "网站": "Site", "GitHub 仓库": "GitHub Repo", "订阅": "Subscribe", "页脚导航": "Footer navigation", "发邮件给站长": "Email the site owner", "科创": "KeChuang",
     "星尘实验室": "Stardust Lab", "Casear的技术栈": "Casear's Tech Stack", "魏文超's Blog": "Wei Wenchao's Blog", "思迈时光": "SDSML Time", "Davidの3号基地": "David's Base 03", "科创网": "KeChuang", "知乎": "Zhihu", "账号头像": "Account avatar",
     "HSH站长头像": "HSH's avatar", "HSH(站长)": "HSH (Owner)", "HSH(站长) / @hshspacex": "HSH (Owner) / @hshspacex", "拾光手记 · 管理": "Shiguang Notes · Admin", "返回关于": "Back to About", "加载更多": "Load more", "浏览归档": "Browse Archive",
     "页面未找到": "Page not found", "这个地址可能已移动或删除。": "This address may have been moved or deleted.", "跳到账号中心": "Skip to account center", "返回博客首页": "Back to home",

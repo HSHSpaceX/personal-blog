@@ -7990,3 +7990,167 @@ html[lang="en"] .post-card-excerpt {
   -webkit-line-clamp: 8;
   overflow: hidden;
 }
+
+/* ===== 页脚多列布局（2027-01-02）：网站 / 友链竖列滚动 / 其他 + 徽章 / 底部版权 ===== */
+.site-footer {
+  padding: 38px 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(128, 128, 128, .16);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(110px, .55fr) minmax(170px, .95fr) minmax(0, 2.1fr);
+  gap: clamp(24px, 3.8vw, 54px);
+  align-items: start;
+}
+
+.footer-col { min-width: 0; }
+
+.footer-col-title {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .06em;
+}
+
+.footer-col-title a { color: inherit; text-decoration: none; }
+.footer-col-title a:hover { color: var(--accent); }
+
+.footer-col-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.footer-col-list a,
+.footer-other-list a {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color .15s ease;
+}
+
+.footer-col-list a:hover,
+.footer-other-list a:hover { color: var(--ink); }
+
+/* 友链竖列：默认露出 8 行，超过 8 个由 js/friends.js 每 5 秒向上滚一行 */
+.footer-friends-ticker {
+  --footer-friend-rows: 8;
+  --footer-friend-row-height: 32px;
+  position: relative;
+  height: calc(var(--footer-friend-rows) * var(--footer-friend-row-height));
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.footer-friends-ticker.is-expanded { height: auto; }
+
+.footer-friends-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.footer-friend {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: var(--footer-friend-row-height);
+  min-height: var(--footer-friend-row-height);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .15s ease;
+}
+
+.footer-friend:hover { color: var(--ink); }
+
+.footer-col-other .footer-other-content {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.footer-other-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-other-list li { max-width: 100%; }
+
+.footer-other-list li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 24px;
+}
+
+.footer-other-list svg { flex: 0 0 auto; }
+.footer-other-list .footer-mail span { overflow-wrap: anywhere; }
+
+.footer-col-other .footer-badges {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-bottom {
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(128, 128, 128, .14);
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.footer-bottom p { margin: 0; }
+.footer-bottom a { color: var(--muted); }
+.footer-dot { margin: 0 4px; opacity: .6; }
+
+@media (max-width: 1100px) {
+  .footer-grid {
+    grid-template-columns: minmax(110px, .65fr) minmax(0, 1.35fr);
+    gap: 28px 40px;
+  }
+  .footer-col-other { grid-column: 1 / -1; }
+  .footer-col-other .footer-other-content { align-items: center; }
+}
+
+@media (max-width: 720px) {
+  .site-footer { padding: 30px 0 calc(22px + env(safe-area-inset-bottom, 0px)); }
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    text-align: center;
+  }
+  .footer-col-title { margin-bottom: 10px; }
+  .footer-col-list,
+  .footer-other-list { align-items: center; }
+  .footer-friends-ticker { width: min(100%, 260px); margin-inline: auto; }
+  .footer-friend { justify-content: center; }
+  .footer-col-other .footer-other-content { flex-direction: column; align-items: center; gap: 18px; }
+  .footer-col-other .footer-badges { justify-content: center; }
+  .footer-bottom { margin-top: 24px; padding-top: 16px; }
+}

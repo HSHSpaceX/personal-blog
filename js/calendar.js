@@ -137,7 +137,7 @@
   function bind() {
     document.querySelectorAll('a.footer-link[href*="feed.ics"], button.footer-link[data-calendar-subscribe], a.footer-link[href$="feed.xml"]').forEach(function (link) {
       // 只需要页脚的订阅入口，正文里其它 feed 链接保持原样。
-      if (!link.closest('.footer-right')) return;
+      if (!link.closest('.site-footer')) return;
       if (link.tagName.toLowerCase() === 'a') link.setAttribute('href', '#');
       link.addEventListener('click', function (event) {
         event.preventDefault();
