@@ -1966,6 +1966,28 @@
     });
   }
 
+  // 无聊湾徽章：站点被收录后，自动切换为官方 V2 徽章（显示实时 UV / RV / Lv.）。
+  function setupBoringBayBadge() {
+    var img = document.querySelector('img[data-boringbay-badge]');
+    if (!img) return;
+    var official = 'https://boringbay.com/api/badge-v2/hsh-personal-blog.pages.dev';
+    var key = 'blog:boringbay-badge-check';
+    try {
+      if (Date.now() - (Number(sessionStorage.getItem(key)) || 0) < 30 * 60 * 1000) return;
+    } catch (error) { /* ignore */ }
+    var probe = new Image();
+    probe.onload = function () {
+      if (probe.naturalWidth > 0) {
+        img.src = official;
+        try { sessionStorage.removeItem(key); } catch (error) { /* ignore */ }
+      }
+    };
+    probe.onerror = function () {
+      try { sessionStorage.setItem(key, String(Date.now())); } catch (error) { /* ignore */ }
+    };
+    probe.src = official + '?t=' + Date.now();
+  }
+
   function init() {
     posts = (window.CommunityPublic ? window.CommunityPublic.mergePosts(window.BLOG_POSTS) : window.BLOG_POSTS || []);
     applyContent();
@@ -1989,6 +2011,7 @@
     renderPost();
     initComments();
     setupReadingProgress();
+    setupBoringBayBadge();
     setupTheme();
     setupMenu();
     setupReveal();

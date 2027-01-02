@@ -3684,73 +3684,81 @@ a.tag-chip:hover {
   gap: 5px;
 }
 
-/* 页脚角落的博客聚合徽标：无聊湾 / 开往 */
+/* 页脚徽标层：无聊湾 V2 徽章（UV / RV / Lv.）与开往徽标 */
+.footer-badges-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
 .footer-badges {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.footer-badge {
+.footer-bbadge,
+.footer-tbadge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: .01em;
   text-decoration: none;
-  white-space: nowrap;
   transition: opacity .15s ease, transform .15s ease;
 }
 
-.footer-badge svg {
-  flex: 0 0 auto;
-}
-
-.footer-right a.footer-bay {
-  background: #d0273e;
-  color: #fff;
-}
-
-.footer-right a.footer-trav {
-  background: #243447;
-  color: #fff;
-}
-
-.footer-right a.footer-badge:hover {
-  color: #fff;
-  opacity: .88;
+.footer-bbadge:hover,
+.footer-tbadge:hover {
+  opacity: .9;
   transform: translateY(-1px);
 }
 
-@media (max-width: 900px) and (min-width: 721px) {
-  .footer-badge {
-    width: 22px;
-    height: 22px;
-    padding: 0;
+.footer-bbadge img {
+  display: block;
+  width: auto;
+  height: 36px;
+  border-radius: 999px;
+}
+
+.footer-tbadge {
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #243447;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.footer-tbadge svg {
+  flex: 0 0 auto;
+}
+
+.footer-inner a.footer-tbadge:hover {
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  .footer-badges-row {
+    justify-content: center;
+    margin-top: 8px;
   }
-  .footer-badge span {
-    display: none;
+  .footer-badges {
+    justify-content: center;
+    gap: 8px;
   }
-}
-
-.footer-links a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.footer-links a:hover,
-.footer-right a:hover {
-  color: var(--accent);
-}
-
-.footer-sep {
-  color: var(--line);
+  .footer-bbadge img {
+    height: 32px;
+  }
+  .footer-tbadge {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
 }
 
 /* Comment parent hint */
@@ -6985,9 +6993,7 @@ html.calendar-open {
   .site-footer { padding: 20px 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
   .footer-inner { justify-content: center; text-align: center; gap: 6px 12px; }
   .footer-links { justify-content: center; }
-  .footer-right { flex-wrap: wrap; justify-content: center; gap: 6px; }
-  .footer-badges { gap: 5px; }
-  .footer-badge { padding: 0 6px; font-size: 9.5px; }
+  .footer-right { flex-wrap: wrap; justify-content: center; }
   .footer-links.is-marquee .footer-links-marquee { max-width: min(68vw, 420px); }
 }
 
@@ -7950,12 +7956,12 @@ a.guest-card-site:hover {
 /* ===== 页脚单行布局（2026-12-31）：英文页友链用短名 + 自适应宽度，桌面/平板保持一行 ===== */
 .footer-inner { flex-wrap: nowrap; }
 .footer-inner > p { flex: 0 0 auto; white-space: nowrap; }
-.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; padding-right: 16px; }
+.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; padding-right: clamp(80px, 12vw, 160px); }
 .footer-links-label { flex: 0 0 auto; white-space: nowrap; }
 .footer-links.is-marquee .footer-links-marquee { flex: 1 1 auto; min-width: 0; max-width: min(34vw, 390px); }
 .footer-right { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 900px) and (min-width: 721px) {
-  .footer-links { padding-right: 16px; }
+  .footer-links { padding-right: 24px; }
 }
 @media (max-width: 720px) {
   .footer-inner { flex-wrap: wrap; }

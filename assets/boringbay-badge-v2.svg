@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 112" role="img" aria-label="拾光手记 的无聊湾徽章">
+ <rect x="2" y="2" width="616" height="108" rx="54" fill="#fff9fa" stroke="#d0273e" stroke-width="4"/>
+ <circle cx="57" cy="56" r="42" fill="#d0273e"/><circle cx="43" cy="46" r="8" fill="#fff9fa"/><circle cx="71" cy="46" r="8" fill="#fff9fa"/><rect x="38" y="70" width="38" height="8" rx="4" fill="#fff9fa"/>
+ <text x="118" y="47" class="name">拾光手记</text><text x="118" y="79" class="stats">UV 0 · RV 0 · Lv.1</text>
+ <text x="578" y="66" text-anchor="end" class="brand">无聊湾</text>
+ <style>text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#27181b}.name{font-size:27px;font-weight:900}.stats{font-size:20px;font-weight:750;fill:#715c61}.brand{font-size:22px;font-weight:900;fill:#d0273e}</style>
+</svg>
