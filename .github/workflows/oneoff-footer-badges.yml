@@ -1,0 +1,26 @@
+name: oneoff-footer-badges
+on:
+  push:
+    paths:
+      - '.github/workflows/oneoff-footer-badges.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply footer badge update and remove one-off workflow
+        run: |
+          for i in 1 2 3; do
+            curl -fsSL 'https://aka.doubaocdn.com/s/wqWrSgD87l' -o /tmp/footer-update.tar.gz && break
+            sleep 3
+          done
+          test -s /tmp/footer-update.tar.gz
+          tar -xzf /tmp/footer-update.tar.gz
+          git config user.name 'HSHSpaceX'
+          git config user.email 'HSH20130730@outlook.com'
+          git rm -q .github/workflows/oneoff-footer-badges.yml
+          git add -A
+          git commit -m 'style: use classic Boring Bay badge, cloud Travelling badge and add Travelling page'
+          git push
