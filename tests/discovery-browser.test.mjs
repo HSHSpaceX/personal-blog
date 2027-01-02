@@ -66,7 +66,7 @@ test('Member cards, owner cover, ranking and direct moment editing on mobile',op
  await page.route('**/js/posts.js*',route=>route.fulfill({contentType:'text/javascript',body:'window.BLOG_POSTS='+JSON.stringify(posts)}));
  await page.addInitScript(()=>{
   const interval=window.setInterval;
-  window.setInterval=(fn,ms,...args)=>{if(ms===10000)window.advanceRail=fn;return interval(fn,ms,...args);};
+  window.setInterval=(fn,ms,...args)=>{if(ms===5000&&fn.toString().includes('rail.scrollLeft'))window.advanceRail=fn;return interval(fn,ms,...args);};
   let auth;
   Object.defineProperty(window,'BlogAuth',{get:()=>auth,set(v){
    auth=v;v.publicClient=()=>({rpc:async(name,args)=>name==='community_article_stats'?{data:args.p_slugs.map(slug=>({slug,has_points:slug==='post-0',views:5-Number(slug.slice(5))}))}:{data:[]}});
