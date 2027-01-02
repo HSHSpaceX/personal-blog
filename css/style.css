@@ -3709,39 +3709,25 @@ a.tag-chip:hover {
 
 .footer-bbadge:hover,
 .footer-tbadge:hover {
-  opacity: .9;
+  opacity: .92;
   transform: translateY(-1px);
 }
 
-.footer-bbadge img {
+.footer-bbadge img,
+.footer-tbadge img {
   display: block;
   width: auto;
-  height: 30px;
+  height: 40px;
   border-radius: 999px;
 }
 
 .footer-tbadge {
-  gap: 5px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: #243447;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: .02em;
-  white-space: nowrap;
-}
-
-.footer-tbadge svg {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(42, 96, 148, .18);
 }
 
 .footer-inner a.footer-tbadge:hover {
-  color: #fff;
+  color: inherit;
 }
 
 @media (max-width: 720px) {
@@ -3753,13 +3739,9 @@ a.tag-chip:hover {
     justify-content: center;
     gap: 8px;
   }
-  .footer-bbadge img {
-    height: 27px;
-  }
-  .footer-tbadge {
-    height: 27px;
-    padding: 0 10px;
-    font-size: 10.5px;
+  .footer-bbadge img,
+  .footer-tbadge img {
+    height: 34px;
   }
 }
 

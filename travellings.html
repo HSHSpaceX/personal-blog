@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>开往 · 友链接力</title>
+  <meta name="description" content="开往 Travellings 友链接力跳转页">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/icon-light.png" type="image/png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/icon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --sky-top: #7fb8e6;
+      --sky-mid: #a6d2ee;
+      --sky-haze: #e7f2f8;
+      --ink: #050826cf;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+    body {
+      position: relative;
+      background: linear-gradient(180deg, var(--sky-top) 0%, #93c6ea 24%, var(--sky-mid) 48%, #d4e7f4 70%, var(--sky-haze) 100%);
+      color: var(--ink);
+      font-family: Orbitron, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    .sky {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .sun-glow {
+      position: absolute;
+      top: -12vh;
+      left: 50%;
+      width: 70vw;
+      height: 46vh;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 250, 236, .68) 0%, rgba(255, 249, 235, .28) 38%, rgba(255, 255, 255, 0) 72%);
+      filter: blur(10px);
+    }
+    .cloud {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(34px);
+      will-change: transform;
+      pointer-events: none;
+    }
+    .cloud.c1 {
+      left: -14vw;
+      top: 16vh;
+      width: 66vw;
+      height: 42vh;
+      background: radial-gradient(ellipse at 42% 44%, #fffdf8 0%, rgba(251, 247, 239, .96) 30%, rgba(219, 222, 224, .78) 56%, rgba(168, 184, 199, 0) 78%);
+      animation: drift-a calc(30s / var(--cloud-speed, 1)) ease-in-out infinite alternate;
+    }
+    .cloud.c2 {
+      right: -18vw;
+      top: 20vh;
+      width: 72vw;
+      height: 46vh;
+      background: radial-gradient(ellipse at 56% 40%, #fffdf9 0%, rgba(248, 244, 236, .95) 28%, rgba(203, 213, 223, .76) 55%, rgba(150, 170, 190, 0) 79%);
+      animation: drift-b calc(34s / var(--cloud-speed, 1)) ease-in-out infinite alternate;
+    }
+    .cloud.c3 {
+      left: 12vw;
+      top: 30vh;
+      width: 54vw;
+      height: 38vh;
+      background: radial-gradient(ellipse at 48% 38%, rgba(255, 253, 247, .97) 0%, rgba(246, 240, 231, .9) 34%, rgba(197, 205, 214, .58) 60%, rgba(150, 165, 180, 0) 80%);
+      animation: drift-c calc(38s / var(--cloud-speed, 1)) ease-in-out infinite alternate;
+    }
+    .cloud.c4 {
+      right: 4vw;
+      top: 38vh;
+      width: 60vw;
+      height: 40vh;
+      background: radial-gradient(ellipse at 45% 35%, rgba(255, 252, 246, .96) 0%, rgba(243, 236, 226, .88) 32%, rgba(185, 196, 208, .55) 58%, rgba(140, 158, 175, 0) 80%);
+      animation: drift-b calc(42s / var(--cloud-speed, 1)) ease-in-out infinite alternate-reverse;
+    }
+    .cloud.c5 {
+      left: -10vw;
+      bottom: -16vh;
+      width: 80vw;
+      height: 48vh;
+      background: radial-gradient(ellipse at 45% 35%, #fffefb 0%, rgba(250, 247, 241, .98) 34%, rgba(201, 208, 216, .8) 60%, rgba(145, 160, 177, .12) 82%);
+      animation: drift-a calc(36s / var(--cloud-speed, 1)) ease-in-out infinite alternate-reverse;
+    }
+    .cloud.c6 {
+      right: -14vw;
+      bottom: -18vh;
+      width: 84vw;
+      height: 50vh;
+      background: radial-gradient(ellipse at 50% 34%, #fffefb 0%, rgba(249, 246, 240, .98) 36%, rgba(195, 204, 213, .82) 62%, rgba(135, 152, 170, .15) 84%);
+      animation: drift-c calc(32s / var(--cloud-speed, 1)) ease-in-out infinite alternate;
+    }
+    .cloud.c7 {
+      left: 25vw;
+      bottom: -24vh;
+      width: 60vw;
+      height: 36vh;
+      background: radial-gradient(ellipse at 50% 30%, rgba(255, 255, 252, .98) 0%, rgba(244, 241, 235, .92) 40%, rgba(175, 188, 201, .5) 68%, rgba(140, 155, 170, 0) 86%);
+      animation: drift-d calc(28s / var(--cloud-speed, 1)) ease-in-out infinite alternate;
+    }
+    @keyframes drift-a {
+      from { transform: translate3d(-2.5vw, 1vh, 0) scale(1); }
+      to { transform: translate3d(3vw, -1.4vh, 0) scale(1.05); }
+    }
+    @keyframes drift-b {
+      from { transform: translate3d(2.5vw, -1vh, 0) scale(1.03); }
+      to { transform: translate3d(-3vw, 1.6vh, 0) scale(.97); }
+    }
+    @keyframes drift-c {
+      from { transform: translate3d(-1.6vw, 1.4vh, 0) scale(.98); }
+      to { transform: translate3d(2.4vw, -.8vh, 0) scale(1.06); }
+    }
+    @keyframes drift-d {
+      from { transform: translate3d(1.2vw, -.6vh, 0) scale(1); }
+      to { transform: translate3d(-2vw, 1vh, 0) scale(1.04); }
+    }
+    #content {
+      position: fixed;
+      top: 55%;
+      left: 50%;
+      z-index: 10;
+      transform: translate(-50%, -50%);
+      width: min(90vw, 1200px);
+      text-align: center;
+      color: var(--ink);
+      font-size: clamp(14px, 2vw, 38px);
+      font-weight: 500;
+      line-height: 1.55;
+      letter-spacing: .055em;
+      opacity: 0;
+      transition: opacity 1s ease;
+      user-select: none;
+    }
+    #arrive { margin-top: .15em; }
+    .status-detail {
+      font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .5em;
+      letter-spacing: .02em;
+    }
+    .botCenter {
+      position: fixed;
+      left: 0;
+      bottom: 10px;
+      z-index: 10;
+      width: 100%;
+      padding: 0 12px;
+      line-height: 20px;
+      font-size: 12px;
+      text-align: center;
+      color: #000000cf;
+      font-family: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .botCenter a {
+      color: #000000cf;
+      text-decoration: none;
+      transition: color .3s ease;
+    }
+    .botCenter a:hover { color: #0056b3; }
+    .botCenter a:active { color: #ff0000; }
+    @media (max-width: 720px) {
+      .cloud { filter: blur(26px); }
+      #content { top: 52%; font-size: clamp(13px, 4.2vw, 22px); letter-spacing: .04em; line-height: 1.7; }
+      .botCenter { font-size: 11px; line-height: 1.7; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cloud { animation: none !important; }
+      body, #content { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="sun-glow"></div>
+    <span class="cloud c1"></span>
+    <span class="cloud c2"></span>
+    <span class="cloud c3"></span>
+    <span class="cloud c4"></span>
+    <span class="cloud c5"></span>
+    <span class="cloud c6"></span>
+    <span class="cloud c7"></span>
+  </div>
+
+  <main id="content" lang="en">
+    <div>TRAVELLING INTO ANOTHER SPACE</div>
+    <div id="arrive" aria-live="polite">WE WILL ARRIVE IN <span id="count">5</span>s</div>
+  </main>
+
+  <footer class="botCenter">
+    ↩️ Tips: <b>后退</b>网页可再次开往
+    |
+    <a href="https://www.travellings.cn/preference.html" target="_blank" rel="noopener noreferrer">⚙️ 开往偏好设置</a>
+    |
+    <a href="https://www.travellings.cn/docs/join" target="_blank" rel="noopener noreferrer">🚇 加入</a>
+  </footer>
+
+  <noscript>
+    <p style="position:fixed;left:50%;top:68%;transform:translateX(-50%);z-index:20;font:14px system-ui,sans-serif;text-align:center;color:#050826;">
+      需要启用 JavaScript 才能自动开往下一站。<br>
+      <a href="https://www.travellings.cn/go.html">点此前往开往</a>
+    </p>
+  </noscript>
+
+  <script>
+    (function () {
+      var STORAGE_PREFIX = 't_preference_';
+      var DEFAULT_TIMEOUT = 5000;
+      var REQUEST_TIMEOUT = 5000;
+      var PRIMARY_API = 'https://api.travellings.cn/random';
+      var BACKUP_API = 'https://backup.api.travellings.cn/list.json';
+
+      var contentElement = document.getElementById('content');
+      var arriveElement = document.getElementById('arrive');
+      var countElement = document.getElementById('count');
+
+      function getSetting(key) {
+        try { return localStorage.getItem(STORAGE_PREFIX + key); } catch (error) { return null; }
+      }
+      var preferredTag = getSetting('tag');
+      var timeoutSetting = Number(getSetting('timeout'));
+      var travellingTimeout = Number.isFinite(timeoutSetting) && timeoutSetting > 0 ? timeoutSetting : DEFAULT_TIMEOUT;
+
+      function setCloudSpeed(value) {
+        document.documentElement.style.setProperty('--cloud-speed', String(value));
+      }
+
+      function fetchWithTimeout(url, timeoutMs) {
+        var controller = new AbortController();
+        var timeoutId = setTimeout(function () { controller.abort(); }, timeoutMs);
+        return fetch(url, { signal: controller.signal }).finally(function () { clearTimeout(timeoutId); });
+      }
+
+      function showConnectionFailure() {
+        setCloudSpeed(0.6);
+        arriveElement.replaceChildren(
+          document.createTextNode('CONNECTION FAILED'),
+          document.createElement('br'),
+          Object.assign(document.createElement('span'), {
+            className: 'status-detail',
+            textContent: 'Please try again later.'
+          })
+        );
+      }
+
+      async function getPrimaryDestination() {
+        var apiUrl = PRIMARY_API;
+        if (preferredTag) apiUrl += '?tag=' + encodeURIComponent(preferredTag);
+        var response = await fetchWithTimeout(apiUrl, REQUEST_TIMEOUT);
+        if (!response.ok) throw new Error('Primary API HTTP ' + response.status);
+        var result = await response.json();
+        var destination = result && result.data && result.data[0] && result.data[0].url;
+        if (!result || !result.success || !destination) throw new Error('Unexpected primary API response');
+        return destination;
+      }
+
+      async function getBackupDestination() {
+        var response = await fetchWithTimeout(BACKUP_API, REQUEST_TIMEOUT);
+        if (!response.ok) throw new Error('Backup API HTTP ' + response.status);
+        var result = await response.json();
+        var list = result && result.data;
+        if (!Array.isArray(list) || !list.length) throw new Error('Unexpected backup API response');
+        list = list.filter(function (item) {
+          if (!item || !item.url || (item.status && item.status !== 'RUN')) return false;
+          if (preferredTag && String(item.tag || '').split(',').map(function (t) { return t.trim(); }).indexOf(preferredTag) < 0) return false;
+          return true;
+        });
+        if (!list.length) throw new Error('No matching backup destination');
+        var entry = list[Math.floor(Math.random() * list.length)];
+        return entry.url;
+      }
+
+      async function goTravelling() {
+        try {
+          window.location.href = await getBackupDestination();
+          return;
+        } catch (backupError) {
+          console.warn('Travellings backup API failed. Using primary:', backupError);
+        }
+        try {
+          window.location.href = await getPrimaryDestination();
+        } catch (primaryError) {
+          console.error('Travellings primary API also failed:', primaryError);
+          showConnectionFailure();
+        }
+      }
+
+      function startCountdown() {
+        var count = Math.max(1, Math.ceil(travellingTimeout / 1000));
+        countElement.textContent = String(count);
+        var timer = setInterval(function () {
+          count--;
+          if (count > 0) {
+            countElement.textContent = String(count);
+            if (count === 3) setCloudSpeed(1.1);
+            if (count === 1) setCloudSpeed(1.4);
+            return;
+          }
+          clearInterval(timer);
+          arriveElement.textContent = 'CONNECTING...';
+          setCloudSpeed(1.6);
+          goTravelling();
+        }, 1000);
+      }
+
+      function startPage() {
+        requestAnimationFrame(function () {
+          document.body.style.opacity = '1';
+          setTimeout(function () { contentElement.style.opacity = '1'; }, 500);
+        });
+        startCountdown();
+      }
+
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', startPage);
+      } else {
+        startPage();
+      }
+    })();
+  </script>
+</body>
+</html>

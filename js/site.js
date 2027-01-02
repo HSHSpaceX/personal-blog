@@ -1966,11 +1966,11 @@
     });
   }
 
-  // 无聊湾徽章：站点被收录后，自动切换为官方 V2 徽章（显示实时 UV / RV / Lv.）。
+  // 无聊湾经典 Badge：站点被收录后，自动切换为官方徽章（显示实时 UV / Referer / Level）。
   function setupBoringBayBadge() {
     var img = document.querySelector('img[data-boringbay-badge]');
     if (!img) return;
-    var official = 'https://boringbay.com/api/badge-v2/hsh-personal-blog.pages.dev';
+    var official = 'https://boringbay.com/api/badge/hsh-personal-blog.pages.dev';
     var key = 'blog:boringbay-badge-check';
     try {
       if (Date.now() - (Number(sessionStorage.getItem(key)) || 0) < 30 * 60 * 1000) return;
