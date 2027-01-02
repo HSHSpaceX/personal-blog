@@ -1957,7 +1957,7 @@
         rail.matches(':focus-within')||window.matchMedia('(hover:hover)').matches&&rail.matches(':hover'))return;
       if(rail.scrollLeft>=rail.scrollWidth-rail.clientWidth-2)rail.scrollTo({left:0,behavior:'smooth'});
       else scrollRail(1);
-    },10000);
+    },5000);
     prev.addEventListener('click', function () {
       scrollRail(-1);
     });
