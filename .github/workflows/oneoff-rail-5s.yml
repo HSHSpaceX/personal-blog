@@ -14,15 +14,41 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Apply patch and push
+      - name: Update featured rail interval and version
         run: |
-          curl -fsSL 'https://aka.doubaocdn.com/s/SUpl2g7BCn' -o /tmp/patch.b64
-          base64 -d /tmp/patch.b64 | xz -d > /tmp/patch.diff
-          git apply --check /tmp/patch.diff
-          git apply /tmp/patch.diff
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('js/site.js')
+          s = p.read_text(encoding='utf-8')
+          old = "    },10000);"
+          new = "    },5000);"
+          if old in s:
+              s = s.replace(old, new, 1)
+              p.write_text(s, encoding='utf-8')
+              print('interval updated to 5000')
+          elif new in s:
+              print('interval already 5000')
+          else:
+              raise SystemExit('interval pattern not found')
+          n = 0
+          for hp in Path('.').rglob('*.html'):
+              if '.git' in hp.parts:
+                  continue
+              raw = hp.read_bytes()
+              bom = raw.startswith(b'\xef\xbb\xbf')
+              t = raw.decode('utf-8-sig')
+              t2 = re.sub(r'js/site\.js\?v=[0-9A-Za-z._-]+', 'js/site.js?v=2027010203', t)
+              if t2 != t:
+                  hp.write_bytes((b'\xef\xbb\xbf' if bom else b'') + t2.encode('utf-8'))
+                  n += 1
+          print('version updated files', n)
+          PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
+          if git diff --cached --quiet; then echo 'no changes to commit'; exit 0; fi
           git commit -m 'feat: auto-scroll featured articles every 5 seconds'
           ok=0
           for i in 1 2 3 4 5; do
