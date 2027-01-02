@@ -99,7 +99,7 @@
     });
   }
 
-  /* ---------- 页脚：由 SITE_FRIENDS 渲染一列友链；默认显示 8 个，超过后每 5 秒向上滚动一列 ---------- */
+  /* ---------- 页脚：友链按竖列分组（每列 6 个）；一列展示完后每 5 秒向左动画滚动到下一列 ---------- */
   /* 英文页脚里的友链用短名，避免英文名变长后换行；完整名字仍在友链页卡片上显示。 */
   var FOOTER_SHORT_EN = {
     '科创': 'KeChuang',
@@ -111,7 +111,7 @@
     '思迈时光': 'SDSML',
     'Davidの3号基地': 'David 03'
   };
-  var FOOTER_VISIBLE_ROWS = 6;
+  var FOOTER_COLUMN_ROWS = 6;
   var FOOTER_SCROLL_INTERVAL = 5000;
 
   function footerLinkHTML(friend) {
@@ -119,21 +119,29 @@
     return '<a class="footer-friend" data-friend data-en-short="' + esc(shortEn) + '" href="' + esc(normalize(friend.url)) + '" target="_blank" rel="noopener">' + esc(friend.name) + '</a>';
   }
 
+  function footerColumnsHTML(list) {
+    var html = '';
+    for (var start = 0; start < list.length; start += FOOTER_COLUMN_ROWS) {
+      html += '<div class="footer-friends-col">' + list.slice(start, start + FOOTER_COLUMN_ROWS).map(footerLinkHTML).join('') + '</div>';
+    }
+    return html;
+  }
+
   function setupFooter() {
     document.querySelectorAll('.footer-friends-ticker[data-footer-friends]').forEach(function (box) {
       var track = box.querySelector('.footer-friends-track');
       if (!track) return;
-      // 静态 HTML 里保留 8 个兜底链接（无 JS 也能用）；有 JS 时以数据为准重新渲染。
+      // 静态 HTML 里保留分列兜底；有 JS 时按数据重新渲染（每列 6 个）。
       if (FRIENDS.length && !track.dataset.rendered) {
-        track.innerHTML = FRIENDS.map(footerLinkHTML).join('');
+        track.innerHTML = footerColumnsHTML(FRIENDS);
         track.dataset.rendered = '1';
       }
-      var items = Array.prototype.slice.call(track.children);
-      var count = items.length;
-      if (!count) return;
-      var visible = Math.min(count, FOOTER_VISIBLE_ROWS);
-      box.style.setProperty('--footer-friend-rows', String(visible));
-      if (count <= FOOTER_VISIBLE_ROWS) return;
+      var columns = Array.prototype.slice.call(track.children);
+      var total = columns.length;
+      if (!total) return;
+      var firstColLinks = columns[0].querySelectorAll('.footer-friend').length;
+      box.style.setProperty('--footer-friend-rows', String(Math.min(FOOTER_COLUMN_ROWS, Math.max(1, firstColLinks))));
+      if (total <= 1) return;
 
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       if (reduced && reduced.matches) {
@@ -144,37 +152,39 @@
       track.dataset.tickerReady = '1';
       box.classList.add('is-ticker');
 
-      // 复制一遍原始友链，滚到末尾后无缝回到第一项。
-      items.forEach(function (node) {
-        var clone = node.cloneNode(true);
-        clone.setAttribute('aria-hidden', 'true');
-        clone.setAttribute('tabindex', '-1');
-        track.appendChild(clone);
-      });
+      // 复制首列放在末尾，向左滚完最后一列后回到首列时无缝衔接。
+      var clone = columns[0].cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      Array.prototype.forEach.call(clone.querySelectorAll('a'), function (a) { a.setAttribute('tabindex', '-1'); });
+      track.appendChild(clone);
 
       var index = 0;
       var timer = 0;
+      var resetTimer = 0;
       var paused = false;
       var canHover = window.matchMedia && window.matchMedia('(hover: hover)');
-      function rowHeight() {
-        var first = track.querySelector('.footer-friend');
-        return first ? first.getBoundingClientRect().height : 0;
+      function columnWidth() {
+        return box.clientWidth;
       }
       function reset(instant) {
         index = 0;
         if (instant) {
           track.style.transition = 'none';
           track.style.transform = 'translate3d(0,0,0)';
-          void track.offsetHeight;
+          void track.offsetWidth;
         }
       }
       function advance() {
         if (paused || document.hidden) return;
-        var h = rowHeight();
-        if (!h) return;
-        index = (index + 1) % count;
-        track.style.transition = 'none';
-        track.style.transform = 'translate3d(0,' + (-(index * h)) + 'px,0)';
+        var w = columnWidth();
+        if (!w) return;
+        index += 1;
+        track.style.transition = 'transform .6s cubic-bezier(.4, 0, .2, 1)';
+        track.style.transform = 'translate3d(' + (-(index * w)) + 'px,0,0)';
+        if (index >= total) {
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(function () { reset(true); }, 640);
+        }
       }
       function start() {
         if (timer) return;
@@ -182,6 +192,7 @@
       }
       function stop() {
         if (timer) { window.clearInterval(timer); timer = 0; }
+        window.clearTimeout(resetTimer);
       }
       // 只有真正支持悬停的设备才因悬停暂停；触屏点击/聚焦后不会把滚动锁死。
       box.addEventListener('mouseenter', function () { if (!canHover || canHover.matches) paused = true; });
@@ -193,12 +204,12 @@
         reset(true);
         if (!(reduced && reduced.matches)) start();
       });
-      // 页面切走再回来 / 从 bfcache 恢复时重置并继续。
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) { stop(); }
         else if (!(reduced && reduced.matches)) { stop(); reset(true); start(); }
       });
-      window.addEventListener('pageshow', function () {
+      window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
         stop(); reset(true);
         if (!(reduced && reduced.matches)) start();
       });

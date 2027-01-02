@@ -7991,12 +7991,12 @@ html[lang="en"] .post-card-excerpt {
   overflow: hidden;
 }
 
-/* ===== 页脚多列布局（2027-01-02）：网站 / 友链竖列滚动 / 其他 + 徽章 / 底部版权 ===== */
+/* ===== 页脚多列布局（2027-01-02）：网站 / 友链分列横向翻页 / 其他 + 徽章 / 底部版权 ===== */
 .site-footer {
   padding: 38px 0 calc(24px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(128, 128, 128, .16);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .footer-grid {
@@ -8011,7 +8011,7 @@ html[lang="en"] .post-card-excerpt {
 .footer-col-title {
   margin: 0 0 14px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: .06em;
@@ -8030,7 +8030,7 @@ html[lang="en"] .post-card-excerpt {
 .footer-col-list a,
 .footer-other-list a {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   text-decoration: none;
   transition: color .15s ease;
@@ -8039,7 +8039,7 @@ html[lang="en"] .post-card-excerpt {
 .footer-col-list a:hover,
 .footer-other-list a:hover { color: var(--ink); }
 
-/* 友链竖列：默认露出 6 行，超过 6 个由 js/friends.js 每 5 秒向上滚一行 */
+/* 友链分列：每列 6 个，一列展示完后每 5 秒向左动画滚动到下一列 */
 .footer-friends-ticker {
   --footer-friend-rows: 6;
   --footer-friend-row-height: 32px;
@@ -8049,12 +8049,31 @@ html[lang="en"] .post-card-excerpt {
   max-width: 100%;
 }
 
-.footer-friends-ticker.is-expanded { height: auto; }
-
 .footer-friends-track {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   will-change: transform;
+  transition: transform .6s cubic-bezier(.4, 0, .2, 1);
+}
+
+.footer-friends-col {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-friends-ticker.is-expanded { height: auto; overflow: visible; }
+.footer-friends-ticker.is-expanded .footer-friends-track {
+  flex-wrap: wrap;
+  gap: 0 20px;
+  transform: none !important;
+  transition: none !important;
+}
+.footer-friends-ticker.is-expanded .footer-friends-col {
+  flex: 1 1 140px;
+  width: auto;
 }
 
 .footer-friend {
@@ -8064,7 +8083,7 @@ html[lang="en"] .post-card-excerpt {
   height: var(--footer-friend-row-height);
   min-height: var(--footer-friend-row-height);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
   text-decoration: none;
   white-space: nowrap;
@@ -8121,7 +8140,7 @@ html[lang="en"] .post-card-excerpt {
   border-top: 1px solid rgba(128, 128, 128, .14);
   text-align: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.6;
 }
 
