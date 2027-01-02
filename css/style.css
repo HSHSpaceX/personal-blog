@@ -3684,6 +3684,61 @@ a.tag-chip:hover {
   gap: 5px;
 }
 
+/* 页脚角落的博客聚合徽标：无聊湾 / 开往 */
+.footer-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity .15s ease, transform .15s ease;
+}
+
+.footer-badge svg {
+  flex: 0 0 auto;
+}
+
+.footer-right a.footer-bay {
+  background: #d0273e;
+  color: #fff;
+}
+
+.footer-right a.footer-trav {
+  background: #243447;
+  color: #fff;
+}
+
+.footer-right a.footer-badge:hover {
+  color: #fff;
+  opacity: .88;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 900px) and (min-width: 721px) {
+  .footer-badge {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+  }
+  .footer-badge span {
+    display: none;
+  }
+}
+
 .footer-links a {
   color: var(--muted);
   text-decoration: none;
@@ -6930,7 +6985,9 @@ html.calendar-open {
   .site-footer { padding: 20px 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
   .footer-inner { justify-content: center; text-align: center; gap: 6px 12px; }
   .footer-links { justify-content: center; }
-  .footer-right { flex-wrap: wrap; justify-content: center; }
+  .footer-right { flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .footer-badges { gap: 5px; }
+  .footer-badge { padding: 0 6px; font-size: 9.5px; }
   .footer-links.is-marquee .footer-links-marquee { max-width: min(68vw, 420px); }
 }
 
@@ -7893,18 +7950,18 @@ a.guest-card-site:hover {
 /* ===== 页脚单行布局（2026-12-31）：英文页友链用短名 + 自适应宽度，桌面/平板保持一行 ===== */
 .footer-inner { flex-wrap: nowrap; }
 .footer-inner > p { flex: 0 0 auto; white-space: nowrap; }
-.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; padding-right: clamp(80px, 12vw, 160px); }
+.footer-links { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; white-space: nowrap; justify-content: flex-end; padding-right: 16px; }
 .footer-links-label { flex: 0 0 auto; white-space: nowrap; }
 .footer-links.is-marquee .footer-links-marquee { flex: 1 1 auto; min-width: 0; max-width: min(34vw, 390px); }
 .footer-right { flex: 0 0 auto; white-space: nowrap; }
 @media (max-width: 900px) and (min-width: 721px) {
-  .footer-links { padding-right: 24px; }
+  .footer-links { padding-right: 16px; }
 }
 @media (max-width: 720px) {
   .footer-inner { flex-wrap: wrap; }
   .footer-links { flex: 0 1 auto; max-width: 100%; justify-content: center; padding-right: 0; }
   .footer-links.is-marquee .footer-links-marquee { flex: 0 1 auto; max-width: min(68vw, 420px); }
-  .footer-right { flex-wrap: wrap; white-space: normal; }
+  .footer-right { flex-wrap: wrap; white-space: normal; max-width: 100%; }
 }
 
 /* ===== 英文模式主页卡片不因英文变长而变高（2026-12-31） ===== */
