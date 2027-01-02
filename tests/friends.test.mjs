@@ -22,13 +22,14 @@ test('friends data: every friend has name, https url, description and a local ro
   }
 });
 
-test('footer: every page has the marquee structure and a link to friends.html', async () => {
+test('footer: every page has the friends columns structure and a link to friends.html', async () => {
   const pages = ['index.html', 'about.html', 'archive.html', 'featured.html', 'gallery.html', 'moments.html', 'timeline.html', 'search.html', 'post.html', 'friends.html'];
   for (const page of pages) {
     const html = await read(page);
     assert.ok(html.includes('data-footer-friends'), `footer marker: ${page}`);
-    assert.ok(html.includes('class="footer-links-marquee"'), `marquee wrapper: ${page}`);
-    assert.ok(html.includes('class="footer-links-track"'), `marquee track: ${page}`);
+    assert.ok(html.includes('class="footer-friends-ticker"'), `friends ticker wrapper: ${page}`);
+    assert.ok(html.includes('class="footer-friends-track"'), `friends columns track: ${page}`);
+    assert.ok(html.includes('class="footer-friends-col"'), `friends column: ${page}`);
     assert.ok(html.includes('href="friends.html" title="查看友情链接页面"'), `friends page entry: ${page}`);
     assert.ok(html.includes('src="js/friends-data.js'), `friends data script: ${page}`);
     assert.ok(html.includes('src="js/friends.js'), `friends script: ${page}`);
