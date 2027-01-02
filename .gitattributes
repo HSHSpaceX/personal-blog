@@ -6,4 +6,4 @@ assets/vendor/supabase-js-2.117.2/supabase.js whitespace=-blank-at-eol
 assets/vendor/** -text
 
 # feed.ics is RFC 5545 calendar text: keep the CRLF line endings Git wrote.
-feed.ics -text
+feed.ics -text whitespace=cr-at-eol
