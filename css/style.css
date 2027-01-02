@@ -7996,7 +7996,7 @@ html[lang="en"] .post-card-excerpt {
   padding: 38px 0 calc(24px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(128, 128, 128, .16);
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .footer-grid {
@@ -8011,7 +8011,7 @@ html[lang="en"] .post-card-excerpt {
 .footer-col-title {
   margin: 0 0 14px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: .06em;
@@ -8030,7 +8030,7 @@ html[lang="en"] .post-card-excerpt {
 .footer-col-list a,
 .footer-other-list a {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   text-decoration: none;
   transition: color .15s ease;
@@ -8042,7 +8042,7 @@ html[lang="en"] .post-card-excerpt {
 /* 友链竖列：默认露出 6 行，超过 6 个由 js/friends.js 每 5 秒向上滚一行 */
 .footer-friends-ticker {
   --footer-friend-rows: 6;
-  --footer-friend-row-height: 36px;
+  --footer-friend-row-height: 32px;
   position: relative;
   height: calc(var(--footer-friend-rows) * var(--footer-friend-row-height));
   overflow: hidden;
@@ -8064,7 +8064,7 @@ html[lang="en"] .post-card-excerpt {
   height: var(--footer-friend-row-height);
   min-height: var(--footer-friend-row-height);
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.4;
   text-decoration: none;
   white-space: nowrap;
@@ -8121,7 +8121,7 @@ html[lang="en"] .post-card-excerpt {
   border-top: 1px solid rgba(128, 128, 128, .14);
   text-align: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.6;
 }
 

@@ -154,7 +154,6 @@
 
       var index = 0;
       var timer = 0;
-      var resetTimer = 0;
       var paused = false;
       var canHover = window.matchMedia && window.matchMedia('(hover: hover)');
       function rowHeight() {
@@ -173,14 +172,9 @@
         if (paused || document.hidden) return;
         var h = rowHeight();
         if (!h) return;
-        if (index >= count) { reset(true); return; }
-        index += 1;
-        track.style.transition = 'transform .55s cubic-bezier(.4, 0, .2, 1)';
+        index = (index + 1) % count;
+        track.style.transition = 'none';
         track.style.transform = 'translate3d(0,' + (-(index * h)) + 'px,0)';
-        if (index >= count) {
-          window.clearTimeout(resetTimer);
-          resetTimer = window.setTimeout(function () { reset(true); }, 580);
-        }
       }
       function start() {
         if (timer) return;
@@ -188,7 +182,6 @@
       }
       function stop() {
         if (timer) { window.clearInterval(timer); timer = 0; }
-        window.clearTimeout(resetTimer);
       }
       // 只有真正支持悬停的设备才因悬停暂停；触屏点击/聚焦后不会把滚动锁死。
       box.addEventListener('mouseenter', function () { if (!canHover || canHover.matches) paused = true; });
