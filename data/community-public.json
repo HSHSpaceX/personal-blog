@@ -571,7 +571,7 @@
     },
     {
       "id": "28b27e6f-2d1f-4a22-a81d-f0f4da4443b2",
-      "revision_id": "a64b8c4e-64fb-4ede-9e82-160a664c2358",
+      "revision_id": "a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35",
       "content_type": "article",
       "slug": "c-87a1ac4d-ff80-49fb-9287-043d2a1e1823",
       "title": "零基础搭建一个属于自己的Wikipedia镜像站",
@@ -579,7 +579,7 @@
         "tags": [
           "网页设计"
         ],
-        "text": "正好在元旦放假期间一些时间，遂写篇短文（估计也是我期末考试前的最后一文）\n\n前言\n\n维基百科是一个内容广泛且丰富的百科，为学习知识提供了便利。但是我尝用的几个镜像站，时常面临着倒闭和资源图片加载不出的困境……所以我想：为什么不自己做一个呢，于是我便告知了AI尝试用cloudflare page（因为是免费的）搭一个并开源到仓库。不久便给我了我一个满意的答案，令我称赞久矣🥳，下面进入正文啦\n\n项目原理\n\n这是一段ai的阐述，方便大家了解下。\n\nWikipedia Live Mirror 是一个基于 Cloudflare Pages Functions 的维基百科实时只读镜像。\n\n它不复制、不存储维基百科的数据，而是在 Cloudflare 边缘节点实时抓取维基百科的原始页面，把页面中的链接、图片、样式和媒体地址改写成镜像自己的地址，再返回给浏览器。因此用户看到的内容仍然来自维基百科，只是访问路径改成了镜像域名。\n\n可以用一句话理解：\n\n浏览器访问镜像 → 镜像向维基百科取页面 → 把页面里的地址“翻译”成镜像地址 → 返回给浏览器。\n\n一、一次请求的完整流程\n\n浏览器访问 /wiki/Python\n↓\n进入 Cloudflare Pages Functions 入口\n↓\n检查是否开启访问密码（设置 MIRROR_PASSWORD 时才启用）\n↓\n路由系统判断请求类型：条目、首页、搜索、图片或样式资源↓向上游维基百科请求页面 HTML↓改写 HTML 中的链接、图片、样式和表单\n↓\n返回改写后的原生 Vector 2022 页面\n↓\n浏览器继续通过镜像请求 /w/ 样式和 /media/ 图片\n↓\n媒体代理抓取、处理并缓存图片和样式\n\n\n二、页面是怎样被改写的\n\n镜像以维基百科的原生页面为基础，保留顶栏、搜索框、侧边栏、目录、页脚和 Vector 2022 样式，只处理可能影响访问或安全的内容：\n\n移除脚本、事件属性、base 标签和自动跳转标签，让页面变成纯只读的静态 HTML。\n保留原生样式表，并把样式表地址改成镜像的 /w/... 路由。\n把站内链接改成镜像的 /wiki/... 地址。\n把跨语言链接改成 /lang/<语言>/wiki/... 地址。\n把中文简繁体和粤语变体统一保留在 ?variant=... 参数中。\n把搜索表单改成提交到镜像的 /search，并统一搜索参数。\n把历史、编辑、源代码等维护类链接改回维基百科原站，镜像本身不提供写操作。\n\n三、图片和媒体为什么能显示\n\n维基百科页面里的图片不是直接写在镜像域名下的，原地址通常是 upload.wikimedia.org 或 thumb.wikimedia.org。在部分网络环境中，这些地址可能无法直接访问，所以镜像会把它们全部改写成：\n\n/media/upload.wikimedia.org/图片路径\n\n除了普通图片，以下位置也会被重写：\n\nimg 的 src 属性\nimg 的 srcset 多分辨率地址\nvideo 和 audio 的 poster、source、track\nCSS background-image 里的 url()\n内联 style 里的 url()\n数学公式的 SVG 地址\n\n浏览器只访问镜像域名，镜像再代替浏览器去请求维基媒体服务器，把图片返回给浏览器并缓存在边缘节点。这样图片、视频和样式资源都能通过同一个入口加载。\n\n四、媒体代理做了哪些特殊处理\n\n维基媒体会根据请求头返回不同格式的图片。旧款 iPad Safari 不支持 WebP、AVIF 等新格式时，就可能出现“原图能打开，但页面缩略图不显示”的问题。因此代理专门做了以下处理：\n\n使用浏览器式 User-Agent，并带上项目标识，减少被上游拒绝的概率。\n使用正确的上游 Referer，模拟真实的访问来源。\n固定声明只接受 JPEG、PNG、GIF、SVG，拒绝 WebP、AVIF 等格式。\n上游返回新格式时，自动用更严格的请求头重试一次。\n统一 Content-Type 和 Content-Length，避免浏览器因响应信息不一致而拒绝显示。\n在媒体地址后加 ?mwv=2 缓存版本号，避免命中以前缓存的坏图片。\n请求上游前去掉这个缓存参数，保证真正请求的是原始媒体地址。\n\n五、上游抓取失败时的多级回退\n\n为了提高可用性，条目页面不是只依赖一个接口，而是按顺序尝试：\n\n直接抓取维基百科原生页面。\n原生页面失败时，尝试 Parsoid REST 接口。\n再失败时，尝试 /w/rest.php 接口。\n再失败时，尝试 action=parse 接口。\n全部失败时，回退到内置精简读页或返回友好的错误提示页。\n\n如果页面确实不存在，则返回极简 404 页面：显示维基百科图标、404 和“在原站访问”链接，不用自制内容替代维基百科。\n\n六、缓存是怎么工作的\n\n项目不使用数据库、KV 或对象存储，只使用 Cloudflare 的边缘缓存：\n\n条目页面默认缓存 5 分钟\n首页默认缓存 10 分钟\n搜索页默认缓存 2 分钟\n/w/ 静态资源默认缓存 1 天\n图片、音频、视频默认缓存 30 天\n\n缓存过期后会重新向上游抓取，所以内容接近实时。请求地址加上 ?refresh=1 可以跳过缓存，强制回到维基百科重新获取。\n\n七、安全与只读设计\n\n页面中不执行任何客户端 JavaScript。\n响应头设置 CSP script-src 'none'，禁止脚本执行。\n移除上游页面里的 script、事件属性和危险标签。\n媒体代理只允许代理白名单中的维基媒体域名，避免变成开放代理。\n不支持登录、编辑、评论、上传等写操作。\n登录、参数设置等特殊页面统一返回 404，并提供原站跳转链接。\n可选的全站访问密码使用 HMAC 签名 Cookie，Cookie 有效期 30 天。\n\n八、项目整体结构\n\nfunctions/[[path]].js     Cloudflare Pages 总入口\n\nsrc/app.js                路由分发与业务编排\n\nsrc/upstream.js           向上游抓取维基页面\n\nsrc/native.js             处理原生页面 HTML\n\nsrc/html.js               改写 HTML 属性\n\nsrc/urls.js               维基地址到镜像地址的映射规则\n\nsrc/css.js                改写 CSS 中的资源地址\n\nsrc/proxy.js              代理图片、视频和静态资源\n\nsrc/cache.js              Cloudflare 边缘缓存封装\n\nsrc/auth.js               可选访问密码验证\n\nsrc/home.js               首页内容处理\n\nsrc/search.js             搜索页面处理\n\nsrc/ui.js                 404 页面、错误页面和精简模式\n\nsrc/config.js             版本、语言、白名单和缓存时间配置\n\n总结来说，这个项目的本质是：\n\n一个运行在 Cloudflare 边缘的“页面翻译层”。\n\n它把维基百科原生页面的外壳、文字和排版保留下来，把页面内所有资源地址翻译成镜像自己的地址，再通过边缘代理、缓存和容错机制，让浏览器在不直接访问维基媒体服务器的情况下也能正常阅读页面、加载图片和播放媒体。\n\n仓库\n\n本项目的地址为https://github.com/HSHSpaceX/wikipedia-mirror，大家可以先复刻上方便后期操作\n\n搭建\n\n下面便是搭建过程，很简单。首先需要注册一个小黄云（cloudflare)的账号，然后进入dashboard\n\n点击work and page\n\n然后选择新建\n\n选择page，注意不要选择worker\n\n在这里您如果之前fork过直接git或者导入文件，这个没基础的不大推荐，我用的git\n\n之后选择仓库，然后部署\n\n部暑成功就可以获得一个page.dev的网址，点开即可访问。如果您发现被DNS污染后推荐使用自己的域名，这便是页面打开后的效果，是不是很可以😌\n\n结语\n\n以上便是正文内容了，大家如果感兴趣可以尝试一下哦，下面是合法使用声明，一定要合规使用！\n\n合规使用声明\n\n本项目是一个非官方开源技术项目，仅用于学习、技术研究、个人阅读与无障碍访问等合法用途。\n\n• 非官方性质：本项目与 Wikimedia Foundation, Inc.（维基媒体基金会）及维基百科没有任何关联，也未获得其赞助、授权或认可；“Wikipedia”“维基百科”及相关图标、商标归其权利人所有，本项目仅用于说明内容来源，不代表官方身份或背书。\n\n• 内容版权：维基百科的文字、图片、音视频和公式等内容，版权归原作者或相应权利人所有。除另有说明外，内容遵循 CC BY-SA 4.0 等许可协议，使用、转载或再分发时应保留署名、来源链接和许可声明。本仓库源代码采用 MIT License，但该许可不适用于经镜像访问或转发的维基百科内容。\n\n• 允许的用途：个人学习、教学演示、技术研究、技术验证，以及保留署名和来源链接的非官方只读镜像部署。\n\n• 禁止的用途：不得将本项目用于违反适用法律法规或平台规则、侵犯他人合法权益、冒充维基百科官方、移除署名与许可声明、大规模高频抓取、爬虫滥用、干扰维基媒体服务，或规避访问控制、付费墙及其他安全保护措施。\n\n• 部署者责任：部署者是独立运营主体，应自行确认使用方式符合所在地法律法规、维基媒体使用条款与 User-Agent 政策，合理配置缓存和请求频率，并在收到权利人投诉或监管通知时及时处理或停止服务。\n\n• 无担保声明：本项目按“现状”提供，不保证可用性、准确性、完整性或持续可用；由于实时抓取和缓存机制，展示内容可能存在延迟、缺失或错误，作者不对第三方部署实例的行为和合规性负责。\n\n最后希望大家可以从中受益，在2027中博学自己\n\nEnd\n\n2027.1.2",
+        "text": "正好在元旦放假期间一些时间，遂写篇短文（估计也是我期末考试前的最后一文）\n\n前言\n\n维基百科是一个内容广泛且丰富的百科，为学习知识提供了便利。但是我尝用的几个镜像站，时常面临着倒闭和资源图片加载不出的困境……所以我想：为什么不自己做一个呢，于是我便告知了AI尝试用cloudflare page（因为是免费的）搭一个并开源到仓库。不久便给我了我一个满意的答案，令我称赞久矣🥳，下面进入正文啦\n\n项目原理\n\n这是一段ai的阐述，方便大家了解下。\n\nWikipedia Live Mirror 是一个基于 Cloudflare Pages Functions 的维基百科实时只读镜像。\n\n它不复制、不存储维基百科的数据，而是在 Cloudflare 边缘节点实时抓取维基百科的原始页面，把页面中的链接、图片、样式和媒体地址改写成镜像自己的地址，再返回给浏览器。因此用户看到的内容仍然来自维基百科，只是访问路径改成了镜像域名。\n\n可以用一句话理解：\n\n浏览器访问镜像 → 镜像向维基百科取页面 → 把页面里的地址“翻译”成镜像地址 → 返回给浏览器。\n\n一、一次请求的完整流程\n\n浏览器访问 /wiki/Python\n↓\n进入 Cloudflare Pages Functions 入口\n↓\n检查是否开启访问密码（设置 MIRROR_PASSWORD 时才启用）\n↓\n路由系统判断请求类型：条目、首页、搜索、图片或样式资源↓向上游维基百科请求页面 HTML↓改写 HTML 中的链接、图片、样式和表单\n↓\n返回改写后的原生 Vector 2022 页面\n↓\n浏览器继续通过镜像请求 /w/ 样式和 /media/ 图片\n↓\n媒体代理抓取、处理并缓存图片和样式\n\n\n\n二、页面是怎样被改写的\n\n镜像以维基百科的原生页面为基础，保留顶栏、搜索框、侧边栏、目录、页脚和 Vector 2022 样式，只处理可能影响访问或安全的内容：\n\n移除脚本、事件属性、base 标签和自动跳转标签，让页面变成纯只读的静态 HTML。\n保留原生样式表，并把样式表地址改成镜像的 /w/... 路由。\n把站内链接改成镜像的 /wiki/... 地址。\n把跨语言链接改成 /lang/<语言>/wiki/... 地址。\n把中文简繁体和粤语变体统一保留在 ?variant=... 参数中。\n把搜索表单改成提交到镜像的 /search，并统一搜索参数。\n把历史、编辑、源代码等维护类链接改回维基百科原站，镜像本身不提供写操作。\n\n三、图片和媒体为什么能显示\n\n维基百科页面里的图片不是直接写在镜像域名下的，原地址通常是 upload.wikimedia.org 或 thumb.wikimedia.org。在部分网络环境中，这些地址可能无法直接访问，所以镜像会把它们全部改写成：\n\n/media/upload.wikimedia.org/图片路径\n\n除了普通图片，以下位置也会被重写：\n\nimg 的 src 属性\nimg 的 srcset 多分辨率地址\nvideo 和 audio 的 poster、source、track\nCSS background-image 里的 url()\n内联 style 里的 url()\n数学公式的 SVG 地址\n\n浏览器只访问镜像域名，镜像再代替浏览器去请求维基媒体服务器，把图片返回给浏览器并缓存在边缘节点。这样图片、视频和样式资源都能通过同一个入口加载。\n\n四、媒体代理做了哪些特殊处理\n\n维基媒体会根据请求头返回不同格式的图片。旧款 iPad Safari 不支持 WebP、AVIF 等新格式时，就可能出现“原图能打开，但页面缩略图不显示”的问题。因此代理专门做了以下处理：\n\n使用浏览器式 User-Agent，并带上项目标识，减少被上游拒绝的概率。\n使用正确的上游 Referer，模拟真实的访问来源。\n固定声明只接受 JPEG、PNG、GIF、SVG，拒绝 WebP、AVIF 等格式。\n上游返回新格式时，自动用更严格的请求头重试一次。\n统一 Content-Type 和 Content-Length，避免浏览器因响应信息不一致而拒绝显示。\n在媒体地址后加 ?mwv=2 缓存版本号，避免命中以前缓存的坏图片。\n请求上游前去掉这个缓存参数，保证真正请求的是原始媒体地址。\n\n五、上游抓取失败时的多级回退\n\n为了提高可用性，条目页面不是只依赖一个接口，而是按顺序尝试：\n\n直接抓取维基百科原生页面。\n原生页面失败时，尝试 Parsoid REST 接口。\n再失败时，尝试 /w/rest.php 接口。\n再失败时，尝试 action=parse 接口。\n全部失败时，回退到内置精简读页或返回友好的错误提示页。\n\n如果页面确实不存在，则返回极简 404 页面：显示维基百科图标、404 和“在原站访问”链接，不用自制内容替代维基百科。\n\n六、缓存是怎么工作的\n\n项目不使用数据库、KV 或对象存储，只使用 Cloudflare 的边缘缓存：\n\n条目页面默认缓存 5 分钟\n首页默认缓存 10 分钟\n搜索页默认缓存 2 分钟\n/w/ 静态资源默认缓存 1 天\n图片、音频、视频默认缓存 30 天\n\n缓存过期后会重新向上游抓取，所以内容接近实时。请求地址加上 ?refresh=1 可以跳过缓存，强制回到维基百科重新获取。\n\n七、安全与只读设计\n\n页面中不执行任何客户端 JavaScript。\n响应头设置 CSP script-src 'none'，禁止脚本执行。\n移除上游页面里的 script、事件属性和危险标签。\n媒体代理只允许代理白名单中的维基媒体域名，避免变成开放代理。\n不支持登录、编辑、评论、上传等写操作。\n登录、参数设置等特殊页面统一返回 404，并提供原站跳转链接。\n可选的全站访问密码使用 HMAC 签名 Cookie，Cookie 有效期 30 天。\n\n八、项目整体结构\n\nfunctions/[[path]].js     Cloudflare Pages 总入口\n\nsrc/app.js                路由分发与业务编排\n\nsrc/upstream.js           向上游抓取维基页面\n\nsrc/native.js             处理原生页面 HTML\n\nsrc/html.js               改写 HTML 属性\n\nsrc/urls.js               维基地址到镜像地址的映射规则\n\nsrc/css.js                改写 CSS 中的资源地址\n\nsrc/proxy.js              代理图片、视频和静态资源\n\nsrc/cache.js              Cloudflare 边缘缓存封装\n\nsrc/auth.js               可选访问密码验证\n\nsrc/home.js               首页内容处理\n\nsrc/search.js             搜索页面处理\n\nsrc/ui.js                 404 页面、错误页面和精简模式\n\nsrc/config.js             版本、语言、白名单和缓存时间配置\n\n总结来说，这个项目的本质是：\n\n一个运行在 Cloudflare 边缘的“页面翻译层”。\n\n它把维基百科原生页面的外壳、文字和排版保留下来，把页面内所有资源地址翻译成镜像自己的地址，再通过边缘代理、缓存和容错机制，让浏览器在不直接访问维基媒体服务器的情况下也能正常阅读页面、加载图片和播放媒体。\n\n仓库\n\n本项目的地址为https://github.com/HSHSpaceX/wikipedia-mirror，大家可以先复刻上方便后期操作\n\n搭建\n\n下面便是搭建过程，很简单。首先需要注册一个小黄云（cloudflare)的账号，然后进入dashboard\n\n点击work and page\n\n然后选择新建\n\n选择page，注意不要选择worker\n\n在这里您如果之前fork过直接git或者导入文件，这个没基础的不大推荐，我用的git\n\n之后选择仓库，然后部署\n\n部暑成功就可以获得一个page.dev的网址，点开即可访问。如果您发现被DNS污染后推荐使用自己的域名，这便是页面打开后的效果，是不是很可以😌\n\n结语\n\n以上便是正文内容了，大家如果感兴趣可以尝试一下哦，下面是合法使用声明，一定要合规使用！\n\n合规使用声明\n\n本项目是一个非官方开源技术项目，仅用于学习、技术研究、个人阅读与无障碍访问等合法用途。\n\n• 非官方性质：本项目与 Wikimedia Foundation, Inc.（维基媒体基金会）及维基百科没有任何关联，也未获得其赞助、授权或认可；“Wikipedia”“维基百科”及相关图标、商标归其权利人所有，本项目仅用于说明内容来源，不代表官方身份或背书。\n\n• 内容版权：维基百科的文字、图片、音视频和公式等内容，版权归原作者或相应权利人所有。除另有说明外，内容遵循 CC BY-SA 4.0 等许可协议，使用、转载或再分发时应保留署名、来源链接和许可声明。本仓库源代码采用 MIT License，但该许可不适用于经镜像访问或转发的维基百科内容。\n\n• 允许的用途：个人学习、教学演示、技术研究、技术验证，以及保留署名和来源链接的非官方只读镜像部署。\n\n• 禁止的用途：不得将本项目用于违反适用法律法规或平台规则、侵犯他人合法权益、冒充维基百科官方、移除署名与许可声明、大规模高频抓取、爬虫滥用、干扰维基媒体服务，或规避访问控制、付费墙及其他安全保护措施。\n\n• 部署者责任：部署者是独立运营主体，应自行确认使用方式符合所在地法律法规、维基媒体使用条款与 User-Agent 政策，合理配置缓存和请求频率，并在收到权利人投诉或监管通知时及时处理或停止服务。\n\n• 无担保声明：本项目按“现状”提供，不保证可用性、准确性、完整性或持续可用；由于实时抓取和缓存机制，展示内容可能存在延迟、缺失或错误，作者不对第三方部署实例的行为和合规性负责。\n\n最后希望大家可以从中受益，在2027中博学自己\n\nEnd\n\n2027.1.2",
         "summary": "零基础搭建一个属于自己的Wikipedia镜像站",
         "category": "软件设计",
         "document": {
@@ -669,7 +669,7 @@
             {
               "runs": [
                 {
-                  "text": "浏览器访问 /wiki/Python\n↓\n进入 Cloudflare Pages Functions 入口\n↓\n检查是否开启访问密码（设置 MIRROR_PASSWORD 时才启用）\n↓\n路由系统判断请求类型：条目、首页、搜索、图片或样式资源↓向上游维基百科请求页面 HTML↓改写 HTML 中的链接、图片、样式和表单\n↓\n返回改写后的原生 Vector 2022 页面\n↓\n浏览器继续通过镜像请求 /w/ 样式和 /media/ 图片\n↓\n媒体代理抓取、处理并缓存图片和样式\n"
+                  "text": "浏览器访问 /wiki/Python\n↓\n进入 Cloudflare Pages Functions 入口\n↓\n检查是否开启访问密码（设置 MIRROR_PASSWORD 时才启用）\n↓\n路由系统判断请求类型：条目、首页、搜索、图片或样式资源↓向上游维基百科请求页面 HTML↓改写 HTML 中的链接、图片、样式和表单\n↓\n返回改写后的原生 Vector 2022 页面\n↓\n浏览器继续通过镜像请求 /w/ 样式和 /media/ 图片\n↓\n媒体代理抓取、处理并缓存图片和样式\n\n"
                 }
               ],
               "type": "code"
@@ -1415,49 +1415,49 @@
           "id": "0ac53a73-94b3-4e7e-b062-abba18695399",
           "mime_type": "image/jpeg",
           "name": "IMG_2206.jpg",
-          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/0ac53a73-94b3-4e7e-b062-abba18695399.jpg"
+          "url": "https://srepsxttowxpluzodvlu.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/0ac53a73-94b3-4e7e-b062-abba18695399.jpg"
         },
         {
           "id": "33f7ab22-9bca-4f17-bc93-3bc84c8b2897",
           "mime_type": "image/jpeg",
           "name": "IMG_2203.jpg",
-          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/33f7ab22-9bca-4f17-bc93-3bc84c8b2897.jpg"
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/33f7ab22-9bca-4f17-bc93-3bc84c8b2897.jpg"
         },
         {
           "id": "66534d3c-0b18-49f4-9eda-7eb47f634c3c",
           "mime_type": "image/jpeg",
           "name": "IMG_2209.jpg",
-          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/66534d3c-0b18-49f4-9eda-7eb47f634c3c.jpg"
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/66534d3c-0b18-49f4-9eda-7eb47f634c3c.jpg"
         },
         {
           "id": "71eff27c-e291-4d7f-8775-cac1e90e20f0",
           "mime_type": "image/jpeg",
           "name": "IMG_2202.jpg",
-          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/71eff27c-e291-4d7f-8775-cac1e90e20f0.jpg"
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/71eff27c-e291-4d7f-8775-cac1e90e20f0.jpg"
         },
         {
           "id": "b0e44087-9bf6-441c-970a-f05d0ac1e99a",
           "mime_type": "image/jpeg",
           "name": "IMG_2208.jpg",
-          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/b0e44087-9bf6-441c-970a-f05d0ac1e99a.jpg"
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/b0e44087-9bf6-441c-970a-f05d0ac1e99a.jpg"
         },
         {
           "id": "cdb69062-8500-4511-b6dc-b0febf71a2c1",
           "mime_type": "image/jpeg",
           "name": "IMG_2205.jpg",
-          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/cdb69062-8500-4511-b6dc-b0febf71a2c1.jpg"
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/cdb69062-8500-4511-b6dc-b0febf71a2c1.jpg"
         },
         {
           "id": "d0d7d969-954c-4255-b99d-1a7ccec0f0be",
           "mime_type": "image/jpeg",
           "name": "IMG_2204.jpg",
-          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/d0d7d969-954c-4255-b99d-1a7ccec0f0be.jpg"
+          "url": "https://jmadkpkgiljjwcewckao.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/d0d7d969-954c-4255-b99d-1a7ccec0f0be.jpg"
         },
         {
           "id": "e4423377-8657-4b26-984a-ba0de1051dda",
           "mime_type": "image/jpeg",
           "name": "IMG_2207.jpg",
-          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a64b8c4e-64fb-4ede-9e82-160a664c2358/e4423377-8657-4b26-984a-ba0de1051dda.jpg"
+          "url": "https://tbxutzkjiaqairsixtkg.supabase.co/storage/v1/object/public/published-media/community/28b27e6f-2d1f-4a22-a81d-f0f4da4443b2/a4b9e5c8-65d2-4cc7-a911-8bec3c9b5a35/e4423377-8657-4b26-984a-ba0de1051dda.jpg"
         }
       ],
       "featured": true,
